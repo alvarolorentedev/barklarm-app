@@ -78,7 +78,9 @@ Priority areas for new work:
 10. **Radiator and handoff** — counts, NA/muted/ordering, stale identity rejection, deterministic prompt composition,
     credential redaction, malicious instructions, size limits, clipboard success/failure and stale analysis.
 11. **Tray overlay** — compact healthy/empty/attention states, overlay detail/handoff routes, content-height reporting
-    and single-surface navigation. Escape is unit-tested; native focus-loss/blur remains Phase 4 work.
+    and single-surface navigation. Escape is unit-tested; native focus-loss/blur remains Phase 4 work. The macOS
+    full-screen/window z-order is a manual check: the panel must stay above other windows and another app's full-screen
+    Space.
 12. **Browser journeys** — 36 Playwright tests covering the original startup/configuration/diagnostics/intelligence
     journeys plus the new radiator, tray, citation, handoff, activation, recovery and resolution journeys.
 

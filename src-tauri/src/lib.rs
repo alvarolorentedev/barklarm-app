@@ -52,6 +52,24 @@ fn clamp_tray_height(height: f64) -> f64 {
     height.clamp(TRAY_PANEL_MIN_HEIGHT, TRAY_PANEL_MAX_HEIGHT)
 }
 
+// Tauri only raises the level; AppKit also needs the window to join every Space
+// and to be allowed over another app's full-screen Space.
+#[cfg(target_os = "macos")]
+fn configure_tray_overlay(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    use objc2_app_kit::{NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior};
+
+    let ns_window = window.ns_window()?;
+    if ns_window.is_null() {
+        return Ok(());
+    }
+    let ns_window = unsafe { &*(ns_window as *const NSWindow) };
+    let behavior = NSWindowCollectionBehavior::CanJoinAllSpaces
+        | NSWindowCollectionBehavior::FullScreenAuxiliary;
+    ns_window.setCollectionBehavior(ns_window.collectionBehavior() | behavior);
+    ns_window.setLevel(NSStatusWindowLevel);
+    Ok(())
+}
+
 fn apply_tray_position(
     window: &tauri::WebviewWindow,
     anchor: TrayAnchor,
@@ -310,6 +328,10 @@ pub fn run() {
             }
 
             if let Some(window) = app.get_webview_window("tray") {
+                #[cfg(target_os = "macos")]
+                if let Err(error) = configure_tray_overlay(&window) {
+                    println!("[tray] overlay behavior unavailable: {error}");
+                }
                 let window_for_close = window.clone();
                 window.on_window_event(move |event| match event {
                     WindowEvent::CloseRequested { api, .. } => {
