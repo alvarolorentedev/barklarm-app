@@ -52,21 +52,32 @@ fn clamp_tray_height(height: f64) -> f64 {
     height.clamp(TRAY_PANEL_MIN_HEIGHT, TRAY_PANEL_MAX_HEIGHT)
 }
 
-// Tauri only raises the level; AppKit also needs the window to join every Space
-// and to be allowed over another app's full-screen Space.
 #[cfg(target_os = "macos")]
-fn configure_tray_overlay(window: &tauri::WebviewWindow) -> tauri::Result<()> {
-    use objc2_app_kit::{NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior};
+tauri_nspanel::tauri_panel! {
+    panel!(BarklarmTrayPanel {
+        config: {
+            can_become_key_window: true,
+            is_floating_panel: true
+        }
+    })
+}
 
-    let ns_window = window.ns_window()?;
-    if ns_window.is_null() {
-        return Ok(());
+// Only an NSPanel can be ordered above another app's full-screen Space on macOS.
+#[cfg(target_os = "macos")]
+fn configure_tray_panel(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    use objc2_app_kit::{NSStatusWindowLevel, NSWindowCollectionBehavior, NSWindowStyleMask};
+    use tauri_nspanel::WebviewWindowExt;
+
+    let panel = window.to_panel::<BarklarmTrayPanel>()?;
+    if let Err(error) = panel.add_style_mask(NSWindowStyleMask::NonactivatingPanel) {
+        println!("[tray] nonactivating panel style unavailable: {error}");
     }
-    let ns_window = unsafe { &*(ns_window as *const NSWindow) };
-    let behavior = NSWindowCollectionBehavior::CanJoinAllSpaces
-        | NSWindowCollectionBehavior::FullScreenAuxiliary;
-    ns_window.setCollectionBehavior(ns_window.collectionBehavior() | behavior);
-    ns_window.setLevel(NSStatusWindowLevel);
+    panel.set_collection_behavior(
+        NSWindowCollectionBehavior::CanJoinAllSpaces
+            | NSWindowCollectionBehavior::FullScreenAuxiliary
+            | NSWindowCollectionBehavior::Stationary,
+    );
+    panel.set_level(NSStatusWindowLevel as i64);
     Ok(())
 }
 
@@ -226,8 +237,26 @@ fn show_tray_panel(
     let height = *TRAY_HEIGHT.lock().map_err(|error| error.to_string())?;
     apply_tray_position(&window, anchor, clamp_tray_height(height))
         .map_err(|error| error.to_string())?;
-    window.show().map_err(|error| error.to_string())?;
-    window.set_focus().map_err(|error| error.to_string())?;
+    #[cfg(target_os = "macos")]
+    {
+        use tauri_nspanel::ManagerExt;
+
+        if let Ok(panel) = app.get_webview_panel("tray") {
+            app.run_on_main_thread(move || {
+                panel.order_front_regardless();
+                panel.make_key_window();
+            })
+            .map_err(|error| error.to_string())?;
+        } else {
+            window.show().map_err(|error| error.to_string())?;
+            window.set_focus().map_err(|error| error.to_string())?;
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        window.show().map_err(|error| error.to_string())?;
+        window.set_focus().map_err(|error| error.to_string())?;
+    }
     Ok(())
 }
 
@@ -265,7 +294,7 @@ fn resize_tray_panel(app: tauri::AppHandle, height: f64) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .manage(intelligence::IntelligenceState::default())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())
@@ -275,7 +304,11 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_clipboard_manager::init());
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(tauri_nspanel::init());
+
+    let app = builder
         .invoke_handler(tauri::generate_handler![
             store::load_config,
             store::save_config,
@@ -329,8 +362,8 @@ pub fn run() {
 
             if let Some(window) = app.get_webview_window("tray") {
                 #[cfg(target_os = "macos")]
-                if let Err(error) = configure_tray_overlay(&window) {
-                    println!("[tray] overlay behavior unavailable: {error}");
+                if let Err(error) = configure_tray_panel(&window) {
+                    println!("[tray] panel conversion unavailable: {error}");
                 }
                 let window_for_close = window.clone();
                 window.on_window_event(move |event| match event {

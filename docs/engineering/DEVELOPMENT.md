@@ -125,9 +125,9 @@ and decorated; it owns polling, evidence, analysis, notifications and the tray i
 an allowlisted local RPC bridge and never creates a second manager. There is no second right-click menu design on
 macOS/Windows. Linux keeps a minimal native menu fallback because Tauri cannot emit tray click events there.
 
-On macOS, `alwaysOnTop` only raises the window level. The tray window also opts into the `CanJoinAllSpaces` and
-`FullScreenAuxiliary` collection behaviors at startup, which is what lets it appear over another app's full-screen Space;
-the app's accessory activation policy is the other prerequisite AppKit requires.
+On macOS, `alwaysOnTop` only raises the window level. The tray window is converted to an `NSPanel` at startup with
+`tauri-nspanel`, because AppKit only allows a panel above another app's full-screen Space. The panel is non-activating,
+joins all Spaces with `FullScreenAuxiliary`, and uses the status window level; `alwaysOnTop` still covers Windows/Linux.
 
 Keep `dragDropEnabled: false` on both Tauri windows. The Observers page adds a source by dropping a link and uses HTML5
 drag and drop; Tauri's native handler consumes the drop and no native listener is registered.
