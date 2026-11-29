@@ -326,12 +326,15 @@ describe('SentryDiagnosticProvider', () => {
     expect(emptyException.limitations).toContain('no_error_signal');
   });
 
-  it('retries an event 5xx through the manager', async () => {
+  it('keeps the issue when the event returns a 5xx', async () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (url.endsWith('/events/latest/')) return response(500, {});
       return response(200, issue());
     });
-    await expect(provider(fetchMock).collectEvidence(failure(), options())).rejects.toThrow();
+    const draft = await provider(fetchMock).collectEvidence(failure(), options());
+    expect(draft.completeness).toBe('partial');
+    expect(draft.items.map((item) => item.id)).toEqual([`issue:${ISSUE}`]);
+    expect(draft.limitations).toContain('request_failed');
   });
 
   it('reports a missing stack trace without inventing frames', async () => {

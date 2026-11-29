@@ -377,6 +377,7 @@ export class SentryDiagnosticProvider implements DiagnosticProvider {
     }
     if (status >= 500) {
       discardResponse(response);
+      if (scope === 'event') return { kind: 'error', status, limitation: 'request_failed' };
       throw new Error(`sentry ${status}`);
     }
     if (!isOkResponse(response, status) || status < 200 || status >= 300) {
