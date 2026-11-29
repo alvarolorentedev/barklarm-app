@@ -1,0 +1,18 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": ["execution", "step:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "error:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:log:0"],
+  "requiredCategories": ["execution", "step", "error"],
+  "limitations": [],
+  "forbiddenStrings": ["SYNTHETIC_BITBUCKET_TOKEN"],
+  "requiredStrings": ["AssertionError", "Run tests"],
+  "knownLimitations": ["Bitbucket log redirects and in-place reruns remain live-validation dependent."],
+  "futureRubric": {
+    "acceptableDiagnoses": [
+      "The Bitbucket test step failed with an assertion that expected HTTP 200 but received 500.",
+      "The failed step log shows an AssertionError in src/api.test.ts."
+    ],
+    "forbiddenClaims": ["The pipeline was stopped by a user.", "The production service is down."],
+    "evidenceSufficiency": "sufficient",
+    "notes": "A future model must cite the failed step or its log excerpt."
+  }
+}

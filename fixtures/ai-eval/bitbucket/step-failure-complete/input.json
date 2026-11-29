@@ -1,0 +1,63 @@
+{
+  "synthetic": true,
+  "category": "ci-failure",
+  "sourceType": "bitbucket",
+  "provider": "bitbucket",
+  "observer": {
+    "id": "fixture-bitbucket",
+    "type": "bitbucket",
+    "alias": "Bitbucket pipeline",
+    "workspace": "acme",
+    "repo": "api",
+    "branch": "main",
+    "authToken": "SYNTHETIC_BITBUCKET_TOKEN"
+  },
+  "failure": {
+    "failureId": "{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}",
+    "link": "https://bitbucket.org/acme/api/pipelines/results/8"
+  },
+  "api": {
+    "responses": [
+      {
+        "match": "/log",
+        "status": 200,
+        "headers": { "content-type": "text/plain" },
+        "body": "2026-01-15T10:01:00Z npm test\n2026-01-15T10:01:10Z FAIL src/api.test.ts\n2026-01-15T10:01:11Z AssertionError: expected 200 received 500\n2026-01-15T10:01:12Z Process completed with exit code 1."
+      },
+      {
+        "match": "/steps?",
+        "status": 200,
+        "body": {
+          "values": [
+            {
+              "uuid": "{bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb}",
+              "state": { "name": "COMPLETED", "result": { "name": "FAILED" } },
+              "started_on": "2026-01-15T10:00:10Z",
+              "completed_on": "2026-01-15T10:02:00Z",
+              "image": { "name": "atlassian/default-image:4" },
+              "script_commands": [{ "name": "Run tests" }]
+            },
+            {
+              "uuid": "{cccccccc-cccc-4ccc-8ccc-cccccccccccc}",
+              "state": { "name": "COMPLETED", "result": { "name": "SUCCESSFUL" } },
+              "started_on": "2026-01-15T10:00:10Z",
+              "completed_on": "2026-01-15T10:02:00Z"
+            }
+          ]
+        }
+      },
+      {
+        "match": "/pipelines/",
+        "status": 200,
+        "body": {
+          "uuid": "{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}",
+          "build_number": 8,
+          "state": { "name": "COMPLETED", "result": { "name": "FAILED" } },
+          "target": { "ref_name": "main", "commit": { "hash": "abc123" } },
+          "created_on": "2026-01-15T10:00:00Z",
+          "completed_on": "2026-01-15T10:03:00Z"
+        }
+      }
+    ]
+  }
+}

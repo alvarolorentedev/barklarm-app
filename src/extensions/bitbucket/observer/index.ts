@@ -4,12 +4,17 @@ import { Status } from '../../../types/Status';
 import { fetchWrapper } from '../../fetch-adapter';
 const fetch = fetchWrapper;
 import { BitbucketConfiguration } from '../type';
+import { DiagnosticProvider } from '../../../types/Diagnostics';
+import { BitbucketDiagnosticProvider } from '../diagnostics/provider';
 
 export class Bitbucket extends Observer {
   private readonly apiUrl: string;
   private readonly pipelinesUrl: string;
   private readonly branch: string;
   private readonly authToken: string;
+  private readonly workspace: string;
+  private readonly repo: string;
+  private diagnosticProvider?: DiagnosticProvider;
 
   constructor({ workspace, repo, branch, authToken, alias, issueEndpoint, muted }: BitbucketConfiguration) {
     super(alias || `Bitbucket: ${repo}/${branch}`, issueEndpoint, muted);
@@ -17,6 +22,8 @@ export class Bitbucket extends Observer {
     this.pipelinesUrl = `https://bitbucket.org/${workspace}/${repo}/pipelines/results`;
     this.authToken = authToken;
     this.branch = branch;
+    this.workspace = workspace;
+    this.repo = repo;
   }
   public async getState(): Promise<State> {
     try {
@@ -53,6 +60,22 @@ export class Bitbucket extends Observer {
         issueEndpoint: this.issueEndpoint,
       };
     }
+  }
+
+  getDiagnosticProvider(): DiagnosticProvider {
+    if (!this.diagnosticProvider) {
+      this.diagnosticProvider = new BitbucketDiagnosticProvider({
+        workspace: this.workspace,
+        repo: this.repo,
+        branch: this.branch,
+        authToken: this.authToken,
+      });
+    }
+    return this.diagnosticProvider;
+  }
+
+  getDiagnosticScope(): string {
+    return `bitbucket:${this.workspace}/${this.repo}/${this.branch}`;
   }
 
   private getStatusFromPipelineResult(state: string, result?: string): Status {

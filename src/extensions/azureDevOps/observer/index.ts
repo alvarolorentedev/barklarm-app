@@ -4,12 +4,15 @@ import { Status } from '../../../types/Status';
 import { AzureDevOpsConfiguration } from '../type';
 import { fetchWrapper } from '../../fetch-adapter';
 import { toBase64 } from '../../base64';
+import { DiagnosticProvider } from '../../../types/Diagnostics';
+import { AzureDevOpsDiagnosticProvider } from '../diagnostics/provider';
 
 export class AzureDevOps extends Observer {
   private project: string;
   private pipelineId: number;
   private orgUrl: string;
   private authToken: string;
+  private diagnosticProvider?: DiagnosticProvider;
 
   constructor({ authToken, orgUrl, project, pipelineId, alias, issueEndpoint, muted }: AzureDevOpsConfiguration) {
     super(alias || `Azure DevOps: ${orgUrl}/${project}`, issueEndpoint, muted);
@@ -62,6 +65,28 @@ export class AzureDevOps extends Observer {
         issueEndpoint: this.issueEndpoint,
       };
     }
+  }
+
+  getDiagnosticProvider(): DiagnosticProvider {
+    if (!this.diagnosticProvider) {
+      this.diagnosticProvider = new AzureDevOpsDiagnosticProvider({
+        orgUrl: this.orgUrl,
+        project: this.project,
+        pipelineId: this.pipelineId,
+        authToken: this.authToken,
+      });
+    }
+    return this.diagnosticProvider;
+  }
+
+  getDiagnosticScope(): string {
+    let origin = this.orgUrl.replace(/\/+$/, '').toLowerCase();
+    try {
+      origin = new URL(this.orgUrl).origin.toLowerCase();
+    } catch {
+      // Keep the normalized configured value when the URL cannot be parsed.
+    }
+    return `azure-devops:${origin}/${this.project}/${this.pipelineId}`;
   }
 
   private getStatus(state: string, result?: string): Status {

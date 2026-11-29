@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "category": "ci-identity",
+  "sourceType": "ccTray",
+  "provider": "cctray",
+  "observer": {
+    "id": "fixture-cctray",
+    "type": "ccTray",
+    "alias": "Nightly release",
+    "url": "https://ci.example.test/cc.xml"
+  },
+  "failure": {
+    "failureId": "Alpha_2026-01-15T09:00:00Z, Beta_2026-01-15T10:00:00Z",
+    "link": "https://ci.example.test/cc.xml"
+  },
+  "api": {
+    "responses": [
+      {
+        "match": "https://ci.example.test/cc.xml",
+        "status": 200,
+        "headers": { "content-type": "application/xml" },
+        "body": "<Projects><Project name=\"Beta\" activity=\"Sleeping\" lastBuildStatus=\"Failure\" lastBuildLabel=\"8\" lastBuildTime=\"2026-01-15T10:00:00Z\" webUrl=\"https://ci.example.test/beta\"/><Project name=\"Alpha\" activity=\"Sleeping\" lastBuildStatus=\"Exception\" lastBuildLabel=\"9\" lastBuildTime=\"2026-01-15T09:00:00Z\" webUrl=\"https://ci.example.test/alpha\"/></Projects>"
+      }
+    ]
+  }
+}

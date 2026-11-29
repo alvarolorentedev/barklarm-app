@@ -1,0 +1,99 @@
+{
+  "synthetic": true,
+  "category": "ci-failure",
+  "sourceType": "azureDevOps",
+  "provider": "azure-devops",
+  "observer": {
+    "id": "fixture-azure-devops",
+    "type": "azureDevOps",
+    "alias": "API pipeline",
+    "orgUrl": "https://dev.azure.com/acme",
+    "project": "api",
+    "pipelineId": 42,
+    "authToken": "SYNTHETIC_AZURE_PAT_VALUE"
+  },
+  "failure": {
+    "failureId": "7101",
+    "link": "https://dev.azure.com/acme/api/_build/results?buildId=7101"
+  },
+  "api": {
+    "responses": [
+      {
+        "match": "/_apis/build/builds/7101/timeline",
+        "status": 200,
+        "body": {
+          "records": [
+            {
+              "id": "stage-1",
+              "type": "Stage",
+              "name": "Build",
+              "state": "completed",
+              "result": "failed",
+              "startTime": "2026-01-15T10:00:10Z",
+              "issues": []
+            },
+            {
+              "id": "job-1",
+              "parentId": "stage-1",
+              "type": "Job",
+              "name": "Compile",
+              "state": "completed",
+              "result": "failed",
+              "startTime": "2026-01-15T10:00:20Z",
+              "issues": [],
+              "log": { "id": 9 }
+            },
+            {
+              "id": "task-1",
+              "parentId": "job-1",
+              "type": "Task",
+              "name": "TypeScript",
+              "state": "completed",
+              "result": "failed",
+              "startTime": "2026-01-15T10:00:30Z",
+              "task": { "id": "task-guid", "name": "TypeScript" },
+              "issues": [
+                {
+                  "type": "error",
+                  "category": "build",
+                  "message": "src/api.ts(14,3): error TS2322: Type 'string' is not assignable to type 'number'.",
+                  "data": { "secret": "SYNTHETIC_ISSUE_DATA" }
+                }
+              ],
+              "log": { "id": 10 }
+            }
+          ]
+        }
+      },
+      {
+        "match": "/_apis/build/builds/7101/logs/10",
+        "status": 200,
+        "headers": { "content-type": "text/plain" },
+        "body": "2026-01-15T10:00:30.0000000Z tsc --noEmit\n2026-01-15T10:00:31.0000000Z src/api.ts(14,3): error TS2322: Type 'string' is not assignable to type 'number'.\n2026-01-15T10:00:32.0000000Z Process completed with exit code 2."
+      },
+      {
+        "match": "/_apis/build/builds/7101/logs/9",
+        "status": 200,
+        "headers": { "content-type": "text/plain" },
+        "body": "2026-01-15T10:00:30.0000000Z tsc --noEmit\n2026-01-15T10:00:31.0000000Z src/api.ts(14,3): error TS2322: Type 'string' is not assignable to type 'number'.\n2026-01-15T10:00:32.0000000Z Process completed with exit code 2."
+      },
+      {
+        "match": "/_apis/build/builds/7101?api-version=7.1",
+        "status": 200,
+        "body": {
+          "id": 7101,
+          "buildNumber": "20260115.1",
+          "status": "completed",
+          "result": "failed",
+          "definition": { "id": 42 },
+          "sourceBranch": "refs/heads/main",
+          "sourceVersion": "abc123",
+          "queueTime": "2026-01-15T10:00:00Z",
+          "startTime": "2026-01-15T10:00:05Z",
+          "finishTime": "2026-01-15T10:04:00Z",
+          "_links": { "web": { "href": "https://dev.azure.com/acme/api/_build/results?buildId=7101" } }
+        }
+      }
+    ]
+  }
+}

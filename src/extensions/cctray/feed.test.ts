@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { Status } from '../../types/Status';
+import {
+  cctrayFailureKey,
+  cctraySlug,
+  cctrayStatus,
+  isUnsafeCctrayDocument,
+  matchCctrayProjects,
+  parseCctrayFeed,
+  sortedCctrayFailureId,
+  sortedFailedProjects,
+} from './feed';
+
+describe('CCTray feed helpers', () => {
+  it('parses arrays, rejects unsafe documents and malformed XML', () => {
+    const parsed = parseCctrayFeed(
+      '<Projects><Project name="A" activity="Sleeping" lastBuildStatus="Failure"/><Project name="B" activity="Sleeping" lastBuildStatus="Success"/></Projects>'
+    );
+    expect(parsed.kind).toBe('ok');
+    if (parsed.kind === 'ok') {
+      expect(parsed.projects).toHaveLength(2);
+      expect(parsed.invalid).toBe(0);
+    }
+    expect(parseCctrayFeed('<!DOCTYPE x><Projects/>')).toEqual({ kind: 'error', limitation: 'unsafe_document' });
+    expect(parseCctrayFeed('<not-xml')).toEqual({ kind: 'error', limitation: 'invalid_response' });
+    expect(parseCctrayFeed('<html/>')).toEqual({ kind: 'error', limitation: 'invalid_response' });
+  });
+
+  it('skips projects without a name and reports invalid entries', () => {
+    const parsed = parseCctrayFeed(
+      '<Projects><Project activity="Sleeping"/><Project name="Valid" activity="Sleeping" lastBuildStatus="Failure"/></Projects>'
+    );
+    expect(parsed).toMatchObject({ kind: 'ok', invalid: 1 });
+  });
+
+  it('caps parsed projects at the safe limit', () => {
+    const xml = `<Projects>${Array.from(
+      { length: 501 },
+      (_, index) => `<Project name="p${index}" activity="Sleeping" lastBuildStatus="Success"/>`
+    ).join('')}</Projects>`;
+    expect(parseCctrayFeed(xml)).toMatchObject({ kind: 'ok', truncated: true });
+  });
+
+  it('matches empty, literal and wildcard patterns', () => {
+    const projects = [
+      { name: 'api / build', activity: 'Sleeping', lastBuildStatus: 'Failure' },
+      { name: 'web (v2) / build', activity: 'Sleeping', lastBuildStatus: 'Success' },
+    ];
+    expect(matchCctrayProjects(projects)).toHaveLength(2);
+    expect(matchCctrayProjects(projects, 'api / *')).toHaveLength(1);
+    expect(matchCctrayProjects(projects, 'web (v2) / build')).toHaveLength(1);
+    expect(matchCctrayProjects(projects, 'web (v2) / *')).toHaveLength(1);
+    expect(matchCctrayProjects(projects, 'missing')).toHaveLength(0);
+  });
+
+  it('maps status and handles non-sleeping or unknown status', () => {
+    expect(cctrayStatus({ name: 'a', activity: 'Building', lastBuildStatus: 'Failure' })).toBe(Status.CHECKING);
+    expect(cctrayStatus({ name: 'a', activity: 'Sleeping', lastBuildStatus: 'Unknown' })).toBe(Status.NA);
+    expect(cctrayStatus({ name: 'a', activity: 'Sleeping', lastBuildStatus: 'Exception' })).toBe(Status.FAILURE);
+    expect(cctrayStatus({ name: 'a', activity: 'Sleeping' })).toBe(Status.NA);
+  });
+
+  it('uses label fallback and stable code-unit ordering', () => {
+    const projects = [
+      { name: 'b', activity: 'Sleeping', lastBuildStatus: 'Failure', lastBuildTime: '2' },
+      { name: 'a', activity: 'Sleeping', lastBuildStatus: 'Failure', lastBuildLabel: '1' },
+      { name: 'a', activity: 'Sleeping', lastBuildStatus: 'Failure', lastBuildTime: '3' },
+      { name: 'ok', activity: 'Sleeping', lastBuildStatus: 'Success' },
+    ];
+    expect(cctrayFailureKey(projects[1])).toBe('a_1');
+    expect(sortedFailedProjects(projects).map((project) => project.name)).toEqual(['a', 'a', 'b']);
+    expect(sortedCctrayFailureId(projects)).toBe('a_1, a_3, b_2');
+    expect(cctraySlug('application / Test')).toBe('application___Test');
+    expect(cctraySlug('')).toBe('project');
+    expect(isUnsafeCctrayDocument('<!ENTITY x>')).toBe(true);
+    expect(isUnsafeCctrayDocument('<Projects/>')).toBe(false);
+  });
+});

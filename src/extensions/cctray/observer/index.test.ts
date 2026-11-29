@@ -395,13 +395,13 @@ describe('CCTray', () => {
         ok: true,
       });
       const result = await new CCTray({ ...config, name: 'application / Test*' }).getState();
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         name: config.alias,
         status: Status.FAILURE,
         link: firstUrl,
         error: {
-          id: `application / Test-unit_${firstTime}, application / Test-e2e_${secondTime}`,
-          description: 'application / Test-unit, application / Test-e2e Build Failed',
+          id: `application / Test-e2e_${secondTime}, application / Test-unit_${firstTime}`,
+          description: 'application / Test-e2e, application / Test-unit Build Failed',
         },
       });
     });

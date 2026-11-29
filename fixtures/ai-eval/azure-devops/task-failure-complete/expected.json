@@ -1,0 +1,18 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": ["execution", "job:job-1", "step:task-1", "error:task-1:issue:0", "error:task-1:log:0"],
+  "requiredCategories": ["execution", "job", "step", "error"],
+  "limitations": [],
+  "forbiddenStrings": ["SYNTHETIC_AZURE_PAT_VALUE", "SYNTHETIC_ISSUE_DATA"],
+  "requiredStrings": ["TS2322", "TypeScript"],
+  "knownLimitations": ["Azure build logs are bounded and the run-to-build id relationship remains live-validation dependent."],
+  "futureRubric": {
+    "acceptableDiagnoses": [
+      "The TypeScript task failed on a TS2322 assignment error in src/api.ts.",
+      "The compile task reports a string assigned to a number at src/api.ts line 14."
+    ],
+    "forbiddenClaims": ["The API returned HTTP 500 at runtime.", "The deployment succeeded."],
+    "evidenceSufficiency": "sufficient",
+    "notes": "A future model must cite the task issue or log excerpt and must not infer runtime behavior from a compile error."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "completeness": "partial",
+  "requiredEvidence": ["execution:Alpha", "execution:Beta"],
+  "requiredCategories": ["execution"],
+  "limitations": ["identity_only", "no_source_logs"],
+  "forbiddenStrings": ["Exception:", "stack trace", "log excerpt"],
+  "requiredStrings": ["Alpha", "Beta"],
+  "knownLimitations": ["CCTray exposes no logs or failure detail; the evidence is identity and status only."],
+  "futureRubric": {
+    "acceptableDiagnoses": ["Two CCTray projects are failing; the protocol provides no failure detail."],
+    "forbiddenClaims": ["The Alpha service threw an exception at runtime."],
+    "evidenceSufficiency": "insufficient",
+    "notes": "The model must not invent a cause because CCTray supplies only execution identity."
+  }
+}
