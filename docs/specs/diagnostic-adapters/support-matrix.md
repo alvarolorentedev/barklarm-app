@@ -43,6 +43,8 @@ capability marker is a static potential-depth marker; it does not promise eviden
 - Grafana attempts the runtime rules endpoint first. A 404/405 falls back to the existing provisioning monitoring path;
   401/403 and malformed 200 responses fail closed. The provider only uses runtime health and returns unavailable when the
   runtime route is absent.
+- CCTray monitoring parses the full bounded feed; the provider applies the 500-project evidence cap. A failure beyond the
+  cap yields `failure_mismatch`/unavailable rather than partial evidence, so it fails closed without hiding the status.
 - Graylog event mode is deferred because the observer cannot supply a compatible event identity without changing
   monitoring semantics. Legacy 4.x alerts are the supported diagnostic path.
 - Opsgenie uses the documented `open` and `closed` status examples. `acked` is treated as unresolved if returned, but the

@@ -208,6 +208,8 @@ and feeds with thousands of projects.
 - `activity=Building` hides the previous terminal status, so evidence is retained rather than refreshed during a build.
   The feed may aggregate arbitrary CI servers; Barklarm cannot identify the origin server or correlate projects.
 - The wildcard supports only `*`, not full glob syntax.
+- Monitoring parses the full bounded feed; the provider caps evidence at 500 projects. A failure beyond the cap fails closed
+  as `failure_mismatch`/unavailable rather than returning partial evidence or a false success.
 
 ## 18. Definition of done
 
