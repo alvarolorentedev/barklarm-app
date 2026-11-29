@@ -9,6 +9,11 @@ export type DiagnosticCapability = 'none' | 'identity' | 'detailed';
 
 const CAPABILITIES: Record<string, DiagnosticCapability> = {
   githubAction: 'detailed',
+  azureDevOps: 'detailed',
+  bitbucket: 'detailed',
+  ccTray: 'identity',
+  sentry: 'detailed',
+  graylog: 'detailed',
 };
 
 export function integrationLabel(type?: string): string {

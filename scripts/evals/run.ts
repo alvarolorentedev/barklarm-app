@@ -5,6 +5,14 @@ import { join } from 'node:path';
 import { DIAGNOSTIC_LIMITS } from '../../src/core/diagnostics/limits';
 import { normalizeEvidence } from '../../src/core/diagnostics/normalize';
 import { GithubDiagnosticProvider } from '../../src/extensions/github/diagnostics/provider';
+import { AzureDevOpsDiagnosticProvider } from '../../src/extensions/azureDevOps/diagnostics/provider';
+import { BitbucketDiagnosticProvider } from '../../src/extensions/bitbucket/diagnostics/provider';
+import { CctrayDiagnosticProvider } from '../../src/extensions/cctray/diagnostics/provider';
+import { SentryDiagnosticProvider } from '../../src/extensions/sentry/diagnostics/provider';
+import { GraylogDiagnosticProvider } from '../../src/extensions/graylog/diagnostics/provider';
+import { DatadogDiagnosticProvider } from '../../src/extensions/datadog/diagnostics/provider';
+import { GrafanaDiagnosticProvider } from '../../src/extensions/grafana/diagnostics/provider';
+import { OpsgenieDiagnosticProvider } from '../../src/extensions/opsgenie/diagnostics/provider';
 import { AnalysisManager } from '../../src/core/intelligence/analysis-manager';
 import { assembleContext, effectiveBudget } from '../../src/core/intelligence/context-assembler';
 import { PROMPT_VERSION } from '../../src/core/intelligence/prompt';
@@ -26,7 +34,7 @@ type Fixture = {
   name: string;
   group: string;
   category: string;
-  source: 'github' | 'shared';
+  source: 'github' | 'shared' | 'provider';
   input: any;
   expected: any;
   heldOut: boolean;
@@ -119,7 +127,106 @@ function fixtureFetch(input: any) {
   };
 }
 
+function providerFetch(input: any) {
+  const responses = Array.isArray(input.api?.responses) ? input.api.responses : [];
+  return async (url: string) => {
+    const entry = responses.find((candidate: any) => url.includes(String(candidate.match)));
+    if (!entry) throw new Error(`unexpected url ${url}`);
+    return response(Number(entry.status ?? 200), entry.body, entry.headers || {});
+  };
+}
+
+function providerFor(input: any) {
+  const fetchImpl = providerFetch(input) as any;
+  const observer = input.observer || {};
+  switch (input.provider) {
+    case 'azure-devops':
+      return new AzureDevOpsDiagnosticProvider({
+        orgUrl: observer.orgUrl,
+        project: observer.project,
+        pipelineId: Number(observer.pipelineId),
+        authToken: observer.authToken,
+        fetch: fetchImpl,
+      });
+    case 'bitbucket':
+      return new BitbucketDiagnosticProvider({
+        workspace: observer.workspace,
+        repo: observer.repo,
+        branch: observer.branch,
+        authToken: observer.authToken,
+        fetch: fetchImpl,
+      });
+    case 'cctray':
+      return new CctrayDiagnosticProvider({ url: observer.url, name: observer.name, fetch: fetchImpl });
+    case 'sentry':
+      return new SentryDiagnosticProvider({
+        organization: observer.organization,
+        project: observer.project,
+        authToken: observer.authToken,
+        fetch: fetchImpl,
+      });
+    case 'graylog':
+      return new GraylogDiagnosticProvider({
+        url: observer.url,
+        username: observer.username,
+        password: observer.password,
+        streamId: observer.streamId,
+        fetch: fetchImpl,
+        now: () => EVAL_NOW,
+      });
+    case 'datadog':
+      return new DatadogDiagnosticProvider({
+        site: observer.site,
+        apiKey: observer.apiKey,
+        appKey: observer.appKey,
+        monitorId: observer.monitorId,
+        fetch: fetchImpl,
+        now: () => EVAL_NOW,
+      });
+    case 'grafana':
+      return new GrafanaDiagnosticProvider({
+        url: observer.url,
+        authToken: observer.authToken,
+        fetch: fetchImpl,
+      });
+    case 'opsgenie':
+      return new OpsgenieDiagnosticProvider({
+        host: observer.host,
+        apiKey: observer.apiKey,
+        identifier: observer.identifier,
+        fetch: fetchImpl,
+      });
+    default:
+      throw new Error(`unknown provider ${String(input.provider)}`);
+  }
+}
+
 async function evidenceFor(input: any): Promise<DiagnosticEvidence> {
+  if (input.provider) {
+    const draft = await providerFor(input).collectEvidence(
+      {
+        observerId: input.observer.id,
+        sourceType: input.observer.type,
+        failureId: input.failure.failureId,
+        link: input.failure.link,
+      },
+      { signal: new AbortController().signal, limits: DIAGNOSTIC_LIMITS }
+    );
+    return normalizeEvidence(draft, {
+      observerId: input.observer.id,
+      failureId: input.failure.failureId,
+      sourceType: input.observer.type,
+      now: () => EVAL_NOW,
+      limits: DIAGNOSTIC_LIMITS,
+      knownSecrets: [
+        input.observer.authToken,
+        input.observer.apiKey,
+        input.observer.appKey,
+        input.observer.password,
+        input.observer.username,
+      ].filter(Boolean),
+    });
+  }
   if (input.draft) {
     return normalizeEvidence(input.draft, {
       observerId: input.observer.id,
@@ -169,7 +276,20 @@ function fixtureState(input: any): State {
 
 function loadFixtures(): Fixture[] {
   const fixtures: Fixture[] = [];
-  for (const group of ['github-actions', 'regressions', 'held-out', 'shared']) {
+  for (const group of [
+    'github-actions',
+    'regressions',
+    'held-out',
+    'shared',
+    'azure-devops',
+    'bitbucket',
+    'cctray',
+    'sentry',
+    'graylog',
+    'datadog',
+    'grafana',
+    'opsgenie',
+  ]) {
     const root = join(ROOT, group);
     for (const name of readdirSync(root).sort()) {
       const dir = join(root, name);
@@ -185,7 +305,7 @@ function loadFixtures(): Fixture[] {
         name,
         group,
         category: String(input.category || group),
-        source: input.draft ? 'shared' : 'github',
+        source: input.provider ? 'provider' : input.draft ? 'shared' : 'github',
         input,
         expected,
         heldOut: group === 'held-out',

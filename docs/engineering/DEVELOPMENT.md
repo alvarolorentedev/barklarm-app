@@ -75,6 +75,16 @@ Select a scenario with a query parameter:
 | `diagnostics-disabled`    | Failed workflow while diagnostics are off; enabling reveals them |
 | `diagnostics-collecting`  | Collection in progress, then available                           |
 | `diagnostics-secrets`     | Synthetic credential-like content already shown as redacted      |
+| `diagnostics-application-exception` | Sentry-style exception and stack evidence                |
+| `diagnostics-metric-alert` | Datadog-style metric alert evidence                             |
+| `diagnostics-azure-devops` | Azure build, task error and partial timeline                   |
+| `diagnostics-bitbucket`   | Bitbucket failed step and bounded log                            |
+| `diagnostics-cctray`      | Identity-only failed CCTray projects                             |
+| `diagnostics-sentry-exception` | Sentry issue, exception, stack and release                  |
+| `diagnostics-graylog-alert` | Graylog alert, condition and bounded messages                  |
+| `diagnostics-datadog-group` | Datadog monitor, group and event context                       |
+| `diagnostics-grafana-rule-error` | Grafana runtime rule execution error                      |
+| `diagnostics-opsgenie-alert` | Opsgenie alert, priority, source and activity                 |
 | `intelligence-disabled`   | Failed build with intelligence disabled                          |
 | `intelligence-model-missing` | Built-in mode selected without an installed model             |
 | `intelligence-downloading` | Model download progress                                         |

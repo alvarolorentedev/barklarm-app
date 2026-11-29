@@ -146,7 +146,7 @@ const cctray = (id: string, alias: string): ObserverConfiguration =>
 const sentry = (id: string, alias: string): ObserverConfiguration =>
   ({ id, type: 'sentry', alias, organization: 'acme', project: 'api', authToken: '' }) as ObserverConfiguration;
 
-const datadog = (id: string, alias: string): ObserverConfiguration =>
+const datadog = (id: string, alias: string, extra: Record<string, unknown> = {}): ObserverConfiguration =>
   ({
     id,
     type: 'datadogMonitor',
@@ -155,6 +155,7 @@ const datadog = (id: string, alias: string): ObserverConfiguration =>
     monitorId: '1234',
     apiKey: '',
     appKey: '',
+    ...extra,
   }) as ObserverConfiguration;
 
 const azureDevOps = (id: string, alias: string): ObserverConfiguration =>
@@ -170,6 +171,38 @@ const azureDevOps = (id: string, alias: string): ObserverConfiguration =>
 
 const grafana = (id: string, alias: string): ObserverConfiguration =>
   ({ id, type: 'grafana', alias, url: 'https://grafana.example.test' }) as ObserverConfiguration;
+
+const bitbucket = (id: string, alias: string): ObserverConfiguration =>
+  ({
+    id,
+    type: 'bitbucket',
+    alias,
+    workspace: 'acme',
+    repo: 'api',
+    branch: 'main',
+    authToken: '',
+  }) as ObserverConfiguration;
+
+const graylog = (id: string, alias: string): ObserverConfiguration =>
+  ({
+    id,
+    type: 'graylog',
+    alias,
+    url: 'https://graylog.example.test',
+    username: '',
+    password: '',
+    streamId: 'stream-1',
+  }) as ObserverConfiguration;
+
+const opsgenie = (id: string, alias: string): ObserverConfiguration =>
+  ({
+    id,
+    type: 'opsgenie',
+    alias,
+    host: 'opsgenie.com',
+    apiKey: '',
+    identifier: 'alert-1',
+  }) as ObserverConfiguration;
 
 function nameOf(config: ObserverConfiguration): string {
   return config.alias || config.type || 'Observer';
@@ -534,6 +567,350 @@ const metricAlertEvidence = evidence(
   'datadogMonitor'
 );
 
+const azureEvidence = evidence(
+  'mock-diag-azure',
+  '7101',
+  'partial',
+  'Azure DevOps build 7101 failed with a failed task and a bounded log excerpt.',
+  [
+    {
+      id: 'execution',
+      category: 'execution',
+      title: 'Azure DevOps build: 20260115.1',
+      content: 'Build: 7101\nResult: failed\nPipeline: 42\nBranch: refs/heads/main\nCommit: abc123',
+      source: { url: 'https://dev.azure.com/acme/api/_build/results?buildId=7101', label: '20260115.1' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'azure-devops', buildId: 7101, pipelineId: 42, result: 'failed' },
+    },
+    {
+      id: 'job:stage-1',
+      category: 'job',
+      title: 'Job: Build',
+      content: 'Record: Build\nType: Stage\nResult: failed',
+      source: { url: 'https://dev.azure.com/acme/api/_build/results?buildId=7101', label: 'Build' },
+      timestamp: '2026-01-15T10:00:10Z',
+      metadata: { provider: 'azure-devops', buildId: 7101, recordId: 'stage-1', result: 'failed' },
+    },
+    {
+      id: 'step:task-1',
+      category: 'step',
+      title: 'Task: TypeScript',
+      content: 'Record: TypeScript\nType: Task\nResult: failed\nTask: TypeScript',
+      source: { url: 'https://dev.azure.com/acme/api/_build/results?buildId=7101', label: 'TypeScript' },
+      timestamp: '2026-01-15T10:00:30Z',
+      metadata: { provider: 'azure-devops', buildId: 7101, recordId: 'task-1', result: 'failed' },
+    },
+    {
+      id: 'error:task-1:issue:0',
+      category: 'error',
+      title: 'Task error: TypeScript',
+      content: "src/api.ts(14,3): error TS2322: Type 'string' is not assignable to type 'number'.",
+      source: { url: 'https://dev.azure.com/acme/api/_build/results?buildId=7101', label: 'TypeScript' },
+      timestamp: '2026-01-15T10:03:50Z',
+      metadata: { provider: 'azure-devops', recordId: 'task-1', issueType: 'error' },
+    },
+  ],
+  ['timeline_unavailable'],
+  'azureDevOps'
+);
+
+const bitbucketEvidence = evidence(
+  'mock-diag-bitbucket',
+  '{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}',
+  'partial',
+  'Bitbucket pipeline 8 failed in the test step; one bounded log excerpt was collected.',
+  [
+    {
+      id: 'execution',
+      category: 'execution',
+      title: 'Bitbucket pipeline: 8',
+      content: 'Pipeline: {aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}\nResult: FAILED\nRef: main\nCommit: abc123',
+      source: { url: 'https://bitbucket.org/acme/api/pipelines/results/8', label: '8' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'bitbucket', pipelineUuid: '{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}', result: 'FAILED' },
+    },
+    {
+      id: 'step:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      category: 'step',
+      title: 'Step 1: FAILED',
+      content: 'Step: 1\nName: Run tests\nResult: FAILED',
+      source: { url: 'https://bitbucket.org/acme/api/pipelines/results/8', label: 'Step 1' },
+      timestamp: '2026-01-15T10:00:10Z',
+      metadata: { provider: 'bitbucket', stepIndex: 1, result: 'FAILED' },
+    },
+    {
+      id: 'error:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:log:0',
+      category: 'error',
+      title: 'Error excerpt from step 1',
+      content: 'FAIL src/api.test.ts\nAssertionError: expected 200 received 500',
+      source: { url: 'https://bitbucket.org/acme/api/pipelines/results/8', label: 'Step 1' },
+      timestamp: '2026-01-15T10:01:11Z',
+      metadata: { provider: 'bitbucket', stepUuid: '{bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb}', signal: 'test-failure' },
+    },
+  ],
+  ['steps_truncated'],
+  'bitbucket'
+);
+
+const cctrayEvidence = evidence(
+  'mock-diag-cctray',
+  'Alpha_2026-01-15T09:00:00Z, Beta_2026-01-15T10:00:00Z',
+  'partial',
+  '2 of 2 matching CCTray projects failed. The protocol provides no logs or failure detail.',
+  [
+    {
+      id: 'execution:Alpha',
+      category: 'execution',
+      title: 'CCTray project: Alpha',
+      content: 'Project: Alpha\nStatus: Exception\nActivity: Sleeping\nBuild time: 2026-01-15T09:00:00Z',
+      source: { url: 'https://ci.example.test/alpha', label: 'Alpha' },
+      timestamp: '2026-01-15T09:00:00Z',
+      metadata: { provider: 'cctray', project: 'Alpha', lastBuildStatus: 'Exception' },
+    },
+    {
+      id: 'execution:Beta',
+      category: 'execution',
+      title: 'CCTray project: Beta',
+      content: 'Project: Beta\nStatus: Failure\nActivity: Sleeping\nBuild time: 2026-01-15T10:00:00Z',
+      source: { url: 'https://ci.example.test/beta', label: 'Beta' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'cctray', project: 'Beta', lastBuildStatus: 'Failure' },
+    },
+  ],
+  ['identity_only', 'no_source_logs'],
+  'ccTray'
+);
+
+const sentryEvidence = evidence(
+  'mock-diag-sentry',
+  '123',
+  'complete',
+  'Sentry issue 123 is unresolved; event abcdef123456 provides exception and stack evidence.',
+  [
+    {
+      id: 'issue:123',
+      category: 'alert',
+      title: 'Sentry issue: TypeError: checkout total is undefined',
+      content: 'Issue: 123\nStatus: unresolved\nLevel: error\nCount: 14',
+      source: { url: 'https://sentry.io/organizations/acme/issues/123/', label: 'API-123' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'sentry', issueId: '123', status: 'unresolved' },
+    },
+    {
+      id: 'event:abcdef123456',
+      category: 'event',
+      title: 'Sentry event: TypeError: checkout total is undefined',
+      content: 'Event: abcdef123456\nPlatform: javascript\nType: error',
+      source: { url: 'https://sentry.io/organizations/acme/issues/123/', label: 'abcdef123456' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'sentry', eventId: 'abcdef123456', issueId: '123' },
+    },
+    {
+      id: 'exception:abcdef123456:0',
+      category: 'exception',
+      title: 'TypeError: checkout total is undefined',
+      content: 'Type: TypeError\nMessage: checkout total is undefined\nHandled: false',
+      source: { url: 'https://sentry.io/organizations/acme/issues/123/', label: 'abcdef123456' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'sentry', eventId: 'abcdef123456', exceptionType: 'TypeError' },
+    },
+    {
+      id: 'stack:abcdef123456',
+      category: 'stack',
+      title: 'Stack trace (in-app frames)',
+      content: 'calculate (src/checkout.ts:40:7)\nsubmit (src/checkout.ts:88:3)',
+      source: { url: 'https://sentry.io/organizations/acme/issues/123/', label: 'abcdef123456' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'sentry', eventId: 'abcdef123456', inAppFrames: 2 },
+    },
+    {
+      id: 'resource:abcdef123456',
+      category: 'resource',
+      title: 'Affected application context',
+      content: 'Release: api@2.14.0\nEnvironment: production\nService: checkout-api',
+      source: { url: 'https://sentry.io/organizations/acme/issues/123/', label: 'abcdef123456' },
+      metadata: { provider: 'sentry', eventId: 'abcdef123456', release: 'api@2.14.0' },
+    },
+  ],
+  [],
+  'sentry'
+);
+
+const graylogEvidence = evidence(
+  'mock-diag-graylog',
+  'alert-1',
+  'complete',
+  'Graylog alert alert-1 is unresolved with bounded log context.',
+  [
+    {
+      id: 'alert:alert-1',
+      category: 'alert',
+      title: 'Graylog alert',
+      content: 'Alert: alert-1\nDescription: HTTP 5xx rate above threshold\nTriggered: 2026-01-15T10:00:00Z',
+      source: { url: 'https://graylog.example.test/alerts/stream-1', label: 'Graylog alert' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'graylog', alertId: 'alert-1', status: 'unresolved' },
+    },
+    {
+      id: 'condition:alert-1',
+      category: 'condition',
+      title: 'Graylog alert condition',
+      content: 'type: field_value\nfield: status\nvalue: 500\nthreshold: 10\nthreshold_type: more than\ntime: 300',
+      source: { url: 'https://graylog.example.test/alerts/stream-1', label: 'Graylog alert' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'graylog', conditionType: 'field_value' },
+    },
+    {
+      id: 'log:message-1',
+      category: 'log',
+      title: 'Graylog message 1',
+      content: '2026-01-15T09:59:00Z checkout-api: HTTP 500 from checkout',
+      source: { url: 'https://graylog.example.test/alerts/stream-1', label: 'Graylog alert' },
+      timestamp: '2026-01-15T09:59:00Z',
+      metadata: { provider: 'graylog', messageId: 'message-1' },
+    },
+  ],
+  [],
+  'graylog'
+);
+
+const datadogGroupEvidence = evidence(
+  'mock-diag-datadog-group',
+  'dd:1001:094c25e4dc818256',
+  'complete',
+  'Datadog monitor 1001 is Alert for 1 failing group.',
+  [
+    {
+      id: 'dd.monitor',
+      category: 'alert',
+      title: 'Datadog monitor: Checkout latency',
+      content: 'Monitor: 1001\nState: Alert\nType: metric alert\nPriority: 2',
+      source: { url: 'https://app.datadoghq.com/monitors/1001', label: 'Checkout latency' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'datadog', ruleId: '1001', status: 'Alert' },
+    },
+    {
+      id: 'dd.condition',
+      category: 'condition',
+      title: 'Datadog monitor condition',
+      content: 'Query: avg(last_5m):avg:http.request.duration{service:checkout} > 1000\ncritical: 1000\nwarning: 800',
+      source: { url: 'https://app.datadoghq.com/monitors/1001', label: 'Checkout latency' },
+      metadata: { provider: 'datadog', ruleId: '1001' },
+    },
+    {
+      id: 'dd.group.42fa3aea',
+      category: 'alert',
+      title: 'Datadog group: env:prod,service:checkout',
+      content: 'Group: env:prod,service:checkout\nStatus: Alert',
+      source: { url: 'https://app.datadoghq.com/monitors/1001', label: 'env:prod,service:checkout' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'datadog', ruleId: '1001', status: 'Alert' },
+    },
+    {
+      id: 'dd.tags',
+      category: 'resource',
+      title: 'Datadog tags',
+      content: 'env: prod\nservice: checkout\nteam: payments',
+      source: { url: 'https://app.datadoghq.com/monitors/1001', label: '1001' },
+      metadata: { provider: 'datadog', service: 'checkout', environment: 'prod' },
+    },
+    {
+      id: 'dd.event.63de2305',
+      category: 'event',
+      title: 'Datadog monitor event',
+      content: 'Event: event-1\nStatus: Alert\nTimestamp: 2026-01-15T10:00:00Z',
+      source: { url: 'https://app.datadoghq.com/monitors/1001', label: 'Monitor event' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'datadog', eventId: 'event-1', status: 'Alert' },
+    },
+  ],
+  [],
+  'datadogMonitor'
+);
+
+const grafanaEvidence = evidence(
+  'mock-diag-grafana',
+  'broken-rule',
+  'complete',
+  'Grafana has 1 rule execution error.',
+  [
+    {
+      id: 'grafana.rule.broken-rule',
+      category: 'alert',
+      title: 'Grafana rule: Broken rule',
+      content: 'Rule: broken-rule\nHealth: error\nState: alerting\nFolder: folder-1',
+      source: { url: 'https://grafana.example.test/alerting', label: 'Broken rule' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'grafana', ruleId: 'broken-rule', status: 'error' },
+    },
+    {
+      id: 'grafana.condition.broken-rule',
+      category: 'condition',
+      title: 'Grafana rule condition: Broken rule',
+      content: 'Query: sum(rate(http_requests_total[5m])) > 10\nDuration: 300',
+      source: { url: 'https://grafana.example.test/alerting', label: 'Broken rule' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'grafana', ruleId: 'broken-rule' },
+    },
+    {
+      id: 'grafana.error.broken-rule',
+      category: 'error',
+      title: 'Grafana rule execution error: Broken rule',
+      content: 'failed to query datasource: connection refused',
+      source: { url: 'https://grafana.example.test/alerting', label: 'Broken rule' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'grafana', ruleId: 'broken-rule', status: 'error' },
+    },
+    {
+      id: 'grafana.resource.broken-rule',
+      category: 'resource',
+      title: 'Grafana rule resources: Broken rule',
+      content: 'Folder: folder-1\nGroup: checkout\nDatasources: prometheus-1',
+      source: { url: 'https://grafana.example.test/alerting', label: 'Broken rule' },
+      metadata: { provider: 'grafana', ruleId: 'broken-rule' },
+    },
+  ],
+  [],
+  'grafana'
+);
+
+const opsgenieEvidence = evidence(
+  'mock-diag-opsgenie',
+  'alert-1',
+  'complete',
+  'Opsgenie alert alert-1 is open with bounded activity context.',
+  [
+    {
+      id: 'og.alert',
+      category: 'alert',
+      title: 'Opsgenie alert: Checkout latency is above threshold',
+      content: 'Alert: alert-1\nMessage: Checkout latency is above threshold\nStatus: open\nPriority: P2',
+      source: { url: 'https://app.opsgenie.com/alert/detail/alert-1/details', label: 'alert-1' },
+      timestamp: '2026-01-15T09:00:00Z',
+      metadata: { provider: 'opsgenie', alertId: 'alert-1', status: 'open', priority: 'P2' },
+    },
+    {
+      id: 'og.resource',
+      category: 'resource',
+      title: 'Opsgenie alert context',
+      content: 'Source: Datadog\nEntity: checkout-api\nIntegration: Datadog\nTags: env:prod, service:checkout',
+      source: { url: 'https://app.opsgenie.com/alert/detail/alert-1/details', label: 'alert-1' },
+      metadata: { provider: 'opsgenie', alertId: 'alert-1', resource: 'checkout-api' },
+    },
+    {
+      id: 'og.activity',
+      category: 'event',
+      title: 'Opsgenie alert activity',
+      content: 'Count: 5\nLast occurred: 2026-01-15T10:00:00Z\nAcknowledged: true',
+      source: { url: 'https://app.opsgenie.com/alert/detail/alert-1/details', label: 'alert-1' },
+      timestamp: '2026-01-15T10:00:00Z',
+      metadata: { provider: 'opsgenie', alertId: 'alert-1', status: 'open' },
+    },
+  ],
+  [],
+  'opsgenie'
+);
+
 function aiEvidence(observerId: string, failureId = '1001:1'): DiagnosticEvidence {
   return evidence(
     observerId,
@@ -791,6 +1168,96 @@ export const mockScenarios: Record<string, MockScenario> = {
     {
       enabled: true,
       fixtures: { 'mock-diag-datadog-alert': { status: 'available', evidence: metricAlertEvidence } },
+    }
+  ),
+  'diagnostics-azure-devops': statusScenario(
+    'diagnostics-azure-devops',
+    'A failed Azure DevOps build with a task error and partial timeline metadata.',
+    [azureDevOps('mock-diag-azure', 'API pipeline')],
+    [Status.FAILURE],
+    ['7101'],
+    {
+      enabled: true,
+      fixtures: { 'mock-diag-azure': { status: 'partial', evidence: azureEvidence } },
+    }
+  ),
+  'diagnostics-bitbucket': statusScenario(
+    'diagnostics-bitbucket',
+    'A failed Bitbucket pipeline with a failed step and bounded log excerpt.',
+    [bitbucket('mock-diag-bitbucket', 'API pipeline')],
+    [Status.FAILURE],
+    ['{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}'],
+    {
+      enabled: true,
+      fixtures: {
+        'mock-diag-bitbucket': { status: 'partial', evidence: bitbucketEvidence },
+      },
+    }
+  ),
+  'diagnostics-cctray': statusScenario(
+    'diagnostics-cctray',
+    'Two failed CCTray projects with identity-only evidence and no analysis signal.',
+    [cctray('mock-diag-cctray', 'Nightly release')],
+    [Status.FAILURE],
+    ['Alpha_2026-01-15T09:00:00Z, Beta_2026-01-15T10:00:00Z'],
+    {
+      enabled: true,
+      fixtures: { 'mock-diag-cctray': { status: 'partial', evidence: cctrayEvidence } },
+    }
+  ),
+  'diagnostics-sentry-exception': statusScenario(
+    'diagnostics-sentry-exception',
+    'A Sentry exception with stack, release and affected service.',
+    [sentry('mock-diag-sentry', 'API errors')],
+    [Status.FAILURE],
+    ['123'],
+    {
+      enabled: true,
+      fixtures: { 'mock-diag-sentry': { status: 'available', evidence: sentryEvidence } },
+    }
+  ),
+  'diagnostics-graylog-alert': statusScenario(
+    'diagnostics-graylog-alert',
+    'A Graylog legacy alert with condition and bounded messages.',
+    [graylog('mock-diag-graylog', 'API logs')],
+    [Status.FAILURE],
+    ['alert-1'],
+    {
+      enabled: true,
+      fixtures: { 'mock-diag-graylog': { status: 'available', evidence: graylogEvidence } },
+    }
+  ),
+  'diagnostics-datadog-group': statusScenario(
+    'diagnostics-datadog-group',
+    'A Datadog monitor alert with failing groups and event context.',
+    [datadog('mock-diag-datadog-group', 'Checkout latency', { monitorId: '1001' })],
+    [Status.FAILURE],
+    ['dd:1001:094c25e4dc818256'],
+    {
+      enabled: true,
+      fixtures: { 'mock-diag-datadog-group': { status: 'available', evidence: datadogGroupEvidence } },
+    }
+  ),
+  'diagnostics-grafana-rule-error': statusScenario(
+    'diagnostics-grafana-rule-error',
+    'A Grafana rule execution error with runtime health and lastError.',
+    [grafana('mock-diag-grafana', 'Grafana alerts')],
+    [Status.FAILURE],
+    ['broken-rule'],
+    {
+      enabled: true,
+      fixtures: { 'mock-diag-grafana': { status: 'available', evidence: grafanaEvidence } },
+    }
+  ),
+  'diagnostics-opsgenie-alert': statusScenario(
+    'diagnostics-opsgenie-alert',
+    'An open Opsgenie alert with priority, source and activity fields.',
+    [opsgenie('mock-diag-opsgenie', 'On-call alert')],
+    [Status.FAILURE],
+    ['alert-1'],
+    {
+      enabled: true,
+      fixtures: { 'mock-diag-opsgenie': { status: 'available', evidence: opsgenieEvidence } },
     }
   ),
   'intelligence-disabled': statusScenario(

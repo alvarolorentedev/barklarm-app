@@ -126,6 +126,34 @@ describe('DiagnosticPanel', () => {
     expect(document.querySelector('script')).toBeNull();
   });
 
+  it('renders evidence for an implemented adapter whose live-validation marker is off', async () => {
+    mockClient.getDiagnosticEvidence.mockResolvedValue({
+      status: 'available',
+      evidence: {
+        ...evidence,
+        schemaVersion: 2,
+        sourceType: 'datadogMonitor',
+        completeness: 'complete',
+        summary: 'Datadog monitor 1001 is Alert for one failing group.',
+        items: [
+          {
+            id: 'dd.group.42fa3aea',
+            category: 'alert',
+            title: 'Datadog group: env:prod,service:checkout',
+            content: 'Group: env:prod,service:checkout\nStatus: Alert',
+            source: { url: 'https://app.datadoghq.com/monitors/1001' },
+          },
+        ],
+        limitations: [],
+      },
+    });
+    render(<DiagnosticPanel observerId="observer-1" failureKey={evidence.failureId} />);
+
+    expect(await screen.findByText('Datadog group: env:prod,service:checkout')).toBeInTheDocument();
+    expect(screen.getByText('Datadog monitor 1001 is Alert for one failing group.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Collect again/ })).toBeInTheDocument();
+  });
+
   it('shows a load failure and retries', async () => {
     mockClient.getDiagnosticEvidence
       .mockRejectedValueOnce(new Error('runtime unavailable'))

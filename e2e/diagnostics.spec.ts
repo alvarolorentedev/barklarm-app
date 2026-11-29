@@ -168,3 +168,32 @@ test('presents an operational metric alert with its observed value', async ({ pa
   await expect(panel.getByText('Affected service: checkout-api')).toBeVisible();
   await expect(panel.getByRole('heading', { name: /Step:/ })).toHaveCount(0);
 });
+
+test('presents a Sentry exception with stack, release and no user data', async ({ page }) => {
+  await page.goto('/?scenario=diagnostics-sentry-exception&reset=1');
+  await expandFirstObserver(page);
+
+  const panel = page.getByRole('region', { name: 'Diagnostic evidence' });
+  await expect(panel.locator('.diagnostics-status')).toHaveText('Complete');
+  await expect(panel.getByRole('heading', { name: /Sentry issue/ })).toBeVisible();
+  await expect(
+    panel.getByRole('heading', { name: 'TypeError: checkout total is undefined', exact: true })
+  ).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Stack trace (in-app frames)' })).toBeVisible();
+  await expect(panel.getByText(/Release: api@2.14.0/)).toBeVisible();
+  await expect(panel.getByText(/src\/checkout\.ts:40:7/)).toBeVisible();
+  await expect(panel).not.toContainText('user@example.test');
+});
+
+test('presents a Graylog legacy alert with condition and bounded messages', async ({ page }) => {
+  await page.goto('/?scenario=diagnostics-graylog-alert&reset=1');
+  await expandFirstObserver(page);
+
+  const panel = page.getByRole('region', { name: 'Diagnostic evidence' });
+  await expect(panel.locator('.diagnostics-status')).toHaveText('Complete');
+  await expect(panel.getByRole('heading', { name: 'Graylog alert', exact: true })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Graylog alert condition' })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Graylog message 1' })).toBeVisible();
+  await expect(panel.getByText(/HTTP 500 from checkout/)).toBeVisible();
+  await expect(panel).not.toContainText('203.0.113.9');
+});

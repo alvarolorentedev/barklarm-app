@@ -48,6 +48,14 @@ const requiredScenarios = [
   'diagnostics-secrets',
   'diagnostics-application-exception',
   'diagnostics-metric-alert',
+  'diagnostics-azure-devops',
+  'diagnostics-bitbucket',
+  'diagnostics-cctray',
+  'diagnostics-sentry-exception',
+  'diagnostics-graylog-alert',
+  'diagnostics-datadog-group',
+  'diagnostics-grafana-rule-error',
+  'diagnostics-opsgenie-alert',
   'intelligence-disabled',
   'intelligence-model-missing',
   'intelligence-downloading',
@@ -350,6 +358,26 @@ describe('mock runtime', () => {
     expect(await client.listBrowsers()).toEqual([{ id: 'mock-browser', name: 'Mock Browser' }]);
     expect(await client.openExternal('https://github.com/acme/api/actions/runs/1')).toBe(true);
     expect(await client.openExternal('javascript:alert(1)')).toBe(false);
+  });
+});
+
+describe('adapter diagnostic scenarios', () => {
+  it.each([
+    ['diagnostics-azure-devops', 'mock-diag-azure', 'azureDevOps', 'partial'],
+    ['diagnostics-bitbucket', 'mock-diag-bitbucket', 'bitbucket', 'partial'],
+    ['diagnostics-cctray', 'mock-diag-cctray', 'ccTray', 'partial'],
+    ['diagnostics-sentry-exception', 'mock-diag-sentry', 'sentry', 'available'],
+    ['diagnostics-graylog-alert', 'mock-diag-graylog', 'graylog', 'available'],
+    ['diagnostics-datadog-group', 'mock-diag-datadog-group', 'datadogMonitor', 'available'],
+    ['diagnostics-grafana-rule-error', 'mock-diag-grafana', 'grafana', 'available'],
+    ['diagnostics-opsgenie-alert', 'mock-diag-opsgenie', 'opsgenie', 'available'],
+  ])('%s serves evidence for its failed observer', async (scenario, observerId, sourceType, status) => {
+    const client = createMockClient({ scenarioName: scenario, storage: new MemoryStorage(), reset: true });
+    const snapshot = await client.getDiagnosticEvidence(observerId);
+    expect(snapshot.status).toBe(status);
+    expect(snapshot.evidence?.schemaVersion).toBe(2);
+    expect(snapshot.evidence?.sourceType).toBe(sourceType);
+    expect(snapshot.evidence?.items.length).toBeGreaterThan(0);
   });
 });
 

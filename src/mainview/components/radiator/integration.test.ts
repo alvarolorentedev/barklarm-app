@@ -7,13 +7,19 @@ import {
 } from './integration';
 
 describe('integration capability markers', () => {
-  it('marks GitHub Actions as the only detailed adapter', () => {
+  it('marks implemented adapters at their validated depth', () => {
     expect(diagnosticCapability('githubAction')).toBe('detailed');
-    expect(supportsDetailedDiagnostics('githubAction')).toBe(true);
-    expect(supportsDiagnostics('githubAction')).toBe(true);
-    expect(diagnosticCapability('sentry')).toBe('none');
-    expect(supportsDetailedDiagnostics('sentry')).toBe(false);
-    expect(supportsDiagnostics('sentry')).toBe(false);
+    expect(diagnosticCapability('azureDevOps')).toBe('detailed');
+    expect(diagnosticCapability('bitbucket')).toBe('detailed');
+    expect(diagnosticCapability('sentry')).toBe('detailed');
+    expect(diagnosticCapability('graylog')).toBe('detailed');
+    expect(diagnosticCapability('ccTray')).toBe('identity');
+    expect(supportsDiagnostics('ccTray')).toBe(true);
+    expect(supportsDetailedDiagnostics('ccTray')).toBe(false);
+    expect(diagnosticCapability('datadogMonitor')).toBe('none');
+    expect(diagnosticCapability('grafana')).toBe('none');
+    expect(diagnosticCapability('opsgenie')).toBe('none');
+    expect(diagnosticCapability('newRelic')).toBe('none');
     expect(diagnosticCapability(undefined)).toBe('none');
   });
 
