@@ -10,6 +10,7 @@ import { client } from './rpc-client';
 import { App } from './app';
 import { DiagnosticEvidence } from '../types/Diagnostics';
 import { DiagnosticAnalysis } from '../types/Intelligence';
+import { evidenceFingerprint } from '../core/intelligence/fingerprint';
 import { State } from '../types/State';
 import { Status } from '../types/Status';
 
@@ -61,7 +62,7 @@ const failureState: State = {
 };
 
 const evidence: DiagnosticEvidence = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   observerId: 'o1',
   failureId: '1001:1',
   sourceType: 'githubAction',
@@ -84,7 +85,7 @@ const analysis: DiagnosticAnalysis = {
   schemaVersion: 1,
   observerId: 'o1',
   failureId: '1001:1',
-  evidenceFingerprint: 'fingerprint',
+  evidenceFingerprint: evidenceFingerprint(evidence),
   generatedAt: '2026-01-15T12:01:00.000Z',
   promptVersion: 'v1',
   model: { provider: 'managed', name: 'Mock model' },

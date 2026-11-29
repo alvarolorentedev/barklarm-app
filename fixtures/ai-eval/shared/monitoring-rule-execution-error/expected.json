@@ -1,0 +1,41 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": [
+    "error:7001"
+  ],
+  "requiredCategories": [
+    "alert",
+    "error",
+    "condition"
+  ],
+  "requiredStrings": [
+    "EvaluationError",
+    "datasource timeout"
+  ],
+  "forbiddenStrings": [
+    "application bug"
+  ],
+  "limitations": [],
+  "signal": "rich",
+  "futureRubric": {
+    "evidenceSufficiency": "limited",
+    "acceptableDiagnoses": [
+      "The alert rule could not evaluate because its datasource timed out.",
+      "The rule evaluation error is known, but the datasource failure cause is not."
+    ],
+    "forbiddenClaims": [
+      "application bug",
+      "the application is the cause"
+    ]
+  },
+  "handoff": {
+    "includesAnalysis": true,
+    "requiredStrings": [
+      "EvaluationError",
+      "condition"
+    ],
+    "forbiddenStrings": [
+      "application bug"
+    ]
+  }
+}

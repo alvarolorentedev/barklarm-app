@@ -4,7 +4,7 @@ import { assembleContext, effectiveBudget, INTELLIGENCE_LIMITS } from './context
 import { PROMPT_VERSION } from './prompt';
 
 const evidence: DiagnosticEvidence = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   observerId: 'observer-1',
   failureId: 'run-1:1',
   sourceType: 'githubAction',
@@ -48,20 +48,66 @@ function assemble(overrides: Partial<Parameters<typeof assembleContext>[1]> = {}
   return assembleContext(evidence, { promptVersion: PROMPT_VERSION, ...overrides });
 }
 
+const testSource = { url: 'https://github.com/acme/api/actions/runs/1' };
+
 describe('context assembler', () => {
   it('prioritizes errors and preserves stable evidence identifiers', () => {
     const assembled = assemble();
-    expect(assembled.payload.items.map((item) => item.id)).toEqual(['error:1:0', 'job:1', 'execution']);
-    expect(assembled.assembly.includedEvidenceIds).toEqual(['error:1:0', 'job:1', 'execution']);
-    expect(assembled.assembly.omittedEvidenceIds).toEqual(['log:1']);
+    expect(assembled.payload.items.map((item) => item.id)).toEqual(['error:1:0', 'log:1', 'job:1', 'execution']);
+    expect(assembled.assembly.includedEvidenceIds).toEqual(['error:1:0', 'log:1', 'job:1', 'execution']);
+    expect(assembled.assembly.omittedEvidenceIds).toEqual([]);
   });
 
-  it('drops duplicate content and unrelated metadata', () => {
+  it('drops identical evidence but preserves category, metadata and provenance differences', () => {
     const assembled = assemble();
     const serialized = JSON.stringify(assembled.payload);
     expect(serialized).not.toContain('https://github.com');
     expect(serialized).not.toContain('drop-me');
-    expect(assembled.payload.items.filter((item) => item.id === 'log:1')).toHaveLength(0);
+    // The log has the same text as the error but a different category and no
+    // metadata, so it is a distinct observation.
+    expect(assembled.payload.items.filter((item) => item.id === 'log:1')).toHaveLength(1);
+
+    const metrics: DiagnosticEvidence = {
+      ...evidence,
+      items: [
+        {
+          id: 'metric:1',
+          category: 'metric',
+          title: 'Latency',
+          content: 'p95 latency above threshold',
+          source: { url: 'https://monitor.example.test/1' },
+          timestamp: '2026-01-15T12:00:00.000Z',
+          metadata: { metric: 'http.duration', value: 1840, threshold: 1000, comparison: 'gt', resource: 'api' },
+        },
+        {
+          id: 'metric:2',
+          category: 'metric',
+          title: 'Latency',
+          content: 'p95 latency above threshold',
+          source: { url: 'https://monitor.example.test/2' },
+          timestamp: '2026-01-15T12:05:00.000Z',
+          metadata: { metric: 'http.duration', value: 4200, threshold: 1000, comparison: 'gt', resource: 'web' },
+        },
+      ],
+    };
+    const duplicated = assembleContext(metrics, { promptVersion: PROMPT_VERSION });
+    expect(duplicated.payload.items.map((item) => item.id)).toEqual(['metric:1', 'metric:2']);
+    expect(duplicated.payload.items[0].metadata).toMatchObject({
+      metric: 'http.duration',
+      value: 1840,
+      threshold: 1000,
+      comparison: 'gt',
+      resource: 'api',
+    });
+
+    const identical: DiagnosticEvidence = {
+      ...evidence,
+      items: [
+        { id: 'error:a', category: 'error', title: 'Same', content: 'identical failure', source: testSource },
+        { id: 'error:b', category: 'error', title: 'Same', content: 'identical failure', source: testSource },
+      ],
+    };
+    expect(assembleContext(identical, { promptVersion: PROMPT_VERSION }).payload.items).toHaveLength(1);
   });
 
   it('reapplies sanitization before inference', () => {

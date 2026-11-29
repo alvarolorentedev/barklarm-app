@@ -1,0 +1,96 @@
+{
+  "synthetic": true,
+  "category": "operational-alert",
+  "observer": {
+    "id": "datadog-observer",
+    "alias": "Datadog: CPU monitors",
+    "type": "datadogMonitor"
+  },
+  "failure": {
+    "failureId": "alert-7002",
+    "link": "https://app.datadoghq.eu/monitors/7002",
+    "description": "CPU monitors triggered for two services."
+  },
+  "draft": {
+    "completeness": "complete",
+    "summary": "Two services exceeded the CPU threshold.",
+    "items": [
+      {
+        "id": "metric:1",
+        "category": "metric",
+        "title": "CPU utilization",
+        "content": "CPU utilization above threshold",
+        "source": {
+          "url": "https://observability.example.test/metric:1",
+          "label": "metric:1"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z",
+        "metadata": {
+          "metric": "system.cpu.utilization",
+          "value": 94,
+          "unit": "%",
+          "threshold": 80,
+          "comparison": "gt",
+          "resource": "service-a"
+        }
+      },
+      {
+        "id": "metric:2",
+        "category": "metric",
+        "title": "CPU utilization",
+        "content": "CPU utilization above threshold",
+        "source": {
+          "url": "https://observability.example.test/metric:2",
+          "label": "metric:2"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z",
+        "metadata": {
+          "metric": "system.cpu.utilization",
+          "value": 88,
+          "unit": "%",
+          "threshold": 80,
+          "comparison": "gt",
+          "resource": "service-b"
+        }
+      },
+      {
+        "id": "condition:1",
+        "category": "condition",
+        "title": "CPU condition",
+        "content": "average over 5 minutes > 80%",
+        "source": {
+          "url": "https://observability.example.test/condition:1",
+          "label": "condition:1"
+        },
+        "metadata": {
+          "metric": "system.cpu.utilization",
+          "value": 91,
+          "threshold": 80,
+          "comparison": "gt",
+          "window": "5m"
+        }
+      },
+      {
+        "id": "resource:1",
+        "category": "resource",
+        "title": "service-a",
+        "content": "Service: service-a",
+        "source": {
+          "url": "https://observability.example.test/resource:1",
+          "label": "resource:1"
+        }
+      },
+      {
+        "id": "resource:2",
+        "category": "resource",
+        "title": "service-b",
+        "content": "Service: service-b",
+        "source": {
+          "url": "https://observability.example.test/resource:2",
+          "label": "resource:2"
+        }
+      }
+    ],
+    "limitations": []
+  }
+}

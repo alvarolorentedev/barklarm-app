@@ -1,0 +1,61 @@
+{
+  "synthetic": true,
+  "category": "operational-alert",
+  "observer": {
+    "id": "datadog-observer",
+    "alias": "Datadog: orders pool",
+    "type": "datadogMonitor"
+  },
+  "failure": {
+    "failureId": "INC-42",
+    "link": "https://app.datadoghq.eu/monitors/7042",
+    "description": "Ongoing connection-pool incident at revision 2."
+  },
+  "draft": {
+    "completeness": "complete",
+    "summary": "Incident INC-42 is ongoing; revision 2 reports pool exhaustion.",
+    "items": [
+      {
+        "id": "event:INC-42",
+        "category": "event",
+        "title": "Incident revision",
+        "content": "Incident: INC-42\nRevision: 2\nState: ongoing",
+        "source": {
+          "url": "https://observability.example.test/event:INC-42",
+          "label": "event:INC-42"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "error:INC-42",
+        "category": "error",
+        "title": "Pool exhaustion",
+        "content": "Error: connection pool exhausted after revision 2",
+        "source": {
+          "url": "https://observability.example.test/error:INC-42",
+          "label": "error:INC-42"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "metric:INC-42",
+        "category": "metric",
+        "title": "Active connections",
+        "content": "Active connections 200/200",
+        "source": {
+          "url": "https://observability.example.test/metric:INC-42",
+          "label": "metric:INC-42"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z",
+        "metadata": {
+          "metric": "db.pool.active",
+          "value": 200,
+          "threshold": 200,
+          "comparison": "gte",
+          "resource": "orders-api"
+        }
+      }
+    ],
+    "limitations": []
+  }
+}

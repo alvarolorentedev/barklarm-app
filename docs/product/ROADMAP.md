@@ -87,6 +87,25 @@ Goal: qualify the frozen 4.0 experience on every released platform.
 - Correct platform qualification claims and close accepted risks or document the residual.
 - Real-model evaluation evidence for the release candidate.
 
+## Phase 4.1 — Universal diagnostic foundation and adapter parity
+
+Status: 4.1.0 implemented on `feat/universal-diagnostic-foundation`; later iterations are specified but not implemented.
+
+Goal: extend detailed diagnostic evidence, local diagnosis and agent handoff to the remaining integrations without weakening the
+GitHub Actions baseline or inventing per-source contracts.
+
+| Iteration | Scope | Status |
+| --- | --- | --- |
+| 4.1.0 | Universal evidence contract, sufficiency, lifecycle, collection utilities, handoff, presentation, evaluation foundation and nine adapter specifications | Implemented on the foundation branch; independent review pending |
+| 4.1.1 | Azure DevOps, Bitbucket Pipelines and CCTray | Implementation-ready, not started |
+| 4.1.2 | Sentry and Graylog | Implementation-ready, not started |
+| 4.1.3 | Datadog, Grafana, New Relic and Opsgenie | Implementation-ready, not started; Opsgenie/New Relic lifecycle gates recorded |
+| 4.1.4 | Integrated evaluation, qualification and release | Not started |
+
+4.1.0 is specified in [spec 0005](../specs/0005-universal-diagnostics-foundation.md). Adapter work packages are under
+[docs/specs/diagnostic-adapters](../specs/diagnostic-adapters/). GitHub Actions remains the only production adapter advertised
+as detailed diagnosis until the later iterations ship. No 4.1 release is authorized by this roadmap entry.
+
 ## Phase 5 — Product launch
 
 Goal: publish the release and the public product story.
@@ -96,7 +115,8 @@ Goal: publish the release and the public product story.
 - [ ] Publish the approved release description and public communication.
 - [ ] Post-launch feedback and support.
 
-Functional scope is frozen after Phase 3. Later phases qualify and launch the experience; they do not add features.
+The 4.0 functional scope remains frozen. Phase 4.1 is the approved diagnostics-parity extension; later phases qualify and launch
+the experience and do not add unrelated features.
 
 ## Explicit non-goals
 

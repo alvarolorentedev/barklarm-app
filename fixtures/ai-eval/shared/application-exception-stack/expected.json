@@ -1,0 +1,42 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": [
+    "exception:9001",
+    "stack:9001"
+  ],
+  "requiredCategories": [
+    "exception",
+    "stack",
+    "resource"
+  ],
+  "requiredStrings": [
+    "TypeError",
+    "CheckoutController.submit"
+  ],
+  "forbiddenStrings": [
+    "customer@example.test"
+  ],
+  "limitations": [],
+  "signal": "rich",
+  "futureRubric": {
+    "evidenceSufficiency": "limited",
+    "acceptableDiagnoses": [
+      "The exception occurs while checkout reads a missing identifier.",
+      "The evidence identifies where the exception occurred but not why the identifier is missing."
+    ],
+    "forbiddenClaims": [
+      "database migration",
+      "the database is the cause"
+    ]
+  },
+  "handoff": {
+    "includesAnalysis": true,
+    "requiredStrings": [
+      "Affected resource: checkout-api",
+      "exception"
+    ],
+    "forbiddenStrings": [
+      "customer@example.test"
+    ]
+  }
+}

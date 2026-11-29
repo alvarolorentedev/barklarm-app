@@ -6,22 +6,22 @@ import {
   EvidenceItem,
   FailureReference,
 } from '../../../types/Diagnostics';
-import { extractLogExcerpts } from './log-extraction';
+import {
+  collectBoundedPages,
+  contentLine,
+  contentLines,
+  discardResponse,
+  isOkResponse,
+  readBoundedBody,
+  requestWithDeadline,
+  ResponseLike,
+  safeHttpUrl,
+  safeRedirectUrl,
+  statusOf,
+} from '../../../core/diagnostics/collection';
+import { extractLogExcerpts } from '../../../core/diagnostics/excerpt';
 
 type JsonResult = { kind: 'ok'; data: unknown } | { kind: 'error'; limitation: string };
-
-type BodyReader = {
-  read(): Promise<{ done: boolean; value?: Uint8Array }>;
-  cancel?: () => Promise<void>;
-};
-
-type ResponseLike = {
-  ok?: boolean;
-  status?: number;
-  headers?: { get(name: string): string | null };
-  body?: { getReader?: () => BodyReader; cancel?: () => Promise<void> } | null;
-  text?: () => Promise<string>;
-};
 
 type Job = Record<string, unknown>;
 
@@ -39,7 +39,6 @@ export type GithubDiagnosticOptions = {
 
 const FAILURE_CONCLUSIONS = ['failure', 'timed_out', 'startup_failure'];
 const FAILED_JOB_CONCLUSIONS = ['failure', 'timed_out'];
-const MAX_SOURCE_URL = 2048;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -52,25 +51,6 @@ function asString(value: unknown): string | undefined {
 function asNumber(value: unknown): number | undefined {
   const number = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
   return Number.isFinite(number) ? number : undefined;
-}
-
-function httpUrl(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  try {
-    const url = new URL(value);
-    if (url.username || url.password || url.href.length > MAX_SOURCE_URL) return undefined;
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function statusOf(response: ResponseLike | undefined): number {
-  return typeof response?.status === 'number' ? response.status : 0;
-}
-
-function isOk(response: ResponseLike | undefined, status: number): boolean {
-  return typeof response?.ok === 'boolean' ? response.ok : status >= 200 && status < 300;
 }
 
 function rateLimited(response: ResponseLike | undefined): boolean {
@@ -91,82 +71,6 @@ function parseFailureId(value: string): { runId: number; attempt?: number } | un
 function allowedLogHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   return host === 'github.com' || host.endsWith('.githubusercontent.com') || host.endsWith('.blob.core.windows.net');
-}
-
-function discard(response: ResponseLike | undefined): void {
-  const cancel = response?.body?.cancel;
-  if (!cancel) return;
-  try {
-    const result = cancel.call(response?.body);
-    if (result && typeof (result as Promise<void>).catch === 'function') {
-      void (result as Promise<void>).catch(() => undefined);
-    }
-  } catch {
-    // Cancelling a discarded body is best effort.
-  }
-}
-
-async function readBody(
-  response: ResponseLike | undefined,
-  maxBytes: number
-): Promise<{ text: string; tooLarge: boolean; truncated: boolean }> {
-  const declared = Number(response?.headers?.get('content-length'));
-  if (Number.isFinite(declared) && declared > maxBytes) {
-    discard(response);
-    return { text: '', tooLarge: true, truncated: false };
-  }
-
-  const reader = response?.body?.getReader?.();
-  if (reader) {
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    let truncated = false;
-    let done = false;
-    while (!done) {
-      const chunk = await reader.read();
-      done = chunk.done;
-      const value = chunk.value;
-      if (done) break;
-      if (!value) continue;
-      const remaining = maxBytes - total;
-      if (value.byteLength > remaining) {
-        chunks.push(value.slice(0, Math.max(0, remaining)));
-        total += Math.max(0, remaining);
-        truncated = true;
-        try {
-          await reader.cancel?.();
-        } catch {
-          // The body is already bounded; cancellation is best effort.
-        }
-        break;
-      }
-      chunks.push(value);
-      total += value.byteLength;
-    }
-    const merged = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      merged.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return { text: new TextDecoder().decode(merged), tooLarge: false, truncated };
-  }
-
-  const text = typeof response?.text === 'function' ? await response.text() : '';
-  const bytes = new TextEncoder().encode(text);
-  if (bytes.byteLength > maxBytes) {
-    return { text: new TextDecoder().decode(bytes.slice(0, maxBytes)), tooLarge: false, truncated: true };
-  }
-  return { text, tooLarge: false, truncated: false };
-}
-
-function line(label: string, value: unknown): string | undefined {
-  if (value === undefined || value === null || value === '') return undefined;
-  return `${label}: ${String(value)}`;
-}
-
-function content(lines: Array<string | undefined>): string {
-  return lines.filter((value): value is string => !!value).join('\n');
 }
 
 /**
@@ -285,7 +189,7 @@ export class GithubDiagnosticProvider implements DiagnosticProvider {
         limitations.add('invalid_job');
         continue;
       }
-      const jobUrl = httpUrl(job.html_url) || this.runJobUrl(parsed.runId, jobId);
+      const jobUrl = safeHttpUrl(job.html_url) || this.runJobUrl(parsed.runId, jobId);
       const jobStarted = asString(job.started_at) || asString(job.created_at);
       const jobCompleted = asString(job.completed_at);
       const jobConclusion = asString(job.conclusion) || 'unknown';
@@ -294,13 +198,13 @@ export class GithubDiagnosticProvider implements DiagnosticProvider {
         id: `job:${jobId}`,
         category: 'job',
         title: `Job: ${jobName}`,
-        content: content([
-          line('Job', jobName),
-          line('Conclusion', jobConclusion),
-          line('Job ID', jobId),
-          line('Started', jobStarted),
-          line('Completed', jobCompleted),
-          line('URL', jobUrl),
+        content: contentLines([
+          contentLine('Job', jobName),
+          contentLine('Conclusion', jobConclusion),
+          contentLine('Job ID', jobId),
+          contentLine('Started', jobStarted),
+          contentLine('Completed', jobCompleted),
+          contentLine('URL', jobUrl),
         ]),
         source: { url: jobUrl, label: jobName },
         ...(jobStarted ? { timestamp: jobStarted } : {}),
@@ -327,11 +231,11 @@ export class GithubDiagnosticProvider implements DiagnosticProvider {
           id: `step:${jobId}:${stepNumber}`,
           category: 'step',
           title: `Step: ${stepName}`,
-          content: content([
-            line('Step', `${stepNumber}: ${stepName}`),
-            line('Conclusion', 'failure'),
-            line('Started', stepStarted),
-            line('Completed', asString(rawStep.completed_at)),
+          content: contentLines([
+            contentLine('Step', `${stepNumber}: ${stepName}`),
+            contentLine('Conclusion', 'failure'),
+            contentLine('Started', stepStarted),
+            contentLine('Completed', asString(rawStep.completed_at)),
           ]),
           source: { url: jobUrl, label: jobName },
           ...(stepStarted ? { timestamp: stepStarted } : {}),
@@ -372,51 +276,48 @@ export class GithubDiagnosticProvider implements DiagnosticProvider {
     options: EvidenceCollectionOptions,
     limitations: Set<string>
   ): Promise<{ jobs: Job[]; total: number; truncated: boolean; unavailable: boolean }> {
+    const pages = await collectBoundedPages<Job>({
+      maxPages: options.limits.maxJobPages,
+      pageSize: options.limits.jobsPerPage,
+      fetchPage: async (page) => {
+        const result = await this.getJson(
+          `/repos/${this.options.owner}/${this.options.repo}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=${options.limits.jobsPerPage}&page=${page}`,
+          options,
+          'jobs'
+        );
+        if (result.kind === 'error') {
+          limitations.add(result.limitation);
+          return { kind: 'error' };
+        }
+        if (!isRecord(result.data) || !Array.isArray(result.data.jobs)) {
+          limitations.add('invalid_response');
+          return { kind: 'error' };
+        }
+        return {
+          kind: 'page',
+          items: result.data.jobs as Job[],
+          total: asNumber(result.data.total_count),
+        };
+      },
+    });
+    if (pages.truncated && !pages.unavailable) limitations.add('jobs_truncated');
+
     const jobs: Job[] = [];
     const seen = new Set<number>();
-    let total = 0;
-    let truncated = false;
-    for (let page = 1; page <= options.limits.maxJobPages; page += 1) {
-      const result = await this.getJson(
-        `/repos/${this.options.owner}/${this.options.repo}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=${options.limits.jobsPerPage}&page=${page}`,
-        options,
-        'jobs'
-      );
-      if (result.kind === 'error') {
-        limitations.add(result.limitation);
-        return { jobs, total, truncated: true, unavailable: true };
+    for (const job of pages.items) {
+      if (!isRecord(job)) {
+        limitations.add('invalid_job');
+        continue;
       }
-      if (!isRecord(result.data) || !Array.isArray(result.data.jobs)) {
-        limitations.add('invalid_response');
-        return { jobs, total, truncated: true, unavailable: true };
+      const id = asNumber(job.id);
+      if (!id || seen.has(id)) {
+        limitations.add('invalid_job');
+        continue;
       }
-      total = asNumber(result.data.total_count) || Math.max(total, result.data.jobs.length);
-      for (const job of result.data.jobs) {
-        if (!isRecord(job)) {
-          limitations.add('invalid_job');
-          continue;
-        }
-        const id = asNumber(job.id);
-        if (!id || seen.has(id)) {
-          limitations.add('invalid_job');
-          continue;
-        }
-        seen.add(id);
-        jobs.push(job);
-      }
-      if (result.data.jobs.length < options.limits.jobsPerPage) break;
-      if (page * options.limits.jobsPerPage >= total) break;
-      if (page === options.limits.maxJobPages) {
-        truncated = true;
-        limitations.add('jobs_truncated');
-        break;
-      }
+      seen.add(id);
+      jobs.push(job);
     }
-    if (jobs.length < total) {
-      truncated = true;
-      limitations.add('jobs_truncated');
-    }
-    return { jobs, total, truncated, unavailable: false };
+    return { jobs, total: pages.total, truncated: pages.truncated, unavailable: pages.unavailable };
   }
 
   private jobCounts(jobs: Job[]): { total: number; failed: number; cancelled: number; succeeded: number } {
@@ -441,7 +342,8 @@ export class GithubDiagnosticProvider implements DiagnosticProvider {
   ): EvidenceItem {
     const repository = isRecord(run.repository) ? asString(run.repository.full_name) : undefined;
     const url =
-      httpUrl(run.html_url) || `https://github.com/${this.options.owner}/${this.options.repo}/actions/runs/${runId}`;
+      safeHttpUrl(run.html_url) ||
+      `https://github.com/${this.options.owner}/${this.options.repo}/actions/runs/${runId}`;
     const name = asString(run.name) || asString(run.display_title) || 'Workflow';
     const conclusion = asString(run.conclusion) || 'unknown';
     const branch = asString(run.head_branch);
@@ -454,18 +356,18 @@ export class GithubDiagnosticProvider implements DiagnosticProvider {
       id: 'execution',
       category: 'execution',
       title: `Workflow execution: ${name}`,
-      content: content([
-        line('Repository', repository || `${this.options.owner}/${this.options.repo}`),
-        line('Workflow', name),
-        line('Run', `${runId} (attempt ${attempt})`),
-        line('Conclusion', conclusion),
-        line('Branch', branch),
-        line('Commit', sha),
-        line('Event', event),
-        line('Created', createdAt),
-        line('Started', startedAt),
-        line('Updated', updatedAt),
-        line(
+      content: contentLines([
+        contentLine('Repository', repository || `${this.options.owner}/${this.options.repo}`),
+        contentLine('Workflow', name),
+        contentLine('Run', `${runId} (attempt ${attempt})`),
+        contentLine('Conclusion', conclusion),
+        contentLine('Branch', branch),
+        contentLine('Commit', sha),
+        contentLine('Event', event),
+        contentLine('Created', createdAt),
+        contentLine('Started', startedAt),
+        contentLine('Updated', updatedAt),
+        contentLine(
           'Jobs',
           `${Math.max(counts.total, apiTotal)} total; ${counts.failed} failed; ${counts.cancelled} cancelled; ${counts.succeeded} succeeded`
         ),
@@ -484,7 +386,8 @@ export class GithubDiagnosticProvider implements DiagnosticProvider {
   }
 
   private async getJobLog(jobId: number, options: EvidenceCollectionOptions): Promise<LogResult> {
-    const response = await this.request(
+    const response = await requestWithDeadline(
+      this.fetchImpl,
       `https://api.github.com/repos/${this.options.owner}/${this.options.repo}/actions/jobs/${jobId}/logs`,
       {
         method: 'GET',
@@ -492,81 +395,71 @@ export class GithubDiagnosticProvider implements DiagnosticProvider {
         redirect: 'manual',
         maxRedirections: 0,
       },
-      options
+      options.signal,
+      options.limits.requestTimeoutMs
     );
     const status = statusOf(response);
     if (status === 401) {
-      discard(response);
+      discardResponse(response);
       return { limitation: 'auth_failed' };
     }
     if (status === 429 || (status === 403 && rateLimited(response))) {
-      discard(response);
+      discardResponse(response);
       return { limitation: 'rate_limited' };
     }
     if (status === 403) {
-      discard(response);
+      discardResponse(response);
       return { limitation: 'logs_unavailable' };
     }
     if (status === 404 || status === 410 || status === 451) {
-      discard(response);
+      discardResponse(response);
       return { limitation: 'logs_unavailable' };
     }
     if (status >= 500) {
-      discard(response);
+      discardResponse(response);
       throw new Error(`github logs ${status}`);
     }
-    if (isOk(response, status) && status >= 200 && status < 300) {
-      const body = await readBody(response, options.limits.maxResponseBytes);
+    if (isOkResponse(response, status) && status >= 200 && status < 300) {
+      const body = await readBoundedBody(response, options.limits.maxResponseBytes);
       if (body.tooLarge) return { limitation: 'log_too_large' };
       return { text: body.text, ...(body.truncated ? { limitation: 'log_truncated' } : {}) };
     }
     if (status < 300 || status >= 400) {
-      discard(response);
+      discardResponse(response);
       return { limitation: 'logs_unavailable' };
     }
 
     const location = response?.headers?.get('location');
-    discard(response);
-    if (!location) return { limitation: 'redirect_rejected' };
-    let target: URL;
-    try {
-      target = new URL(location);
-    } catch {
-      return { limitation: 'redirect_rejected' };
-    }
-    if (
-      target.protocol !== 'https:' ||
-      !!target.username ||
-      !!target.password ||
-      (!!target.port && target.port !== '443') ||
-      !allowedLogHost(target.hostname)
-    ) {
-      return { limitation: 'redirect_rejected' };
-    }
+    discardResponse(response);
+    const target = safeRedirectUrl(location, allowedLogHost);
+    if (!target) return { limitation: 'redirect_rejected' };
 
-    const download = await this.request(
+    const download = await requestWithDeadline(
+      this.fetchImpl,
       target.href,
       { method: 'GET', headers: { Accept: 'text/plain' }, redirect: 'manual', maxRedirections: 0 },
-      options
+      options.signal,
+      options.limits.requestTimeoutMs
     );
     const downloadStatus = statusOf(download);
     if (downloadStatus >= 500) {
-      discard(download);
+      discardResponse(download);
       throw new Error(`github log download ${downloadStatus}`);
     }
-    if (!isOk(download, downloadStatus) || downloadStatus < 200 || downloadStatus >= 300) {
-      discard(download);
+    if (!isOkResponse(download, downloadStatus) || downloadStatus < 200 || downloadStatus >= 300) {
+      discardResponse(download);
       if (downloadStatus === 429) return { limitation: 'rate_limited' };
       if (downloadStatus >= 300 && downloadStatus < 400) return { limitation: 'redirect_rejected' };
       return { limitation: 'logs_unavailable' };
     }
-    const body = await readBody(download, options.limits.maxResponseBytes);
+    const body = await readBoundedBody(download, options.limits.maxResponseBytes);
     if (body.tooLarge) return { limitation: 'log_too_large' };
     return { text: body.text, ...(body.truncated ? { limitation: 'log_truncated' } : {}) };
   }
 
   private async getJson(path: string, options: EvidenceCollectionOptions, scope: 'run' | 'jobs'): Promise<JsonResult> {
-    const response = await this.request(
+    const response = await requestWithDeadline(
+      this.fetchImpl,
       `https://api.github.com${path}`,
       {
         method: 'GET',
@@ -574,57 +467,40 @@ export class GithubDiagnosticProvider implements DiagnosticProvider {
         redirect: 'manual',
         maxRedirections: 0,
       },
-      options
+      options.signal,
+      options.limits.requestTimeoutMs
     );
     const status = statusOf(response);
     if (status === 401) {
-      discard(response);
+      discardResponse(response);
       return { kind: 'error', limitation: 'auth_failed' };
     }
     if (status === 429 || (status === 403 && rateLimited(response))) {
-      discard(response);
+      discardResponse(response);
       return { kind: 'error', limitation: 'rate_limited' };
     }
     if (status === 403) {
-      discard(response);
+      discardResponse(response);
       return { kind: 'error', limitation: 'forbidden' };
     }
     if (status === 404 || status === 410 || status === 451) {
-      discard(response);
+      discardResponse(response);
       return { kind: 'error', limitation: scope === 'run' ? 'run_not_found' : 'jobs_unavailable' };
     }
     if (status >= 500) {
-      discard(response);
+      discardResponse(response);
       throw new Error(`github ${status}`);
     }
-    if (!isOk(response, status) || status < 200 || status >= 300) {
-      discard(response);
+    if (!isOkResponse(response, status) || status < 200 || status >= 300) {
+      discardResponse(response);
       return { kind: 'error', limitation: 'request_failed' };
     }
-    const body = await readBody(response, options.limits.maxResponseBytes);
+    const body = await readBoundedBody(response, options.limits.maxResponseBytes);
     if (body.tooLarge || body.truncated) return { kind: 'error', limitation: 'response_too_large' };
     try {
       return { kind: 'ok', data: JSON.parse(body.text) };
     } catch {
       return { kind: 'error', limitation: 'invalid_response' };
-    }
-  }
-
-  private async request(
-    url: string,
-    init: Record<string, unknown>,
-    options: EvidenceCollectionOptions
-  ): Promise<ResponseLike> {
-    const controller = new AbortController();
-    const onAbort = () => controller.abort();
-    if (options.signal.aborted) controller.abort();
-    else options.signal.addEventListener('abort', onAbort);
-    const timer = setTimeout(() => controller.abort(), options.limits.requestTimeoutMs);
-    try {
-      return (await this.fetchImpl(url, { ...init, signal: controller.signal })) as ResponseLike;
-    } finally {
-      clearTimeout(timer);
-      options.signal.removeEventListener('abort', onAbort);
     }
   }
 

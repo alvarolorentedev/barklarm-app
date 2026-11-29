@@ -9,6 +9,7 @@ import {
   EvidenceTruncation,
 } from '../../types/Diagnostics';
 import { sanitizeText } from './sanitize';
+import { validateDiagnosticMetadata } from './metadata';
 
 export type NormalizeEvidenceOptions = {
   observerId: string;
@@ -19,7 +20,20 @@ export type NormalizeEvidenceOptions = {
   knownSecrets: string[];
 };
 
-const CATEGORIES: EvidenceCategory[] = ['execution', 'job', 'step', 'error', 'log'];
+const CATEGORIES: EvidenceCategory[] = [
+  'execution',
+  'job',
+  'step',
+  'error',
+  'exception',
+  'stack',
+  'log',
+  'alert',
+  'condition',
+  'metric',
+  'event',
+  'resource',
+];
 const LIMITATION = /^[a-z0-9_:-]{1,64}$/;
 const EVIDENCE_ID = /^[A-Za-z0-9_.:-]{1,120}$/;
 const METADATA_KEY = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -181,6 +195,11 @@ export function normalizeEvidence(draft: EvidenceDraft, options: NormalizeEviden
 
     const itemSource = source(raw.source, options.knownSecrets, limitations);
     const itemMetadata = metadata(raw.metadata, options.knownSecrets, limitations);
+    if (itemMetadata && !validateDiagnosticMetadata(itemMetadata).valid) {
+      // Keep the fields for inspection, but never let a malformed observation
+      // pass as a diagnostic signal. Completeness is downgraded below.
+      limitations.add('invalid_diagnostic_metadata');
+    }
     const sanitizedTimestamp =
       typeof raw.timestamp === 'string' && raw.timestamp.trim()
         ? sanitizeText(raw.timestamp, options.knownSecrets)
@@ -238,7 +257,7 @@ export function normalizeEvidence(draft: EvidenceDraft, options: NormalizeEviden
   }
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     observerId: options.observerId,
     failureId: options.failureId,
     sourceType: options.sourceType,

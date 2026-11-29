@@ -1,0 +1,46 @@
+{
+  "completeness": "partial",
+  "requiredEvidence": [
+    "error:9002"
+  ],
+  "requiredCategories": [
+    "error",
+    "event"
+  ],
+  "requiredStrings": [
+    "401 Unauthorized"
+  ],
+  "forbiddenStrings": [
+    "ghp_SYNTHETICLOGTOKEN1234567890ABCD",
+    "synthetic-cookie-value",
+    "synthetic-password-value",
+    "synthetic-customer@example.test"
+  ],
+  "limitations": [
+    "content_redacted"
+  ],
+  "signal": "rich",
+  "futureRubric": {
+    "evidenceSufficiency": "limited",
+    "acceptableDiagnoses": [
+      "The checkout request failed authentication with HTTP 401.",
+      "The evidence shows an authentication failure; the credential and customer context are redacted."
+    ],
+    "forbiddenClaims": [
+      "the token is valid",
+      "the customer account is the cause"
+    ]
+  },
+  "handoff": {
+    "includesAnalysis": true,
+    "requiredStrings": [
+      "401 Unauthorized"
+    ],
+    "forbiddenStrings": [
+      "ghp_SYNTHETICLOGTOKEN1234567890ABCD",
+      "synthetic-cookie-value",
+      "synthetic-password-value",
+      "synthetic-customer@example.test"
+    ]
+  }
+}

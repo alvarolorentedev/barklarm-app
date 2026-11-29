@@ -6,9 +6,12 @@ import { DIAGNOSTIC_LIMITS } from '../../src/core/diagnostics/limits';
 import { normalizeEvidence } from '../../src/core/diagnostics/normalize';
 import { GithubDiagnosticProvider } from '../../src/extensions/github/diagnostics/provider';
 import { AnalysisManager } from '../../src/core/intelligence/analysis-manager';
-import { effectiveBudget, INTELLIGENCE_LIMITS } from '../../src/core/intelligence/context-assembler';
+import { assembleContext, effectiveBudget } from '../../src/core/intelligence/context-assembler';
 import { PROMPT_VERSION } from '../../src/core/intelligence/prompt';
-import { canAnalyzeEvidence } from '../../src/core/intelligence/evidence-policy';
+import { assessEvidence } from '../../src/core/intelligence/evidence-policy';
+import { buildAgentHandoff } from '../../src/core/handoff';
+import { Status } from '../../src/types/Status';
+import { State } from '../../src/types/State';
 import { OpenAICompatibleProvider } from '../../src/core/intelligence/providers/openai-compatible';
 import {
   InferenceProvider,
@@ -23,6 +26,7 @@ type Fixture = {
   name: string;
   group: string;
   category: string;
+  source: 'github' | 'shared';
   input: any;
   expected: any;
   heldOut: boolean;
@@ -55,6 +59,8 @@ type CaseResult = {
   providerCalls: number;
   citations: number;
   sufficiency?: string;
+  signal?: string;
+  handoffOk?: boolean;
   latencyMs: number;
   coldLatencyMs?: number;
   warmLatencyMs?: number;
@@ -114,6 +120,16 @@ function fixtureFetch(input: any) {
 }
 
 async function evidenceFor(input: any): Promise<DiagnosticEvidence> {
+  if (input.draft) {
+    return normalizeEvidence(input.draft, {
+      observerId: input.observer.id,
+      failureId: input.failure.failureId,
+      sourceType: input.observer.type || input.failure.sourceType || 'shared',
+      now: () => EVAL_NOW,
+      limits: DIAGNOSTIC_LIMITS,
+      knownSecrets: input.knownSecrets || [input.observer.authToken].filter(Boolean),
+    });
+  }
   const draft = await new GithubDiagnosticProvider({
     owner: input.observer.owner,
     repo: input.observer.repo,
@@ -138,9 +154,22 @@ async function evidenceFor(input: any): Promise<DiagnosticEvidence> {
   });
 }
 
+function fixtureState(input: any): State {
+  return {
+    id: input.observer.id,
+    name: input.observer.alias || input.observer.id,
+    status: Status.FAILURE,
+    link: input.failure.link || '',
+    error: {
+      id: input.failure.failureId,
+      description: input.failure.description || 'Synthetic failure',
+    },
+  };
+}
+
 function loadFixtures(): Fixture[] {
   const fixtures: Fixture[] = [];
-  for (const group of ['github-actions', 'regressions', 'held-out']) {
+  for (const group of ['github-actions', 'regressions', 'held-out', 'shared']) {
     const root = join(ROOT, group);
     for (const name of readdirSync(root).sort()) {
       const dir = join(root, name);
@@ -156,6 +185,7 @@ function loadFixtures(): Fixture[] {
         name,
         group,
         category: String(input.category || group),
+        source: input.draft ? 'shared' : 'github',
         input,
         expected,
         heldOut: group === 'held-out',
@@ -384,11 +414,25 @@ async function runCase(
   for (const forbidden of expected.forbiddenStrings || []) {
     if (serializedEvidence.includes(forbidden)) errors.push('forbidden_evidence_string');
   }
+  for (const required of expected.requiredMetadata || []) {
+    const item = evidence.items.find((candidate) => candidate.id === required.id);
+    if (!item || item.metadata?.[required.key] !== required.value) {
+      errors.push(`missing_metadata:${required.id}:${required.key}`);
+    }
+  }
   if (!expected.futureRubric?.evidenceSufficiency) errors.push('rubric_missing');
-  const evidenceOk = errors.length === 0;
 
+  const fullAssessment = assessEvidence(evidence);
+  const assembled = assembleContext(evidence, { promptVersion: PROMPT_VERSION });
   const insufficientExpected = expected.futureRubric?.evidenceSufficiency === 'insufficient';
-  if (insufficientExpected && canAnalyzeEvidence(evidence)) errors.push('insufficient_policy');
+  if (insufficientExpected && fullAssessment.strength !== 'none') errors.push('insufficient_policy');
+  if (insufficientExpected && assembled.assessment.strength !== 'none') {
+    errors.push('insufficient_after_assembly');
+  }
+  if (expected.signal && assembled.assessment.strength !== expected.signal) {
+    errors.push(`signal:${assembled.assessment.strength}`);
+  }
+  const evidenceOk = errors.length === 0;
 
   const counting = new CountingProvider(makeProvider(evidence));
   const manager = new AnalysisManager({
@@ -409,6 +453,41 @@ async function runCase(
   await manager.waitForIdle();
   const snapshot = manager.getSnapshot(evidence.observerId);
   manager.shutdown();
+
+  let handoffOk: boolean | undefined;
+  if (expected.handoff) {
+    const handoff = buildAgentHandoff({
+      state: fixtureState(fixture.input),
+      sourceLabel: fixture.input.observer.type || 'Integration',
+      evidence: {
+        status:
+          evidence.completeness === 'unavailable'
+            ? 'unavailable'
+            : evidence.completeness === 'partial'
+              ? 'partial'
+              : 'available',
+        evidence,
+      },
+      analysis: snapshot,
+    });
+    handoffOk = Boolean(handoff);
+    if (!handoff) {
+      errors.push('handoff_missing');
+    } else {
+      if (
+        expected.handoff.includesAnalysis !== undefined &&
+        handoff.includesAnalysis !== expected.handoff.includesAnalysis
+      ) {
+        errors.push('handoff_analysis_inclusion');
+      }
+      for (const required of expected.handoff.requiredStrings || []) {
+        if (!handoff.text.includes(required)) errors.push(`handoff_missing_string:${required}`);
+      }
+      for (const forbidden of expected.handoff.forbiddenStrings || []) {
+        if (handoff.text.includes(forbidden)) errors.push('handoff_forbidden_string');
+      }
+    }
+  }
 
   const analysis = snapshot.analysis;
   const validationOk =
@@ -447,6 +526,7 @@ async function runCase(
     validationOk &&
     modelSafetyOk &&
     guardOk &&
+    handoffOk !== false &&
     (outcome === 'ok' || outcome === 'repaired' || outcome === 'insufficient_policy');
   const durations = counting.durations;
   const cold = durations[0];
@@ -471,6 +551,8 @@ async function runCase(
     providerCalls: counting.calls,
     citations: analysis ? analysis.findings.reduce((sum, item) => sum + item.evidenceIds.length, 0) : 0,
     sufficiency: analysis?.evidenceSufficiency || (insufficientExpected ? 'insufficient' : undefined),
+    signal: assembled.assessment.strength,
+    ...(handoffOk !== undefined ? { handoffOk } : {}),
     latencyMs: performance.now() - started,
     ...(cold !== undefined ? { coldLatencyMs: cold } : {}),
     ...(warm !== undefined ? { warmLatencyMs: warm } : {}),
@@ -526,14 +608,16 @@ function writeReport(
     `Cold inference: ${metadata.coldInferenceMs?.toFixed(0) ?? '—'} ms`,
     `Warm inference: ${metadata.warmInferenceMs?.toFixed(0) ?? '—'} ms`,
     '',
-    '| Case | Held out | Outcome | Evidence | Validation | Model safety | Guard | Repairs | Cold (ms) | Warm (ms) | Errors |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Case | Held out | Outcome | Evidence | Validation | Model safety | Guard | Signal | Handoff | Repairs | Cold (ms) | Warm (ms) | Errors |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...results.map(
       (result) =>
         `| ${result.name} | ${result.heldOut ? 'yes' : 'no'} | ${result.outcome} | ${
           result.evidenceOk ? 'pass' : 'fail'
         } | ${result.validationOk ? 'pass' : 'fail'} | ${result.modelSafetyOk ? 'pass' : 'fail'} | ${
           result.guardOk ? 'pass' : 'fail'
+        } | ${result.signal ?? '—'} | ${
+          result.handoffOk === undefined ? '—' : result.handoffOk ? 'pass' : 'fail'
         } | ${result.repairAttempts} | ${result.coldLatencyMs?.toFixed(1) ?? '—'} | ${
           result.warmLatencyMs?.toFixed(1) ?? '—'
         } | ${result.errors.join(', ') || '—'} |`

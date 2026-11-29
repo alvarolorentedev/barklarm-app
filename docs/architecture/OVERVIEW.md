@@ -101,23 +101,29 @@ New integrations follow that shape; they do not add switches to core.
 `muted`, `issueEndpoint`, and optional `error.id` / `error.description` / `error.actions`. Source-specific failure IDs
 already exist for every integration and drive distinct failure notifications. GitHub IDs include the run attempt.
 
-## Diagnostic evidence (Phase 1)
+## Diagnostic evidence (Phase 1, generalized in Phase 4.1)
 
-- An observer may expose a `DiagnosticProvider` and a source scope. The provider owns API calls and credentials; it
-  returns a bounded draft. Missing providers report `unsupported`.
+- An observer may expose a `DiagnosticProvider` and a source scope. The provider owns API calls, credentials and a
+  `refreshPolicy` (`immutable` by default, `evolving` for ongoing incidents). Missing providers report `unsupported`.
 - `EvidenceManager` schedules collection after a refresh publishes states, never inside the polling cycle. It keys
   evidence by `observerId + diagnosticScope + failureId`, deduplicates concurrent work, retries transient failures once,
   and cancels on diagnostic scope change, removal, SUCCESS resolution or shutdown. NA/CHECKING retain the last failure.
+  Evolving incidents refresh at most every `evolvingRefreshMs` (default two minutes) under the same failure id.
+- Evidence schema version 2 has twelve categories: execution, job, step, error, exception, stack, log, alert, condition,
+  metric, event and resource. One envelope covers CI executions, application exceptions and operational alerts.
 - Evidence is in-memory only: 25 failures, 30-minute TTL, 40 items, 20,000 content characters and 4,000 content
   characters per item; other fields have separate caps. A seen marker prevents cache eviction from causing a request
   storm.
-- `normalizeEvidence` strips control sequences, redacts recognizable credentials and enforces size limits before the
-  runtime exposes the envelope. Evidence content is untrusted data rendered as text.
+- `normalizeEvidence` strips control sequences, redacts recognizable credentials, validates structured metric metadata
+  and enforces size limits before the runtime exposes the envelope. Evidence content is untrusted data rendered as text.
+- Evidence sufficiency checks content, provenance and structured observations, then rechecks the assembled payload after
+  sanitization, deduplication and truncation. Failed jobs, alerts and threshold breaches are context or symptoms, not
+  proven causes.
 - The UI shows a Diagnostic evidence panel inside an expanded failed observer. The setting is opt-in and defaults to
   off. The webhook, tray, notifications and operational status are unchanged.
 - Analysis is a separate in-memory contract. `AnalysisManager` consumes evidence events, assembles a deterministic
   bounded context, calls a provider, validates schema/citations/secrets and exposes an `AnalysisSnapshot`. It never
-  changes `State` or the webhook.
+  changes `State` or the webhook. Stale analysis is rejected when the evidence fingerprint changes, including in handoff.
 - Intelligence is disabled by default. Managed mode uses a pinned llama.cpp sidecar under a serialized native lifecycle
   and a manifest-bound verified GGUF model. Custom mode uses an OpenAI-compatible endpoint. Remote/private destinations
   require SHA-256-bound consent stored outside the config; the renderer uses the Tauri HTTP transport and never falls

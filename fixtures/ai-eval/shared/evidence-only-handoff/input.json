@@ -1,0 +1,43 @@
+{
+  "synthetic": true,
+  "category": "handoff",
+  "observer": {
+    "id": "azure-observer",
+    "alias": "Azure DevOps: release",
+    "type": "azureDevOps"
+  },
+  "failure": {
+    "failureId": "build-9004",
+    "link": "https://dev.azure.com/acme/api/_build/results?buildId=9004",
+    "description": "A build job failed."
+  },
+  "draft": {
+    "completeness": "complete",
+    "summary": "The build job failed, but no diagnostic log was available.",
+    "items": [
+      {
+        "id": "job:9004",
+        "category": "job",
+        "title": "Job: release",
+        "content": "Job: release\nConclusion: failure",
+        "source": {
+          "url": "https://observability.example.test/job:9004",
+          "label": "job:9004"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "execution:9004",
+        "category": "execution",
+        "title": "Pipeline execution",
+        "content": "Build: 9004\nResult: failed",
+        "source": {
+          "url": "https://observability.example.test/execution:9004",
+          "label": "execution:9004"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      }
+    ],
+    "limitations": []
+  }
+}

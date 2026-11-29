@@ -26,7 +26,12 @@ export class Grafana extends Observer {
       });
       if (!response.ok) throw new Error('response is invalid');
       const alertRules = await response.json();
-      const status = this.getStatus(alertRules);
+      if (!Array.isArray(alertRules)) throw new Error('response is invalid');
+      const failing = this.failingRules(alertRules);
+      if (failing.some((rule: any) => typeof rule.uid !== 'string' || !rule.uid)) {
+        throw new Error('response is invalid');
+      }
+      const status = failing.length > 0 ? Status.FAILURE : Status.SUCCESS;
       return {
         name: this.alias,
         status,
@@ -36,8 +41,10 @@ export class Grafana extends Observer {
         error:
           status === Status.FAILURE
             ? {
-                id: alertRules[0].uid,
-                description: alertRules[0].title,
+                // The failing rule set is the event, not the first rule in the
+                // response. Sorting keeps the identity stable across polls.
+                id: failing.map((rule: any) => String(rule.uid)).join(','),
+                description: failing.map((rule: any) => String(rule.title || rule.uid)).join(', '),
               }
             : undefined,
       };
@@ -52,7 +59,9 @@ export class Grafana extends Observer {
     }
   }
 
-  private getStatus(alertRules: any[]): Status {
-    return alertRules.some((alertRule: any) => alertRule.execErrState === 'Error') ? Status.FAILURE : Status.SUCCESS;
+  private failingRules(alertRules: unknown[]): any[] {
+    return alertRules
+      .filter((rule) => !!rule && typeof rule === 'object' && (rule as any).execErrState === 'Error')
+      .sort((left: any, right: any) => String(left.uid || '').localeCompare(String(right.uid || '')));
   }
 }

@@ -105,6 +105,7 @@ Use `bun run dev:mock` and select a scenario with `?scenario=<name>`:
 `empty`, `healthy`, `failed-builds`, `running-builds`, `unavailable`, `multiple-failures`, `persistence`,
 `diagnostics-complete`, `diagnostics-partial`, `diagnostics-unavailable`, `diagnostics-multiple`,
 `diagnostics-unsupported`, `diagnostics-disabled`, `diagnostics-collecting`, `diagnostics-secrets`,
+`diagnostics-application-exception`, `diagnostics-metric-alert`,
 `intelligence-disabled`, `intelligence-model-missing`, `intelligence-downloading`, `intelligence-download-failed`,
 `intelligence-ready`, `intelligence-runtime-starting`, `intelligence-analyzing`, `intelligence-complete`,
 `intelligence-insufficient`, `intelligence-invalid-response`, `intelligence-provider-unavailable`,

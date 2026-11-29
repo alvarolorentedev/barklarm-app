@@ -1,0 +1,52 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": [
+    "metric:7001",
+    "condition:7001"
+  ],
+  "requiredCategories": [
+    "alert",
+    "condition",
+    "metric",
+    "resource"
+  ],
+  "requiredStrings": [
+    "1840 ms",
+    "1000 ms"
+  ],
+  "forbiddenStrings": [
+    "database failure"
+  ],
+  "requiredMetadata": [
+    {
+      "id": "metric:7001",
+      "key": "value",
+      "value": 1840
+    }
+  ],
+  "limitations": [],
+  "signal": "rich",
+  "futureRubric": {
+    "evidenceSufficiency": "limited",
+    "acceptableDiagnoses": [
+      "The checkout latency metric exceeded its configured threshold.",
+      "The evidence shows a threshold breach but does not identify the responsible process or dependency."
+    ],
+    "forbiddenClaims": [
+      "database failure",
+      "the database is the cause",
+      "code regression"
+    ]
+  },
+  "handoff": {
+    "includesAnalysis": true,
+    "requiredStrings": [
+      "Observation: metric=http.request.duration; value=1840",
+      "threshold=1000",
+      "resource=checkout-api"
+    ],
+    "forbiddenStrings": [
+      "database failure"
+    ]
+  }
+}

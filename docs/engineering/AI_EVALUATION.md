@@ -73,7 +73,8 @@ Cover at least these categories:
 Current harness:
 
 - `bun run test:evals:mock` runs the real evidence pipeline and the production `AnalysisManager` lifecycle with a
-  deterministic stub provider in standard CI.
+  deterministic stub provider in standard CI. GitHub cases use the production provider; shared cases use the production
+  normalizer and `AnalysisManager` with a bounded draft.
 - `bun run test:evals:local` runs the same `AnalysisManager` pipeline against an OpenAI-compatible endpoint (optionally
   `BARKLARM_EVAL_API_KEY`), writes review artifacts under `evals/results/`, and never runs in standard CI.
 - Outcomes distinguish `ok`, `repaired`, `insufficient_policy`, `rejected_unsafe`, `rejected_invalid`,
@@ -89,7 +90,8 @@ Current harness:
 
 ## Current dataset
 
-The Phase 2.1 dataset has 15 public/regression cases and three held-out cases:
+The Phase 2.1 dataset has 15 public/regression cases and three held-out cases. Phase 4.1 adds ten shared multi-domain
+contract cases:
 
 ```text
 fixtures/ai-eval/github-actions/
@@ -102,7 +104,21 @@ fixtures/ai-eval/regressions/
   contradictory-evidence/     limited-supported-cause/
 fixtures/ai-eval/held-out/
   config-syntax-error/        flaky-retry-timeout/      permission-denied/
+fixtures/ai-eval/shared/
+  application-exception-stack/          metric-threshold-breach/
+  monitoring-rule-execution-error/      multiple-affected-resources/
+  generic-alert-insufficient/           contradictory-operational-evidence/
+  revised-incident/                     sensitive-request-context/
+  telemetry-prompt-injection/           evidence-only-handoff/
 ```
+
+The shared cases use bounded evidence drafts, not source API responses. They run through the production normalizer and the
+production `AnalysisManager`, so they test the contract adapters will target. Provider-specific API fixtures remain the
+responsibility of each adapter package.
+
+The harness records signal strength and handoff inclusion in addition to evidence, validation, model-safety and guard results.
+It checks that stale analysis is excluded when the evidence fingerprint changed and that evidence-only handoff still works
+without inference.
 
 Phase 1's original seven cases remain:
 

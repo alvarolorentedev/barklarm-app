@@ -1,0 +1,53 @@
+{
+  "synthetic": true,
+  "category": "operational-alert",
+  "observer": {
+    "id": "grafana-observer",
+    "alias": "Grafana: checkout rules",
+    "type": "grafana"
+  },
+  "failure": {
+    "failureId": "rule-7001",
+    "link": "https://grafana.example.test/alerting/rule-7001",
+    "description": "Alert rule evaluation failed."
+  },
+  "draft": {
+    "completeness": "complete",
+    "summary": "Grafana rule checkout-latency failed during evaluation.",
+    "items": [
+      {
+        "id": "alert:7001",
+        "category": "alert",
+        "title": "Rule evaluation failed",
+        "content": "Rule: checkout-latency\nExecution state: Error",
+        "source": {
+          "url": "https://observability.example.test/alert:7001",
+          "label": "alert:7001"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "error:7001",
+        "category": "error",
+        "title": "Rule execution error",
+        "content": "EvaluationError: datasource timeout after 30s",
+        "source": {
+          "url": "https://observability.example.test/error:7001",
+          "label": "error:7001"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "condition:7001",
+        "category": "condition",
+        "title": "Rule condition",
+        "content": "Datasource: prometheus-main\nRule: checkout-latency",
+        "source": {
+          "url": "https://observability.example.test/condition:7001",
+          "label": "condition:7001"
+        }
+      }
+    ],
+    "limitations": []
+  }
+}

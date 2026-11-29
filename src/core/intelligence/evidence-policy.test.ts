@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DiagnosticEvidence } from '../../types/Diagnostics';
-import { canAnalyzeEvidence, hasDiagnosticSignal } from './evidence-policy';
+import { DiagnosticEvidence, EvidenceItem } from '../../types/Diagnostics';
+import { assessAssembledContext, assessEvidence, canAnalyzeEvidence, hasDiagnosticSignal } from './evidence-policy';
+
+const source = { url: 'https://source.example.test/record/1' };
+
+function item(overrides: Partial<EvidenceItem> & Pick<EvidenceItem, 'id' | 'category' | 'content'>): EvidenceItem {
+  return { title: overrides.id, source, ...overrides };
+}
 
 function evidence(overrides: Partial<DiagnosticEvidence> = {}): DiagnosticEvidence {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     observerId: 'observer',
     failureId: 'run:1',
     sourceType: 'githubAction',
@@ -18,16 +24,26 @@ function evidence(overrides: Partial<DiagnosticEvidence> = {}): DiagnosticEviden
 }
 
 describe('evidence policy', () => {
-  it('requires a non-empty error or log item', () => {
+  it('requires meaningful content and provenance, not only a category', () => {
     expect(hasDiagnosticSignal(evidence())).toBe(false);
+    expect(hasDiagnosticSignal(evidence({ items: [item({ id: 'error:1', category: 'error', content: '  ' })] }))).toBe(
+      false
+    );
     expect(
-      hasDiagnosticSignal(evidence({ items: [{ id: 'error:1', category: 'error', title: '', content: '  ' }] }))
+      hasDiagnosticSignal(
+        evidence({
+          items: [{ id: 'error:1', category: 'error', title: '', content: 'error TS2322: bad type' }],
+        })
+      )
     ).toBe(false);
     expect(
-      hasDiagnosticSignal(evidence({ items: [{ id: 'log:1', category: 'log', title: '', content: 'boom' }] }))
+      hasDiagnosticSignal(evidence({ items: [item({ id: 'log:1', category: 'log', content: 'boom failure' })] }))
     ).toBe(true);
     expect(
-      hasDiagnosticSignal(evidence({ items: [{ id: 'job:1', category: 'job', title: '', content: 'failed' }] }))
+      hasDiagnosticSignal(evidence({ items: [item({ id: 'job:1', category: 'job', content: 'failed job' })] }))
+    ).toBe(false);
+    expect(
+      hasDiagnosticSignal(evidence({ items: [item({ id: 'metric:1', category: 'metric', content: '[REDACTED]' })] }))
     ).toBe(false);
   });
 
@@ -37,21 +53,127 @@ describe('evidence policy', () => {
   });
 
   it('does not analyze unavailable evidence even when an item exists', () => {
+    const signal = item({ id: 'error:1', category: 'error', content: 'error TS2322: bad type' });
+    expect(canAnalyzeEvidence(evidence({ completeness: 'unavailable', items: [signal] }))).toBe(false);
+    expect(canAnalyzeEvidence(evidence({ completeness: 'partial', items: [signal] }))).toBe(true);
+  });
+
+  it('treats a generic alert as limited, not a specific observation', () => {
+    const assessment = assessEvidence(
+      evidence({
+        items: [
+          item({
+            id: 'alert:1',
+            category: 'alert',
+            content: 'Latency is above the configured threshold.',
+          }),
+        ],
+      })
+    );
+    expect(assessment.strength).toBe('limited');
+  });
+
+  it('rejects an uninterpolated alert template without an observed event', () => {
+    const assessment = assessEvidence(
+      evidence({
+        items: [
+          item({
+            id: 'alert:template',
+            category: 'alert',
+            content: '{{value}} exceeded {{threshold}} for {{service.name}}',
+          }),
+        ],
+      })
+    );
+    expect(assessment.strength).toBe('none');
+    expect(assessment.reasons).toContain('unobserved_alert_template');
+  });
+
+  it('promotes an exception with a stack trace to rich evidence', () => {
+    const assessment = assessEvidence(
+      evidence({
+        items: [
+          item({ id: 'exception:1', category: 'exception', content: 'TypeError: cannot read property id' }),
+          item({
+            id: 'stack:1',
+            category: 'stack',
+            content: 'at checkout (src/cart.ts:42:11)\nat handler (src/api.ts:18:3)',
+          }),
+        ],
+      })
+    );
+    expect(assessment.strength).toBe('rich');
+    expect(assessment.signalItemIds).toEqual(['exception:1', 'stack:1']);
+  });
+
+  it('requires a valid structured metric observation for a metric signal', () => {
+    const valid = item({
+      id: 'metric:1',
+      category: 'metric',
+      content: 'p95 latency 1840 ms; threshold 1000 ms',
+      metadata: {
+        metric: 'http.server.duration',
+        value: 1840,
+        unit: 'ms',
+        threshold: 1000,
+        comparison: 'gt',
+        resource: 'checkout-api',
+      },
+    });
+    expect(assessEvidence(evidence({ items: [valid] })).strength).toBe('rich');
+
+    const withoutThreshold = item({
+      id: 'metric:2',
+      category: 'metric',
+      content: 'p95 latency 1840 ms',
+      metadata: { metric: 'http.server.duration', value: 1840, unit: 'ms' },
+    });
+    expect(assessEvidence(evidence({ items: [withoutThreshold] })).strength).toBe('limited');
+
+    const invalidValue = item({
+      id: 'metric:3',
+      category: 'metric',
+      content: 'p95 latency high',
+      metadata: { metric: 'http.server.duration', value: '1840', threshold: 1000, comparison: 'gt' },
+    });
+    expect(assessEvidence(evidence({ items: [invalidValue] })).strength).toBe('none');
+  });
+
+  it('rejects malformed comparison metadata as a diagnostic signal', () => {
+    const malformed = item({
+      id: 'metric:1',
+      category: 'metric',
+      content: 'CPU 94%',
+      metadata: { metric: 'system.cpu', value: 94, threshold: 80, comparison: 'greater' },
+    });
+    const assessment = assessEvidence(evidence({ items: [malformed] }));
+    expect(assessment.strength).toBe('none');
+    expect(assessment.reasons).toContain('invalid_structured_metadata');
+  });
+
+  it('re-assesses the final assembled items, not the full envelope', () => {
+    const full = evidence({
+      items: [
+        item({ id: 'error:1', category: 'error', content: 'error TS2322: bad type' }),
+        item({ id: 'job:1', category: 'job', content: 'build failed' }),
+      ],
+    });
+    expect(assessEvidence(full).strength).toBe('rich');
+    const assembled = [
+      {
+        id: 'job:1',
+        category: 'job' as const,
+        content: 'build failed',
+      },
+    ];
+    expect(assessAssembledContext(assembled, full).strength).toBe('none');
+  });
+
+  it('does not count an item that is absent from the current envelope', () => {
+    const full = evidence({ items: [item({ id: 'job:1', category: 'job', content: 'build failed' })] });
     expect(
-      canAnalyzeEvidence(
-        evidence({
-          completeness: 'unavailable',
-          items: [{ id: 'error:1', category: 'error', title: 'Error', content: 'boom' }],
-        })
-      )
-    ).toBe(false);
-    expect(
-      canAnalyzeEvidence(
-        evidence({
-          completeness: 'partial',
-          items: [{ id: 'error:1', category: 'error', title: 'Error', content: 'boom' }],
-        })
-      )
-    ).toBe(true);
+      assessAssembledContext([{ id: 'error:elsewhere', category: 'error', content: 'error TS2322: bad type' }], full)
+        .strength
+    ).toBe('none');
   });
 });

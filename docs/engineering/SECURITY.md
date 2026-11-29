@@ -47,14 +47,25 @@ execution or rendering carefully.
 Diagnostic collection is opt-in and disabled by default. When enabled, supported integrations may retrieve additional
 operational data for the exact failed event while the app is running.
 
-- Collected: execution metadata, failed jobs and steps, bounded log excerpts, error signals, completeness and source
-  links. Not captured as structured fields: full raw logs, workflow archives, actor identity, email, unrelated jobs or
-  runner hostnames. Log excerpts may contain incidental personal or host data; they are bounded and sanitized, not
-  guaranteed anonymous.
+- Collected: execution metadata, failed jobs and steps, bounded log excerpts, error signals, application exceptions and
+  stack frames, triggered conditions, observed metric values and affected resources. Not captured as structured fields:
+  full raw logs, workflow archives, actor identity, email, request bodies, cookies, authorization headers, exception
+  local variables or unrelated telemetry. Log excerpts may contain incidental personal or host data; they are bounded and
+  sanitized, not guaranteed anonymous.
+- Evidence schema version 2 has twelve categories shared by CI, exception and alert sources. Adapters select explicit
+  allowlisted fields; a complete API response is never passed through. For observability sources, user identifiers,
+  emails, IP addresses, request headers and bodies, cookies, session tokens, database credentials, customer records,
+  local-variable dumps and arbitrary alert-details maps are excluded by default.
+- Metric and condition metadata is validated at runtime. Non-finite values, numeric strings, unknown comparison operators
+  and thresholds without a comparison are marked `invalid_diagnostic_metadata`, downgrade completeness and cannot count as
+  a diagnostic signal. The fields remain available for inspection.
+- Completed executions are immutable for one failure id. Ongoing incidents opt into a bounded evolving refresh (default
+  two minutes, minimum 30 seconds) under a stable occurrence id; the previous evidence stays visible while refreshing and
+  a changed fingerprint invalidates stale analysis. This is not incident history.
 - Evidence is memory-only: 25 failures, 30-minute TTL, 40 items, 20,000 content characters per envelope and 4,000 per
   item. Titles, metadata values, source URLs and limitation codes are separately capped. Evidence is never written to
   disk, exported, added to `State`, sent to the issue webhook or transmitted to telemetry. When intelligence is enabled and
-the destination authorized, evidence is sent only to the selected inference provider.
+  the destination authorized, evidence is sent only to the selected inference provider.
 - The normalizer strips ANSI/C0/C1 and bidi/zero-width control sequences and redacts recognizable authorization headers,
   bearer values, GitHub tokens, API-key/password assignments, URL credentials, private keys, JWTs and selected cloud
   keys. Configured credential values are removed exactly when their key name marks them as secrets.
@@ -66,7 +77,7 @@ the destination authorized, evidence is sent only to the selected inference prov
   after reading. Source URLs with embedded credentials are rejected.
 - GitHub failure identity is `<run_id>:<run_attempt>`, so a rerun cannot reuse another attempt's evidence.
 - A seen marker prevents cache eviction from re-triggering collection on every poll. NA/CHECKING do not clear evidence;
-  only SUCCESS or a new failure changes it.
+  only SUCCESS, a new failure or the bounded evolving refresh changes it.
 
 Pattern-based redaction is a safety net, not a proof. Encoded, split, transformed or unrecognized secrets may survive.
 Redaction also changes evidence, so the envelope reports `content_redacted` and downgrades completeness to `partial`.

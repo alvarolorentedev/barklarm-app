@@ -19,4 +19,7 @@ export const DIAGNOSTIC_LIMITS: DiagnosticLimits = {
   concurrency: 2,
   cacheMaxEntries: 25,
   cacheTtlMs: 30 * 60 * 1000,
+  // Evolving incidents refresh at most every two minutes; completed executions
+  // are immutable and never re-fetched for the same failure id.
+  evolvingRefreshMs: 2 * 60 * 1000,
 };

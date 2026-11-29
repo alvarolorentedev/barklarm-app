@@ -56,6 +56,10 @@ describe('Github Action', () => {
     [null, Status.CHECKING],
     ['success', Status.SUCCESS],
     ['failure', Status.FAILURE],
+    ['timed_out', Status.FAILURE],
+    ['cancelled', Status.FAILURE],
+    ['skipped', Status.FAILURE],
+    ['action_required', Status.FAILURE],
   ])('maps conclusion %s to status %s', async (conclusion, expected) => {
     const expectedUrl = faker.internet.url();
     fetchMock.mockResolvedValue(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRadiatorModel, calculateGlobalStatus, isAnalysisCurrent, isEvidenceCurrent } from './radiator';
+import { evidenceFingerprint } from '../intelligence/fingerprint';
 import { DiagnosticEvidence, DiagnosticSnapshot } from '../../types/Diagnostics';
 import { AnalysisSnapshot } from '../../types/Intelligence';
 import { State } from '../../types/State';
@@ -15,7 +16,7 @@ const state = (id: string, name: string, status: Status, errorId?: string, muted
 });
 
 const evidence = (observerId: string, failureId: string): DiagnosticEvidence => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   observerId,
   failureId,
   sourceType: 'githubAction',
@@ -45,7 +46,7 @@ const analysisSnapshot = (observerId: string, failureId: string): AnalysisSnapsh
     schemaVersion: 1,
     observerId,
     failureId,
-    evidenceFingerprint: 'x',
+    evidenceFingerprint: evidenceFingerprint(evidence(observerId, failureId)),
     generatedAt: '2026-01-15T12:01:00.000Z',
     promptVersion: 'v1',
     model: { provider: 'managed', name: 'Mock' },
@@ -143,6 +144,21 @@ describe('radiator projection', () => {
     expect(model.failures[0].evidence).toBeUndefined();
     expect(model.failures[0].analysis).toBeUndefined();
     expect(model.failures[0].cause).toBeUndefined();
+  });
+
+  it('rejects analysis when evidence was revised under the same failure id', () => {
+    const current = state('a', 'A', Status.FAILURE, '1001:1');
+    const original = evidenceSnapshot('a', '1001:1');
+    const analysis = analysisSnapshot('a', '1001:1');
+    const base = original.evidence;
+    if (!base) throw new Error('evidence fixture is missing');
+    const revised: DiagnosticEvidence = {
+      ...base,
+      items: [...base.items, { id: 'metric:1', category: 'metric', title: 'Latency', content: 'p95 latency 1840 ms' }],
+    };
+
+    expect(isAnalysisCurrent(current, analysis, base)).toBe(true);
+    expect(isAnalysisCurrent(current, analysis, revised)).toBe(false);
   });
 
   it('derives the global status with failure first and NA never healthy', () => {

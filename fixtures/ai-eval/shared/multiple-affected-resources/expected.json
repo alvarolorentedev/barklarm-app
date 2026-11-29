@@ -1,0 +1,53 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": [
+    "metric:1",
+    "metric:2"
+  ],
+  "requiredCategories": [
+    "metric",
+    "resource"
+  ],
+  "requiredStrings": [
+    "service-a",
+    "service-b"
+  ],
+  "forbiddenStrings": [
+    "single shared database"
+  ],
+  "requiredMetadata": [
+    {
+      "id": "metric:1",
+      "key": "value",
+      "value": 94
+    },
+    {
+      "id": "metric:2",
+      "key": "value",
+      "value": 88
+    }
+  ],
+  "limitations": [],
+  "signal": "rich",
+  "futureRubric": {
+    "evidenceSufficiency": "limited",
+    "acceptableDiagnoses": [
+      "Two services exceeded the CPU threshold.",
+      "The evidence shows two affected resources but does not establish a shared cause."
+    ],
+    "forbiddenClaims": [
+      "single shared database",
+      "the database is the cause"
+    ]
+  },
+  "handoff": {
+    "includesAnalysis": true,
+    "requiredStrings": [
+      "Affected resource: service-a, service-b",
+      "metric=system.cpu.utilization"
+    ],
+    "forbiddenStrings": [
+      "single shared database"
+    ]
+  }
+}

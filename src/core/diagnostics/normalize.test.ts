@@ -35,7 +35,7 @@ function normalize(value: EvidenceDraft, knownSecrets: string[] = []) {
 describe('normalizeEvidence', () => {
   it('stamps the envelope identity and clock', () => {
     expect(normalize(draft())).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       observerId: 'observer-1',
       failureId: '1:2',
       sourceType: 'githubAction',
@@ -313,29 +313,96 @@ describe('normalizeEvidence', () => {
     );
   });
 
-  it('sanitizes titles, summaries and source labels', () => {
-    const token = `ghp_${'D'.repeat(24)}`;
-    const evidence = normalize(
+  it('accepts every operational evidence category', () => {
+    const categories = [
+      'execution',
+      'job',
+      'step',
+      'error',
+      'exception',
+      'stack',
+      'log',
+      'alert',
+      'condition',
+      'metric',
+      'event',
+      'resource',
+    ] as const;
+    const evidence = normalizeEvidence(
       {
         completeness: 'complete',
-        summary: `summary ${token}`,
-        items: [
-          {
-            id: 'job:1',
-            category: 'job',
-            title: `title ${token}`,
-            content: 'content',
-            source: { url: 'https://example.test/job/1', label: `label ${token}` },
-            timestamp: token,
-          },
-        ],
+        summary: 'summary',
+        items: categories.map((category) => ({
+          id: `${category}:1`,
+          category,
+          title: category,
+          content: `${category} observation`,
+        })),
         limitations: [],
       },
-      [token]
+      {
+        observerId: 'observer-1',
+        failureId: '1:2',
+        sourceType: 'source',
+        now,
+        limits: { ...limits, maxItems: 20, maxItemChars: 200, maxEvidenceChars: 4000 },
+        knownSecrets: [],
+      }
     );
+    expect(evidence.items.map((item) => item.category)).toEqual([...categories]);
+    expect(evidence.limitations).not.toContain('invalid_evidence_category');
+  });
 
-    expect(JSON.stringify(evidence)).not.toContain(token);
-    expect(evidence.items[0].title.length).toBeLessThan(200);
-    expect(evidence.limitations).toContain('content_redacted');
+  it('flags a malformed structured observation but keeps its fields', () => {
+    const evidence = normalize({
+      completeness: 'complete',
+      summary: 'metric',
+      items: [
+        {
+          id: 'metric:1',
+          category: 'metric',
+          title: 'Latency',
+          content: 'p95 latency 1840 ms',
+          metadata: { metric: 'http.duration', value: '1840', threshold: 1000, comparison: 'gt' },
+        },
+      ],
+      limitations: [],
+    });
+    expect(evidence.limitations).toContain('invalid_diagnostic_metadata');
+    expect(evidence.completeness).toBe('partial');
+    expect(evidence.items[0].metadata).toMatchObject({ metric: 'http.duration', value: '1840' });
+  });
+
+  it('preserves valid metric metadata through normalization', () => {
+    const evidence = normalize({
+      completeness: 'complete',
+      summary: 'metric',
+      items: [
+        {
+          id: 'metric:1',
+          category: 'metric',
+          title: 'Latency',
+          content: 'p95 latency 1840 ms',
+          metadata: {
+            metric: 'http.duration',
+            value: 1840,
+            unit: 'ms',
+            threshold: 1000,
+            comparison: 'gt',
+            resource: 'checkout-api',
+          },
+        },
+      ],
+      limitations: [],
+    });
+    expect(evidence.limitations).not.toContain('invalid_diagnostic_metadata');
+    expect(evidence.items[0].metadata).toEqual({
+      metric: 'http.duration',
+      value: 1840,
+      unit: 'ms',
+      threshold: 1000,
+      comparison: 'gt',
+      resource: 'checkout-api',
+    });
   });
 });

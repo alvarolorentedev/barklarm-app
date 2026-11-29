@@ -1,0 +1,41 @@
+{
+  "synthetic": true,
+  "category": "operational-alert",
+  "observer": {
+    "id": "opsgenie-observer",
+    "alias": "Opsgenie: checkout alert",
+    "type": "opsgenie"
+  },
+  "failure": {
+    "failureId": "alert-7003",
+    "link": "https://app.opsgenie.example.test/alert/7003",
+    "description": "A generic alert template fired."
+  },
+  "draft": {
+    "completeness": "complete",
+    "summary": "The alert description is an unresolved template.",
+    "items": [
+      {
+        "id": "alert:7003",
+        "category": "alert",
+        "title": "Alert template",
+        "content": "{{value}} exceeded {{threshold}} for {{service.name}}",
+        "source": {
+          "url": "https://observability.example.test/alert:7003",
+          "label": "alert:7003"
+        }
+      },
+      {
+        "id": "resource:7003",
+        "category": "resource",
+        "title": "checkout-api",
+        "content": "Service: checkout-api",
+        "source": {
+          "url": "https://observability.example.test/resource:7003",
+          "label": "resource:7003"
+        }
+      }
+    ],
+    "limitations": []
+  }
+}

@@ -149,7 +149,8 @@ overlay.
   still show a failed status without usable evidence.
 - Built-in local AI is implemented for the published desktop targets but has recorded native inference qualification
   only on macOS arm64.
-- The current Bitbucket observer can classify some non-successful completed runs as failures.
+- The Bitbucket observer now reports `STOPPED` pipelines as unavailable. `FAILED` and `ERROR` remain failures. A
+  stopped pipeline that previously produced a failure notification will no longer do so.
 - Grafana remains alpha and monitors alert-rule execution errors, not every Grafana alert state.
 - The model and diagnostic pipeline use a small synthetic evaluation set. They are useful engineering evidence, not a
   general accuracy or safety guarantee.

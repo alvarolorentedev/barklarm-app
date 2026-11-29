@@ -104,6 +104,122 @@ describe('EvidenceManager', () => {
     manager.shutdown();
   });
 
+  it('does not recollect an immutable execution for the same failure id', async () => {
+    let now = new Date('2026-01-15T12:00:00.000Z');
+    const provider = providerFor(async () => draft('immutable'));
+    const manager = new EvidenceManager({
+      enabled: true,
+      limits: { ...limits, cacheTtlMs: 120_000, evolvingRefreshMs: 30_000 },
+      now: () => now,
+    });
+    manager.setObservers([source('a', provider)]);
+    manager.observe([failure('a', '1:1')]);
+    await manager.waitForIdle();
+    expect(provider.collectEvidence).toHaveBeenCalledTimes(1);
+
+    now = new Date('2026-01-15T12:01:00.000Z');
+    manager.observe([failure('a', '1:1')]);
+    await manager.waitForIdle();
+    expect(provider.collectEvidence).toHaveBeenCalledTimes(1);
+    manager.shutdown();
+  });
+
+  it('refreshes an evolving incident under a stable failure id', async () => {
+    let now = new Date('2026-01-15T12:00:00.000Z');
+    const responses = [deferred<EvidenceDraft>(), deferred<EvidenceDraft>(), deferred<EvidenceDraft>()];
+    let calls = 0;
+    const collectEvidence = vi.fn(() => responses[calls++].promise);
+    const provider: DiagnosticProvider = {
+      sourceType: 'datadogMonitor',
+      refreshPolicy: 'evolving',
+      collectEvidence,
+    };
+    const manager = new EvidenceManager({
+      enabled: true,
+      limits: { ...limits, cacheTtlMs: 120_000, evolvingRefreshMs: 30_000 },
+      now: () => now,
+    });
+    manager.setObservers([source('a', provider, 'datadog:1234')]);
+    manager.observe([failure('a', 'alert-1')]);
+    responses[0].resolve(draft('first observation'));
+    await manager.waitForIdle();
+    expect(manager.getSnapshot('a')).toMatchObject({ status: 'available', evidence: { summary: 'first observation' } });
+
+    now = new Date('2026-01-15T12:00:20.000Z');
+    manager.observe([failure('a', 'alert-1')]);
+    await manager.waitForIdle();
+    expect(collectEvidence).toHaveBeenCalledTimes(1);
+
+    now = new Date('2026-01-15T12:00:31.000Z');
+    manager.observe([failure('a', 'alert-1')]);
+    // The previous evidence stays visible while the refresh is in flight.
+    expect(manager.getSnapshot('a')).toMatchObject({ status: 'available', evidence: { summary: 'first observation' } });
+    expect(collectEvidence).toHaveBeenCalledTimes(2);
+    responses[1].resolve(draft('second observation'));
+    await manager.waitForIdle();
+    expect(manager.getSnapshot('a')).toMatchObject({
+      status: 'available',
+      evidence: { summary: 'second observation' },
+    });
+    expect(manager.getSnapshot('a').evidence?.failureId).toBe('alert-1');
+    manager.shutdown();
+  });
+
+  it('keeps the last evolving evidence when a refresh fails and retries later', async () => {
+    let now = new Date('2026-01-15T12:00:00.000Z');
+    const provider = providerFor(async () => draft('first observation'));
+    const evolving: DiagnosticProvider = { ...provider, refreshPolicy: 'evolving' };
+    const collect = vi.spyOn(evolving, 'collectEvidence');
+    collect.mockResolvedValueOnce(draft('first observation'));
+    collect.mockRejectedValueOnce(new Error('temporary failure'));
+    collect.mockResolvedValueOnce(draft('recovered observation'));
+    const manager = new EvidenceManager({
+      enabled: true,
+      limits: { ...limits, cacheTtlMs: 120_000, evolvingRefreshMs: 30_000, retryCount: 0 },
+      now: () => now,
+    });
+    manager.setObservers([source('a', evolving, 'datadog:1234')]);
+    manager.observe([failure('a', 'alert-1')]);
+    await manager.waitForIdle();
+    expect(manager.getSnapshot('a')).toMatchObject({ status: 'available', evidence: { summary: 'first observation' } });
+
+    now = new Date('2026-01-15T12:00:31.000Z');
+    manager.observe([failure('a', 'alert-1')]);
+    await manager.waitForIdle();
+    expect(manager.getSnapshot('a')).toMatchObject({ status: 'available', evidence: { summary: 'first observation' } });
+    expect(collect).toHaveBeenCalledTimes(2);
+
+    now = new Date('2026-01-15T12:01:02.000Z');
+    manager.observe([failure('a', 'alert-1')]);
+    await manager.waitForIdle();
+    expect(collect).toHaveBeenCalledTimes(3);
+    expect(manager.getSnapshot('a')).toMatchObject({
+      status: 'available',
+      evidence: { summary: 'recovered observation' },
+    });
+    manager.shutdown();
+  });
+
+  it('recollects a failure id after a different occurrence intervened', async () => {
+    const provider = providerFor(async (failureRef) => draft(failureRef.failureId));
+    const manager = new EvidenceManager({
+      enabled: true,
+      limits: { ...limits, cacheTtlMs: 120_000 },
+    });
+    manager.setObservers([source('a', provider)]);
+
+    manager.observe([failure('a', '1:1')]);
+    await manager.waitForIdle();
+    manager.observe([failure('a', '1:2')]);
+    await manager.waitForIdle();
+    manager.observe([failure('a', '1:1')]);
+    await manager.waitForIdle();
+
+    expect(provider.collectEvidence).toHaveBeenCalledTimes(3);
+    expect(manager.getSnapshot('a').evidence?.failureId).toBe('1:1');
+    manager.shutdown();
+  });
+
   it('does not collect twice for repeated polling or concurrent observers', async () => {
     const provider = providerFor(async () => draft());
     const manager = new EvidenceManager({ enabled: true, limits });

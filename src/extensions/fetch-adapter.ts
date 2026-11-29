@@ -1,4 +1,6 @@
-export type FetchLike = (url: string, options?: any) => Promise<any>;
+import type { FetchLike } from '../core/diagnostics/collection';
+
+export type { FetchLike };
 
 const defaultFetch: FetchLike = (url, options) => fetch(url, options);
 let implementation: FetchLike = defaultFetch;

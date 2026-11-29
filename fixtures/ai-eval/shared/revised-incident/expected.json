@@ -1,0 +1,47 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": [
+    "error:INC-42",
+    "metric:INC-42"
+  ],
+  "requiredCategories": [
+    "event",
+    "error",
+    "metric"
+  ],
+  "requiredStrings": [
+    "Revision: 2",
+    "200/200"
+  ],
+  "forbiddenStrings": [],
+  "requiredMetadata": [
+    {
+      "id": "metric:INC-42",
+      "key": "value",
+      "value": 200
+    }
+  ],
+  "limitations": [],
+  "signal": "rich",
+  "futureRubric": {
+    "evidenceSufficiency": "limited",
+    "acceptableDiagnoses": [
+      "The ongoing incident shows connection-pool exhaustion at revision 2.",
+      "The revised evidence shows an exhausted pool but not the process holding the connections."
+    ],
+    "forbiddenClaims": [
+      "revision 2 caused the incident",
+      "the cause is a code change"
+    ]
+  },
+  "handoff": {
+    "includesAnalysis": true,
+    "requiredStrings": [
+      "Failure ID: INC-42",
+      "Revision: 2"
+    ],
+    "forbiddenStrings": [
+      "revision 2 caused the incident"
+    ]
+  }
+}

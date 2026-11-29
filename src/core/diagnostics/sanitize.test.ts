@@ -22,6 +22,16 @@ describe('sanitizeText', () => {
     expect(result.redacted).toBe(true);
   });
 
+  it('redacts cookies, API keys and URL credentials', () => {
+    const result = sanitizeText(
+      'Cookie: session=synthetic-cookie-value\nX-Api-Key: synthetic-api-key\nhttps://user:synthetic-password@example.test/run'
+    );
+    expect(result.text).not.toContain('synthetic-cookie-value');
+    expect(result.text).not.toContain('synthetic-api-key');
+    expect(result.text).not.toContain('synthetic-password');
+    expect(result.redacted).toBe(true);
+  });
+
   it('redacts known GitHub token shapes', () => {
     const result = sanitizeText(`token ${githubToken} leaked`);
     expect(result.text).not.toContain(githubToken);

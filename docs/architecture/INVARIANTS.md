@@ -12,7 +12,7 @@ explicit approval.
 | 5   | Every observer configuration has a persistent `id`, independent of alias, name or position. Legacy configs migrate on load.                    | `normalizeObservables` tests; manager tests       |
 | 6   | Concurrent refreshes are coalesced; interval ticks during a refresh are skipped; results from a superseded configuration are discarded.        | `observer-manager` regression tests               |
 | 7   | Notifications are emitted on status changes and on a new source-specific failure ID while already failed; never repeatedly for the same event. | `notification` tests                              |
-| 8   | `State` carries operational status and minimal evidence only. Diagnostic evidence and future analysis get separate types and contracts.        | ADR + review                                      |
+| 8   | `State` carries operational status and minimal evidence only. Diagnostic evidence and analysis get separate types and contracts; schema 2 carries CI, exception and alert categories. | ADR + review                                      |
 | 9   | Outbound issue payloads are allowlisted. Adding a field to `State` never adds it to the webhook. Endpoints must be HTTP(S).                    | `issue` payload tests                             |
 | 10  | Integration responses and future evidence are untrusted: no execution, no secret expansion, bounded rendering.                                 | Security review; fixtures                         |
 | 11  | The mock runtime implements `AppRPCClient`, imports no Tauri module, uses only namespaced localStorage and is absent from production bundles.  | `mock` tests; `check:mock-isolation`; build guard |
@@ -20,11 +20,12 @@ explicit approval.
 | 13  | Browser tests are deterministic: mock scenarios only, no arbitrary sleeps, fixed locale.                                                       | Playwright config and review                      |
 | 14  | Native-only behavior is validated by Rust checks and CI; it is never simulated into a false pass.                                              | CI `rust` job; release builds                     |
 | 15  | A behavior change updates the closest document; a boundary change adds an ADR.                                                                 | Pull request checklist                            |
-| 16  | Diagnostic collection is opt-in, non-blocking and bounded; it never changes operational status, notifications or outbound payloads.            | `evidence-manager` tests; Playwright scenarios     |
+| 16  | Diagnostic collection is opt-in, non-blocking and bounded; it never changes operational status, notifications or outbound payloads. Evolving incidents refresh only through the provider's bounded policy. | `evidence-manager` tests; Playwright scenarios     |
 | 17  | Desktop inference uses the injected Tauri HTTP transport; it never falls back to browser `fetch` and never inherits observer `sslDisabled`. | Transport tests; desktop client review |
 | 18  | Managed runtime start/stop is serialized; a stale marker alone never authorizes signalling a process.                                           | Rust lifecycle/identity tests; native smoke |
 | 19  | Model activation requires a manifest-bound record and a full SHA-256; lightweight status checks do not hash every refresh.                     | Rust verification tests; native smoke |
-| 20  | Evidence expiry/eviction/recollection invalidates analysis; retention is pruned independently of UI reads.                                       | Evidence/analysis tests |
+| 20  | Evidence expiry/eviction/recollection or a changed evidence fingerprint invalidates analysis; handoff never includes analysis for another revision. Retention is pruned independently of UI reads. | Evidence/analysis/handoff tests |
+| 21  | Evidence sufficiency is content- and provenance-aware and is rechecked on the final assembled context; category counts alone never authorize inference. | Evidence-policy and analysis-manager tests |
 
 ## State boundaries
 

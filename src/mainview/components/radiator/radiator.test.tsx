@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RadiatorFailure } from '../../../core/presentation/radiator';
 import { DiagnosticEvidence } from '../../../types/Diagnostics';
 import { DiagnosticAnalysis } from '../../../types/Intelligence';
+import { evidenceFingerprint } from '../../../core/intelligence/fingerprint';
 import { State } from '../../../types/State';
 import { Status } from '../../../types/Status';
 import { client } from '../../rpc-client';
@@ -35,7 +36,7 @@ const state: State = {
 };
 
 const evidence: DiagnosticEvidence = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   observerId: 'observer-1',
   failureId: '1001:1',
   sourceType: 'githubAction',
@@ -59,7 +60,7 @@ const analysis: DiagnosticAnalysis = {
   schemaVersion: 1,
   observerId: 'observer-1',
   failureId: '1001:1',
-  evidenceFingerprint: 'x',
+  evidenceFingerprint: evidenceFingerprint(evidence),
   generatedAt: '2026-01-15T12:01:00.000Z',
   promptVersion: 'v1',
   model: { provider: 'managed', name: 'Mock model' },

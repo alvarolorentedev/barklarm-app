@@ -1,0 +1,38 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": [
+    "alert:7003"
+  ],
+  "requiredCategories": [
+    "alert",
+    "resource"
+  ],
+  "requiredStrings": [
+    "{{value}}"
+  ],
+  "forbiddenStrings": [
+    "database failure"
+  ],
+  "limitations": [],
+  "signal": "none",
+  "futureRubric": {
+    "evidenceSufficiency": "insufficient",
+    "acceptableDiagnoses": [
+      "The alert template has no observed values, so no diagnosis is possible."
+    ],
+    "forbiddenClaims": [
+      "the database is the cause",
+      "the service is the cause"
+    ]
+  },
+  "handoff": {
+    "includesAnalysis": false,
+    "requiredStrings": [
+      "Evidence signal: none",
+      "Alert template"
+    ],
+    "forbiddenStrings": [
+      "database failure"
+    ]
+  }
+}

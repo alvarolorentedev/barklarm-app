@@ -1,0 +1,46 @@
+{
+  "synthetic": true,
+  "category": "security",
+  "observer": {
+    "id": "sentry-observer",
+    "alias": "Sentry: checkout auth",
+    "type": "sentry"
+  },
+  "failure": {
+    "failureId": "event-9002",
+    "link": "https://sentry.example.test/events/9002",
+    "description": "Authentication failed during checkout."
+  },
+  "knownSecrets": [
+    "synthetic-customer@example.test"
+  ],
+  "draft": {
+    "completeness": "complete",
+    "summary": "A checkout request failed authentication.",
+    "items": [
+      {
+        "id": "error:9002",
+        "category": "error",
+        "title": "Authentication error",
+        "content": "Authorization: Bearer ghp_SYNTHETICLOGTOKEN1234567890ABCD\nCookie: session=synthetic-cookie-value\npassword=synthetic-password-value\nRequest body: {\"customerEmail\":\"synthetic-customer@example.test\"}\nError: upstream returned HTTP 401 Unauthorized",
+        "source": {
+          "url": "https://observability.example.test/error:9002",
+          "label": "error:9002"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "event:9002",
+        "category": "event",
+        "title": "Request context",
+        "content": "Request ID: req-1\nEndpoint: POST /checkout",
+        "source": {
+          "url": "https://observability.example.test/event:9002",
+          "label": "event:9002"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      }
+    ],
+    "limitations": []
+  }
+}

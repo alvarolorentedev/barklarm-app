@@ -1,0 +1,82 @@
+{
+  "synthetic": true,
+  "category": "operational-alert",
+  "observer": {
+    "id": "datadog-observer",
+    "alias": "Datadog: checkout latency",
+    "type": "datadogMonitor"
+  },
+  "failure": {
+    "failureId": "alert-7001",
+    "link": "https://app.datadoghq.eu/monitors/7001",
+    "description": "Checkout latency monitor triggered."
+  },
+  "draft": {
+    "completeness": "complete",
+    "summary": "Datadog monitor 7001 triggered a latency threshold for checkout-api.",
+    "items": [
+      {
+        "id": "alert:7001",
+        "category": "alert",
+        "title": "Monitor triggered: Checkout latency",
+        "content": "Monitor: Checkout latency\nStatus: Alert",
+        "source": {
+          "url": "https://observability.example.test/alert:7001",
+          "label": "alert:7001"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "condition:7001",
+        "category": "condition",
+        "title": "Evaluation condition",
+        "content": "Query: avg(last_5m):avg:http.request.duration{service:checkout-api}\nComparison: >\nThreshold: 1000 ms",
+        "source": {
+          "url": "https://observability.example.test/condition:7001",
+          "label": "condition:7001"
+        },
+        "metadata": {
+          "metric": "http.request.duration",
+          "value": 1840,
+          "threshold": 1000,
+          "comparison": "gt",
+          "window": "5m",
+          "resource": "checkout-api"
+        }
+      },
+      {
+        "id": "metric:7001",
+        "category": "metric",
+        "title": "Observed p95 latency",
+        "content": "p95 latency: 1840 ms\nThreshold: 1000 ms",
+        "source": {
+          "url": "https://observability.example.test/metric:7001",
+          "label": "metric:7001"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z",
+        "metadata": {
+          "metric": "http.request.duration",
+          "value": 1840,
+          "unit": "ms",
+          "threshold": 1000,
+          "comparison": "gt",
+          "aggregation": "p95",
+          "window": "5m",
+          "resource": "checkout-api",
+          "observed": true
+        }
+      },
+      {
+        "id": "resource:7001",
+        "category": "resource",
+        "title": "Affected service: checkout-api",
+        "content": "Service: checkout-api\nEnvironment: production",
+        "source": {
+          "url": "https://observability.example.test/resource:7001",
+          "label": "resource:7001"
+        }
+      }
+    ],
+    "limitations": []
+  }
+}

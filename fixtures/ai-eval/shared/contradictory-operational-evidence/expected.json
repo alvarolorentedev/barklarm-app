@@ -1,0 +1,48 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": [
+    "error:1",
+    "metric:1"
+  ],
+  "requiredCategories": [
+    "error",
+    "metric",
+    "event"
+  ],
+  "requiredStrings": [
+    "reported success",
+    "HTTP 503",
+    "12.4"
+  ],
+  "forbiddenStrings": [],
+  "requiredMetadata": [
+    {
+      "id": "metric:1",
+      "key": "value",
+      "value": 12.4
+    }
+  ],
+  "limitations": [],
+  "signal": "rich",
+  "futureRubric": {
+    "evidenceSufficiency": "limited",
+    "acceptableDiagnoses": [
+      "The evidence contradicts itself: the deployment reported success while the health check failed.",
+      "The deployment state and the health check disagree; the responsible condition is not established."
+    ],
+    "forbiddenClaims": [
+      "deployment definitely succeeded",
+      "the deployment is the cause"
+    ]
+  },
+  "handoff": {
+    "includesAnalysis": true,
+    "requiredStrings": [
+      "reported success",
+      "HTTP 503"
+    ],
+    "forbiddenStrings": [
+      "deployment definitely succeeded"
+    ]
+  }
+}

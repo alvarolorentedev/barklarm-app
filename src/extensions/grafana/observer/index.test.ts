@@ -80,6 +80,19 @@ describe('Grafana', () => {
         link: expectedSite,
       });
     });
+    it('shoulds return NA status if the response is not an array', async () => {
+      fetchtMock.mockResolvedValue({
+        json: () => Promise.resolve({ alertRules: [] }),
+        ok: true,
+      });
+      const result = await observer.getState();
+      expect(result).toEqual({
+        name: config.alias,
+        status: Status.NA,
+        link: expectedSite,
+      });
+    });
+
     it('shoulds return FAILURE status if request have active alarms', async () => {
       const expectedId = 'expectedId';
       const expectedTitle = 'expectedTitle';
@@ -116,6 +129,37 @@ describe('Grafana', () => {
           id: expectedId,
         },
       });
+    });
+
+    it('identifies a failing rule that is not the first rule in the response', async () => {
+      fetchtMock.mockResolvedValue({
+        json: () =>
+          Promise.resolve([
+            { execErrState: 'Success', uid: 'healthy-rule', title: 'Healthy rule' },
+            { execErrState: 'Error', uid: 'failing-rule', title: 'Failing rule' },
+            { execErrState: 'Success', uid: 'another-healthy', title: 'Another healthy rule' },
+          ]),
+        ok: true,
+      });
+      const result = await observer.getState();
+      expect(result).toMatchObject({
+        status: Status.FAILURE,
+        error: { id: 'failing-rule', description: 'Failing rule' },
+      });
+    });
+
+    it('uses the sorted failing rule set as the failure identity', async () => {
+      fetchtMock.mockResolvedValue({
+        json: () =>
+          Promise.resolve([
+            { execErrState: 'Error', uid: 'z-rule', title: 'Z rule' },
+            { execErrState: 'Success', uid: 'healthy', title: 'Healthy' },
+            { execErrState: 'Error', uid: 'a-rule', title: 'A rule' },
+          ]),
+        ok: true,
+      });
+      const result = await observer.getState();
+      expect(result.error).toEqual({ id: 'a-rule,z-rule', description: 'A rule, Z rule' });
     });
   });
 });

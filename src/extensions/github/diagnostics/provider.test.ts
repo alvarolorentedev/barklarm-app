@@ -238,13 +238,15 @@ describe('GithubDiagnosticProvider', () => {
   });
 
   it('does not treat cancellation or skipping as a diagnostic failure', async () => {
-    const fetchMock = vi.fn(async () => response(200, run({ conclusion: 'cancelled' })));
-    const evidence = await provider(fetchMock).collectEvidence(failure(), options());
+    for (const conclusion of ['cancelled', 'skipped']) {
+      const fetchMock = vi.fn(async () => response(200, run({ conclusion })));
+      const evidence = await provider(fetchMock).collectEvidence(failure(), options());
 
-    expect(evidence.completeness).toBe('unavailable');
-    expect(evidence.limitations).toEqual(['non_failure_conclusion']);
-    expect(evidence.summary).toContain('cancelled');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(evidence.completeness).toBe('unavailable');
+      expect(evidence.limitations).toEqual(['non_failure_conclusion']);
+      expect(evidence.summary).toContain(conclusion);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('keeps page-one jobs when a later page fails', async () => {

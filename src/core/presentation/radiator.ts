@@ -1,4 +1,5 @@
 import { DiagnosticSnapshot, DiagnosticStatus } from '../../types/Diagnostics';
+import { evidenceFingerprint } from '../intelligence/fingerprint';
 import {
   AnalysisReason,
   AnalysisSnapshot,
@@ -79,11 +80,14 @@ export function isEvidenceCurrent(
 
 export function isAnalysisCurrent(
   state: State,
-  snapshot?: AnalysisSnapshot
+  snapshot?: AnalysisSnapshot,
+  evidence?: DiagnosticSnapshot['evidence']
 ): snapshot is AnalysisSnapshot & { analysis: DiagnosticAnalysis } {
   const analysis = snapshot?.analysis;
   if (!analysis || !state.id || !state.error?.id) return false;
-  return analysis.observerId === state.id && analysis.failureId === state.error.id;
+  if (analysis.observerId !== state.id || analysis.failureId !== state.error.id) return false;
+  if (evidence && analysis.evidenceFingerprint !== evidenceFingerprint(evidence)) return false;
+  return true;
 }
 
 export function calculateGlobalStatus(states: State[]): Status {
@@ -150,7 +154,7 @@ export function buildRadiatorModel(
       const evidenceSnapshot = snapshot?.evidence;
       const analysisSnapshot = snapshot?.analysis;
       const evidence = isEvidenceCurrent(state, evidenceSnapshot) ? evidenceSnapshot.evidence : undefined;
-      const analysis = isAnalysisCurrent(state, analysisSnapshot) ? analysisSnapshot.analysis : undefined;
+      const analysis = isAnalysisCurrent(state, analysisSnapshot, evidence) ? analysisSnapshot.analysis : undefined;
 
       failures.push({
         order: index,

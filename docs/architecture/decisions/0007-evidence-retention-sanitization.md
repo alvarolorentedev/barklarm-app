@@ -1,6 +1,8 @@
 # 0007 — Evidence retention and sanitization
 
-Status: accepted (Phase 1)
+Status: accepted (Phase 1). Extended in Phase 4.1 by
+[0021](0021-universal-diagnostic-evidence.md): schema version 2 categories, metadata validation and observability privacy
+rules. Retention and sanitization limits are unchanged.
 
 ## Context
 

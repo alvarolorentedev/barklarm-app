@@ -192,6 +192,37 @@ describe('Bitbucket', () => {
       });
     });
 
+    it('shoulds return NA status if state is COMPLETED and result STOPPED', async () => {
+      const buildNumber = faker.number.int();
+      fetchtMock.mockResolvedValue({
+        json: () =>
+          Promise.resolve({
+            page: 1,
+            values: [
+              {
+                uuid: faker.lorem.word(),
+                build_number: buildNumber,
+                state: {
+                  name: 'COMPLETED',
+                  type: 'pipeline_state_completed',
+                  result: {
+                    name: 'STOPPED',
+                    type: 'pipeline_state_completed_stopped',
+                  },
+                },
+              },
+            ],
+          }),
+        ok: true,
+      });
+      const result = await observer.getState();
+      expect(result).toEqual({
+        name: config.alias,
+        status: Status.NA,
+        link: `https://bitbucket.org/${config.workspace}/${config.repo}/pipelines/results/${buildNumber}`,
+      });
+    });
+
     it('shoulds return CHECKING status if state is not COMPLETED', async () => {
       const buildNumber = faker.number.int();
       fetchtMock.mockResolvedValue({

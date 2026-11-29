@@ -1,6 +1,9 @@
 import { DiagnosticEvidence, EvidenceItem } from '../../types/Diagnostics';
 import { AnalysisAssembly } from '../../types/Intelligence';
+import { DIAGNOSTIC_METADATA_KEYS } from '../diagnostics/metadata';
 import { redactDangerousCommands, sanitizeText } from '../diagnostics/sanitize';
+import { assessAssembledContext, EvidenceAssessment, EvidenceStrength } from './evidence-policy';
+import { canonicalJson } from './fingerprint';
 
 export const INTELLIGENCE_LIMITS = {
   maxQueue: 4,
@@ -24,7 +27,8 @@ export const INTELLIGENCE_LIMITS = {
   minEvidenceTokens: 256,
 };
 
-const METADATA_KEYS = new Set([
+const METADATA_KEYS = new Set<string>([
+  ...DIAGNOSTIC_METADATA_KEYS,
   'runId',
   'runAttempt',
   'jobId',
@@ -39,11 +43,18 @@ const METADATA_KEYS = new Set([
 ]);
 
 const CATEGORY_PRIORITY: Record<EvidenceItem['category'], number> = {
-  error: 0,
-  step: 1,
-  job: 2,
-  execution: 3,
-  log: 4,
+  exception: 0,
+  stack: 1,
+  error: 2,
+  condition: 3,
+  metric: 4,
+  alert: 5,
+  log: 6,
+  step: 7,
+  job: 8,
+  execution: 9,
+  event: 10,
+  resource: 11,
 };
 
 export type ContextAssemblerOptions = {
@@ -63,6 +74,7 @@ export type AssembledContextPayload = {
   failureId: string;
   sourceType: string;
   completeness: DiagnosticEvidence['completeness'];
+  signal: EvidenceStrength;
   summary: string;
   limitations: string[];
   items: Array<{
@@ -80,6 +92,7 @@ export type AssembledContext = {
   promptVersion: string;
   payload: AssembledContextPayload;
   assembly: AnalysisAssembly;
+  assessment: EvidenceAssessment;
 };
 
 type Candidate = {
@@ -179,7 +192,7 @@ export function assembleContext(evidence: DiagnosticEvidence, options: ContextAs
   const budgetChars = Math.max(512, Math.floor(budgetTokens * charsPerToken));
 
   const candidates: Candidate[] = [];
-  const seenContent = new Set<string>();
+  const seenEvidence = new Set<string>();
   const seenIds = new Set<string>();
   let originalChars = 0;
 
@@ -189,9 +202,18 @@ export function assembleContext(evidence: DiagnosticEvidence, options: ContextAs
     const sanitizedContent = sanitizeText(String(item.content || ''), options.knownSecrets);
     const normalized = normalizeForDedupe(sanitizedContent.text);
     if (!normalized) return;
-    const dedupeKey = normalized;
-    if (seenContent.has(dedupeKey)) return;
-    seenContent.add(dedupeKey);
+    // Identical text is not identical evidence. Category, structured metadata,
+    // timestamp and provenance can distinguish two observations.
+    const dedupeKey = canonicalJson({
+      category: item.category,
+      content: normalized,
+      metadata: item.metadata || {},
+      timestamp: item.timestamp || '',
+      source: item.source || {},
+      truncation: item.truncation || {},
+    });
+    if (seenEvidence.has(dedupeKey)) return;
+    seenEvidence.add(dedupeKey);
     seenIds.add(item.id);
     candidates.push({ item, index });
   });
@@ -207,6 +229,7 @@ export function assembleContext(evidence: DiagnosticEvidence, options: ContextAs
     failureId: evidence.failureId,
     sourceType: evidence.sourceType,
     completeness: evidence.completeness,
+    signal: 'none',
     summary: redactDangerousCommands(
       sanitizeText(String(evidence.summary || ''), options.knownSecrets).text
     ).text.slice(0, INTELLIGENCE_LIMITS.maxSummaryChars),
@@ -285,6 +308,9 @@ export function assembleContext(evidence: DiagnosticEvidence, options: ContextAs
     if (!includedSet.has(item.id) && !omittedEvidenceIds.includes(item.id)) omittedEvidenceIds.push(item.id);
   }
 
+  const assessment = assessAssembledContext(payload.items, evidence);
+  payload.signal = assessment.strength;
+
   return {
     promptVersion: options.promptVersion,
     payload,
@@ -298,5 +324,6 @@ export function assembleContext(evidence: DiagnosticEvidence, options: ContextAs
       estimatedTokens: Math.ceil(JSON.stringify(payload).length / charsPerToken),
       budgetTokens,
     },
+    assessment,
   };
 }

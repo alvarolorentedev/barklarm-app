@@ -1,0 +1,62 @@
+{
+  "synthetic": true,
+  "category": "operational-alert",
+  "observer": {
+    "id": "datadog-observer",
+    "alias": "Datadog: deployment health",
+    "type": "datadogMonitor"
+  },
+  "failure": {
+    "failureId": "alert-7004",
+    "link": "https://app.datadoghq.eu/monitors/7004",
+    "description": "Deployment health checks failed after a successful deployment."
+  },
+  "draft": {
+    "completeness": "complete",
+    "summary": "Deployment reported success while the health check failed.",
+    "items": [
+      {
+        "id": "error:1",
+        "category": "error",
+        "title": "Deployment contradiction",
+        "content": "Error: deployment reported success but the health check failed with HTTP 503",
+        "source": {
+          "url": "https://observability.example.test/error:1",
+          "label": "error:1"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "metric:1",
+        "category": "metric",
+        "title": "Error rate",
+        "content": "Error rate 12.4%",
+        "source": {
+          "url": "https://observability.example.test/metric:1",
+          "label": "metric:1"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z",
+        "metadata": {
+          "metric": "http.server.errors",
+          "value": 12.4,
+          "unit": "%",
+          "threshold": 5,
+          "comparison": "gt",
+          "resource": "checkout-api"
+        }
+      },
+      {
+        "id": "event:1",
+        "category": "event",
+        "title": "Deployment event",
+        "content": "Deployment completed\nHealth check: failing",
+        "source": {
+          "url": "https://observability.example.test/event:1",
+          "label": "event:1"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      }
+    ],
+    "limitations": []
+  }
+}

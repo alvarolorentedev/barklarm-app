@@ -46,6 +46,8 @@ const requiredScenarios = [
   'diagnostics-disabled',
   'diagnostics-collecting',
   'diagnostics-secrets',
+  'diagnostics-application-exception',
+  'diagnostics-metric-alert',
   'intelligence-disabled',
   'intelligence-model-missing',
   'intelligence-downloading',
@@ -150,7 +152,7 @@ describe('mock runtime', () => {
 
     expect(snapshot.status).toBe('available');
     expect(snapshot.evidence).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       observerId: 'mock-diag-complete',
       failureId: '1001:1',
       sourceType: 'githubAction',

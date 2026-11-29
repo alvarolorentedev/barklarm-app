@@ -1,0 +1,64 @@
+{
+  "synthetic": true,
+  "category": "application-exception",
+  "observer": {
+    "id": "sentry-observer",
+    "alias": "Sentry: acme/checkout",
+    "type": "sentry"
+  },
+  "failure": {
+    "failureId": "event-9001",
+    "link": "https://sentry.example.test/events/9001",
+    "description": "Unhandled TypeError in checkout-api."
+  },
+  "draft": {
+    "completeness": "complete",
+    "summary": "Sentry event 9001 reported an unhandled TypeError in checkout-api.",
+    "items": [
+      {
+        "id": "event:9001",
+        "category": "event",
+        "title": "Event occurrence",
+        "content": "Event ID: 9001\nRelease: api@2.14.0\nEnvironment: production",
+        "source": {
+          "url": "https://observability.example.test/event:9001",
+          "label": "event:9001"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "exception:9001",
+        "category": "exception",
+        "title": "TypeError: Cannot read properties of undefined (reading 'id')",
+        "content": "TypeError: Cannot read properties of undefined (reading 'id')",
+        "source": {
+          "url": "https://observability.example.test/exception:9001",
+          "label": "exception:9001"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "stack:9001",
+        "category": "stack",
+        "title": "Relevant stack frames",
+        "content": "at CheckoutController.submit (src/checkout/controller.ts:84:22)\nat CheckoutService.createOrder (src/checkout/service.ts:51:17)",
+        "source": {
+          "url": "https://observability.example.test/stack:9001",
+          "label": "stack:9001"
+        },
+        "timestamp": "2026-01-15T11:58:00.000Z"
+      },
+      {
+        "id": "resource:9001",
+        "category": "resource",
+        "title": "Affected service: checkout-api",
+        "content": "Service: checkout-api\nRelease: api@2.14.0",
+        "source": {
+          "url": "https://observability.example.test/resource:9001",
+          "label": "resource:9001"
+        }
+      }
+    ],
+    "limitations": []
+  }
+}

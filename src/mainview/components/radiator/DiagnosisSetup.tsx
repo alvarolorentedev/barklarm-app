@@ -16,7 +16,7 @@ export const DiagnosisSetup = ({ failure, onEnableDiagnostics, onOpenSettings }:
           <strong>{translate('Turn on diagnostic evidence')}</strong>
           <p>
             {translate(
-              'Barklarm can retrieve the failed job, steps and bounded log excerpts for supported sources. Data stays on this device.'
+              'Barklarm can retrieve failed executions, application exceptions, alerts and bounded source evidence for supported sources. Data stays on this device unless you enable a remote inference provider.'
             )}
           </p>
         </div>
@@ -94,7 +94,11 @@ export const DiagnosisSetup = ({ failure, onEnableDiagnostics, onOpenSettings }:
       <div className="radiator-setup-note">
         <div>
           <strong>{translate('Not enough evidence for a diagnosis')}</strong>
-          <p>{translate('Collected facts are shown below. Collecting more logs or step details may help.')}</p>
+          <p>
+            {translate(
+              'Collected facts are shown below. Collecting more source evidence, such as logs, exceptions or metric context, may help.'
+            )}
+          </p>
         </div>
       </div>
     );

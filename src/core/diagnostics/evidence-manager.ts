@@ -79,12 +79,14 @@ export class EvidenceManager {
   private enabled: boolean;
   private stopped = false;
   private readonly limits: DiagnosticLimits;
+  private readonly evolvingRefreshMs: number;
   private readonly now: () => Date;
   private readonly onEvent?: (event: EvidenceManagerEvent) => void;
 
   constructor(options: EvidenceManagerOptions = {}) {
     this.enabled = options.enabled ?? false;
     this.limits = options.limits ?? DIAGNOSTIC_LIMITS;
+    this.evolvingRefreshMs = Math.max(30_000, this.limits.evolvingRefreshMs ?? this.limits.cacheTtlMs);
     this.now = options.now ?? (() => new Date());
     this.onEvent = options.onEvent;
   }
@@ -135,6 +137,13 @@ export class EvidenceManager {
       if (!state.id) continue;
       present.add(state.id);
       if (state.status === Status.FAILURE && state.error?.id) {
+        const previous = this.lastFailures.get(state.id);
+        if (previous?.error?.id && previous.error.id !== state.error.id) {
+          // A different occurrence is a new event even if this observer later
+          // returns to an earlier id; do not let a seen marker suppress it.
+          this.seen.delete(state.id);
+          this.failed.delete(state.id);
+        }
         current.set(state.id, state);
         this.lastFailures.set(state.id, state);
       } else if (state.status === Status.SUCCESS || (state.status === Status.FAILURE && !state.error?.id)) {
@@ -164,7 +173,15 @@ export class EvidenceManager {
     const key = this.key(source, failure.error.id);
 
     const pending = this.pending.get(observerId);
-    if (pending && pending.key === key) return { status: pending.status };
+    if (pending && pending.key === key) {
+      const refreshing = this.cache.get(observerId);
+      // An evolving incident keeps its last evidence visible while it refreshes;
+      // an initial collection or an explicit recollection has nothing to show.
+      if (refreshing?.key === key && !this.expired(refreshing)) {
+        return { status: statusFor(refreshing.evidence), evidence: cloneEvidence(refreshing.evidence) };
+      }
+      return { status: pending.status };
+    }
 
     const cached = this.cache.get(observerId);
     if (cached) {
@@ -175,7 +192,15 @@ export class EvidenceManager {
       this.seen.delete(observerId);
       this.emit({ type: 'cleared', observerId });
     }
-    if (this.failedWithinTtl(observerId, key)) return { status: 'failed' };
+    if (
+      this.failedWithinTtl(
+        observerId,
+        key,
+        source.provider?.refreshPolicy === 'evolving' ? this.evolvingRefreshMs : this.limits.cacheTtlMs
+      )
+    ) {
+      return { status: 'failed' };
+    }
     return { status: 'not_collected' };
   }
 
@@ -213,10 +238,10 @@ export class EvidenceManager {
     }
   }
 
-  private failedWithinTtl(observerId: string, key: string): boolean {
+  private failedWithinTtl(observerId: string, key: string, ttl = this.limits.cacheTtlMs): boolean {
     const failed = this.failed.get(observerId);
     if (!failed || failed.key !== key) return false;
-    if (this.now().getTime() - failed.at <= this.limits.cacheTtlMs) return true;
+    if (this.now().getTime() - failed.at <= ttl) return true;
     this.failed.delete(observerId);
     return false;
   }
@@ -275,19 +300,31 @@ export class EvidenceManager {
     return this.now().getTime() - cached.collectedAt > this.limits.cacheTtlMs;
   }
 
+  private refreshDue(source: DiagnosticObserverSource, cached: CachedEvidence): boolean {
+    if (source.provider?.refreshPolicy !== 'evolving') return false;
+    return this.now().getTime() - cached.collectedAt >= this.evolvingRefreshMs;
+  }
+
   private schedule(source: DiagnosticObserverSource, state: State): void {
     const failureId = state.error?.id;
     if (!failureId) return;
     const key = this.key(source, failureId);
+    const evolving = source.provider?.refreshPolicy === 'evolving';
+    const retryWindow = evolving ? this.evolvingRefreshMs : this.limits.cacheTtlMs;
 
     const cached = this.cache.get(source.id);
+    let refreshDue = false;
     if (cached) {
-      if (cached.key === key && !this.expired(cached)) return;
-      this.cache.delete(source.id);
+      if (cached.key === key && !this.expired(cached)) {
+        refreshDue = this.refreshDue(source, cached);
+        if (!refreshDue) return;
+      } else {
+        this.cache.delete(source.id);
+      }
     }
-    if (this.failedWithinTtl(source.id, key)) return;
+    if (this.failedWithinTtl(source.id, key, retryWindow)) return;
     const seen = this.seen.get(source.id);
-    if (seen?.key === key && this.now().getTime() - seen.at <= this.limits.cacheTtlMs) return;
+    if (!refreshDue && seen?.key === key && this.now().getTime() - seen.at <= retryWindow) return;
 
     const pending = this.pending.get(source.id);
     if (pending?.key === key) return;

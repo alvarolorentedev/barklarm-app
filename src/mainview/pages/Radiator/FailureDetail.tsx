@@ -143,7 +143,7 @@ export const FailureDetail = () => {
         ? { status: 'unavailable' as const }
         : diagnostic.snapshot;
   const analysisSnapshot =
-    analysis.snapshot && isAnalysisCurrent(state, analysis.snapshot)
+    analysis.snapshot && isAnalysisCurrent(state, analysis.snapshot, diagnostic.snapshot?.evidence)
       ? analysis.snapshot
       : analysis.snapshot?.analysis
         ? { status: 'failed' as const, reason: 'stale' as const }

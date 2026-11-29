@@ -1,5 +1,9 @@
 # 0001 — Diagnostic evidence engine
 
+> Phase 4.1 extends this contract to schema version 2 and multiple observability domains. See
+> [0005-universal-diagnostics-foundation.md](0005-universal-diagnostics-foundation.md). This document remains the Phase 1
+> record.
+
 ## Status
 
 Implemented (Phase 1). AI analysis is not part of this spec.

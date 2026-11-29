@@ -44,8 +44,10 @@ lines/statements, 86.05% branches, 87.09% functions overall. Phase 2.1: 86.83% l
 functions overall. Phase 3: 87.48% lines/statements, 86.05% branches, 80.59% functions overall. Overview revision:
 87.02% lines/statements, 86.19% branches, 80.53% functions overall. Two-window revision: 86.90% lines/statements,
 86.28% branches, 81.79% functions overall; `src/core/**` is 95.47% lines/statements, 89.50% branches and 95.00%
-functions. All gates pass. The new code is covered by focused projection, summary, observer list, drag-and-drop,
-tray-shell, tray RPC bridge/client, component and route tests, not exclusions. Gates in `vitest.config.ts`:
+functions. Phase 4.1.0: 87.46% lines/statements, 86.87% branches, 82.16% functions overall; `src/core/**` is 95.48%
+lines/statements, 89.25% branches and 95.12% functions. All gates pass. The new code is covered by focused projection,
+summary, observer list, drag-and-drop, tray-shell, tray RPC bridge/client, component, route, metadata, collection,
+lifecycle and handoff tests, not exclusions. Gates in `vitest.config.ts`:
 
 - overall: 78% lines, statements and functions; 86% branches;
 - `src/core/**`: 90% lines, statements and functions; 85% branches.
@@ -125,6 +127,21 @@ Browser scenarios are synthetic, deterministic fixtures in `src/mainview/runtime
 fixtures and three held-out fixtures live under `fixtures/ai-eval/` and are executed by
 `src/extensions/github/diagnostics/fixtures.test.ts`: the real provider and normalizer run against synthetic API
 responses, then assert required evidence IDs, categories, limitations, forbidden strings and completeness.
+
+Phase 4.1 adds ten shared multi-domain fixtures under `fixtures/ai-eval/shared/`. They provide bounded evidence drafts rather
+than source API responses, run through the production normalizer and `AnalysisManager`, and assert evidence shape, signal
+strength, metadata survival, citations, model-safety output and handoff inclusion. The GitHub provider tests remain the API
+parsing baseline; the shared fixtures are contract tests, not replacements for provider fixtures.
+
+Additional regression areas:
+
+- evidence policy: content, provenance, malformed metadata, unresolved alert templates, final assembled context;
+- metadata: finite numbers, comparison operators, threshold/comparison pairing and survival through context and handoff;
+- lifecycle: immutable executions versus evolving incidents, bounded refresh, visible last evidence, refresh failure backoff;
+- deduplication: identical text with different category, metadata, resource, timestamp or provenance;
+- stale analysis: same failure id with a revised evidence fingerprint, excluded from presentation and handoff;
+- provider correctness: Grafana failing-rule identity and Bitbucket STOPPED/FAILED/ERROR classification;
+- presentation: heterogeneous exception and metric-alert mock scenarios in Playwright.
 
 Fixtures are sanitized and synthetic. Never use real tokens, customer logs or personal data in a fixture, screenshot or
 trace. The case `expected.json` keeps observable evidence separate from AI rubric metadata used by real-model review.

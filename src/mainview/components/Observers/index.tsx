@@ -3,7 +3,7 @@ import { ChevronRight, Plus } from 'lucide-react';
 import { observersComponentBuilderMap } from '../../../extensions/observersComponentBuilderMap';
 import { observersTitleBuilderMap } from '../../../extensions/observersTitleBuilderMap';
 import { observersList } from '../../../extensions/observersList';
-import { supportsDiagnostics } from '../radiator/integration';
+import { supportsDetailedDiagnostics } from '../radiator/integration';
 import { ObserversParams } from '../../../types/ObserversParams';
 import { State } from '../../../types/State';
 import { Status } from '../../../types/Status';
@@ -125,7 +125,7 @@ export const Observers = ({
                         onClick={() => addSource(item.value)}
                       >
                         {item.label}
-                        {supportsDiagnostics(item.value) ? (
+                        {supportsDetailedDiagnostics(item.value) ? (
                           <span className="observer-diagnostic-badge">{translate('Detailed diagnosis')}</span>
                         ) : null}
                       </button>

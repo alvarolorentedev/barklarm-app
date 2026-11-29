@@ -1,6 +1,8 @@
 import { BarklarmConfig, DEFAULT_CONFIG, normalizeConfig, normalizeObservables } from '../../core/config';
 import { normalizeIntelligenceMode, normalizeIntelligenceProvider } from '../../core/config';
 import { destinationFingerprint, validateEndpoint } from '../../core/intelligence/endpoint-policy';
+import { evidenceFingerprint } from '../../core/intelligence/fingerprint';
+import { PROMPT_VERSION } from '../../core/intelligence/prompt';
 import { isHttpUrl } from '../../core/issue';
 import { DiagnosticCompleteness, DiagnosticEvidence, DiagnosticSnapshot, EvidenceItem } from '../../types/Diagnostics';
 import {
@@ -178,6 +180,7 @@ const FAILURE_DESCRIPTIONS: Record<string, string> = {
   '2002:3': 'Archive validation failed during release packaging.',
   'run-1001': 'The workflow run failed.',
   'event-9001': 'The monitoring event fired.',
+  'alert-7001': 'The latency monitor triggered.',
   'build-42': 'The build failed.',
 };
 
@@ -225,13 +228,14 @@ function evidence(
   completeness: DiagnosticCompleteness,
   summary: string,
   items: EvidenceItem[],
-  limitations: string[] = []
+  limitations: string[] = [],
+  sourceType = 'githubAction'
 ): DiagnosticEvidence {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     observerId,
     failureId,
-    sourceType: 'githubAction',
+    sourceType,
     collectedAt: DIAGNOSTIC_TIME,
     completeness,
     summary,
@@ -402,6 +406,134 @@ const injectionEvidence = evidence(
   ]
 );
 
+const exceptionEvidence = evidence(
+  'mock-diag-exception',
+  'event-9001',
+  'complete',
+  'Sentry event 9001 reported an unhandled application exception in checkout-api.',
+  [
+    {
+      id: 'event:9001',
+      category: 'event',
+      title: 'Event occurrence',
+      content: [
+        'Event ID: 9001',
+        'Timestamp: 2026-01-15T11:58:04Z',
+        'Release: api@2.14.0',
+        'Environment: production',
+        'Level: error',
+      ].join('\n'),
+      source: { url: 'https://sentry.example.test/events/9001', label: 'Sentry event' },
+      timestamp: '2026-01-15T11:58:04Z',
+    },
+    {
+      id: 'exception:9001',
+      category: 'exception',
+      title: "TypeError: Cannot read properties of undefined (reading 'id')",
+      content: "TypeError: Cannot read properties of undefined (reading 'id')",
+      source: { url: 'https://sentry.example.test/events/9001', label: 'Sentry event' },
+      timestamp: '2026-01-15T11:58:04Z',
+    },
+    {
+      id: 'stack:9001',
+      category: 'stack',
+      title: 'Relevant stack frames',
+      content: [
+        'at CheckoutController.submit (src/checkout/controller.ts:84:22)',
+        'at CheckoutService.createOrder (src/checkout/service.ts:51:17)',
+        'at Router.handle (src/http/router.ts:133:9)',
+      ].join('\n'),
+      source: { url: 'https://sentry.example.test/events/9001', label: 'Sentry event' },
+      timestamp: '2026-01-15T11:58:04Z',
+    },
+    {
+      id: 'resource:9001',
+      category: 'resource',
+      title: 'Affected service: checkout-api',
+      content: 'Service: checkout-api\nRelease: api@2.14.0\nEnvironment: production',
+      source: { url: 'https://sentry.example.test/projects/api', label: 'Sentry project' },
+    },
+  ],
+  [],
+  'sentry'
+);
+
+const metricAlertEvidence = evidence(
+  'mock-diag-datadog-alert',
+  'alert-7001',
+  'complete',
+  'Datadog monitor 7001 triggered a latency threshold for checkout-api.',
+  [
+    {
+      id: 'alert:7001',
+      category: 'alert',
+      title: 'Monitor triggered: Checkout latency',
+      content: [
+        'Monitor: Checkout latency',
+        'Status: Alert',
+        'Priority: P2',
+        'Message template: {{value}} exceeded {{threshold}} for {{service.name}}',
+      ].join('\n'),
+      source: { url: 'https://app.datadoghq.eu/monitors/7001', label: 'Datadog monitor' },
+      timestamp: '2026-01-15T11:59:00Z',
+    },
+    {
+      id: 'condition:7001',
+      category: 'condition',
+      title: 'Evaluation condition',
+      content: [
+        'Query: avg(last_5m):avg:http.request.duration{service:checkout-api}',
+        'Comparison: >',
+        'Threshold: 1000 ms',
+      ].join('\n'),
+      source: { url: 'https://app.datadoghq.eu/monitors/7001', label: 'Datadog monitor' },
+      metadata: {
+        metric: 'http.request.duration',
+        value: 1840,
+        threshold: 1000,
+        comparison: 'gt',
+        window: '5m',
+      },
+    },
+    {
+      id: 'metric:7001',
+      category: 'metric',
+      title: 'Observed p95 latency',
+      content: 'p95 latency: 1840 ms\nThreshold: 1000 ms\nWindow: last 5 minutes',
+      source: { url: 'https://app.datadoghq.eu/monitors/7001', label: 'Datadog monitor' },
+      timestamp: '2026-01-15T11:59:00Z',
+      metadata: {
+        metric: 'http.request.duration',
+        value: 1840,
+        unit: 'ms',
+        threshold: 1000,
+        comparison: 'gt',
+        aggregation: 'p95',
+        window: '5m',
+        resource: 'checkout-api',
+        observed: true,
+      },
+    },
+    {
+      id: 'resource:7001',
+      category: 'resource',
+      title: 'Affected service: checkout-api',
+      content: 'Service: checkout-api\nTeam: commerce\nEnvironment: production',
+      source: { url: 'https://app.datadoghq.eu/monitors/7001', label: 'Datadog monitor' },
+    },
+    {
+      id: 'event:7001',
+      category: 'event',
+      title: 'Monitor state transition',
+      content: 'State: OK → Alert\nAt: 2026-01-15T11:59:00Z',
+      source: { url: 'https://app.datadoghq.eu/monitors/7001', label: 'Datadog monitor' },
+      timestamp: '2026-01-15T11:59:00Z',
+    },
+  ],
+  [],
+  'datadogMonitor'
+);
+
 function aiEvidence(observerId: string, failureId = '1001:1'): DiagnosticEvidence {
   return evidence(
     observerId,
@@ -417,9 +549,9 @@ function aiAnalysis(observerId: string, failureId = '1001:1'): DiagnosticAnalysi
     schemaVersion: 1,
     observerId,
     failureId,
-    evidenceFingerprint: 'mock-fingerprint',
+    evidenceFingerprint: evidenceFingerprint(aiEvidence(observerId, failureId)),
     generatedAt: '2026-01-15T12:01:00.000Z',
-    promptVersion: 'diagnostic-analysis-v1',
+    promptVersion: PROMPT_VERSION,
     model: { provider: 'managed', name: MOCK_MODEL.displayName, version: 'mock-v1' },
     summary: 'The build failed while installing dependencies: npm could not resolve react@18 as a peer dependency.',
     findings: [
@@ -637,6 +769,28 @@ export const mockScenarios: Record<string, MockScenario> = {
     {
       enabled: true,
       fixtures: { 'mock-diag-secrets': { status: 'partial', evidence: secretEvidence } },
+    }
+  ),
+  'diagnostics-application-exception': statusScenario(
+    'diagnostics-application-exception',
+    'A Sentry-style application exception with a stack trace and affected service.',
+    [sentry('mock-diag-exception', 'API errors'), cctray('mock-cctray-exception-ok', 'Nightly release')],
+    [Status.FAILURE, Status.SUCCESS],
+    ['event-9001'],
+    {
+      enabled: true,
+      fixtures: { 'mock-diag-exception': { status: 'available', evidence: exceptionEvidence } },
+    }
+  ),
+  'diagnostics-metric-alert': statusScenario(
+    'diagnostics-metric-alert',
+    'A Datadog-style latency alert with a condition, observed metric and affected service.',
+    [datadog('mock-diag-datadog-alert', 'Checkout latency'), github('mock-github-metric-ok', 'API build')],
+    [Status.FAILURE, Status.SUCCESS],
+    ['alert-7001'],
+    {
+      enabled: true,
+      fixtures: { 'mock-diag-datadog-alert': { status: 'available', evidence: metricAlertEvidence } },
     }
   ),
   'intelligence-disabled': statusScenario(
@@ -1158,9 +1312,9 @@ export function createMockClient(options: MockClientOptions = {}): AppRPCClient 
     async getDiagnosticEvidence(observerId: string): Promise<DiagnosticSnapshot> {
       if (!config.diagnosticsEnabled) return { status: 'disabled' };
       const observer = (config.observables || []).find((item) => item.id === observerId);
-      if (!observer || observer.type !== 'githubAction') return { status: 'unsupported' };
+      if (!observer) return { status: 'unsupported' };
       const fixture = scenario.diagnostics?.fixtures[observerId];
-      if (!fixture) return { status: 'not_collected' };
+      if (!fixture) return { status: observer.type === 'githubAction' ? 'not_collected' : 'unsupported' };
       const remaining = diagnosticPolls[observerId] ?? fixture.pollsUntilReady ?? 0;
       if (remaining > 0) {
         diagnosticPolls[observerId] = remaining - 1;

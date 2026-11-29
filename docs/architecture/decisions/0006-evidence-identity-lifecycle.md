@@ -1,6 +1,7 @@
 # 0006 — Evidence identity and lifecycle
 
-Status: accepted (Phase 1)
+Status: accepted (Phase 1). Extended in Phase 4.1 by
+[0021](0021-universal-diagnostic-evidence.md): bounded evolving refresh under a stable failure id, and schema version 2.
 
 ## Context
 

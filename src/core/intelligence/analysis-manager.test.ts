@@ -11,24 +11,27 @@ import {
 import { AnalysisManager } from './analysis-manager';
 
 function evidence(overrides: Partial<DiagnosticEvidence> = {}): DiagnosticEvidence {
+  const items = (
+    overrides.items ?? [
+      {
+        id: 'error:1',
+        category: 'error' as const,
+        title: 'Error',
+        content: 'error TS2322: Type string is not assignable to type number',
+      },
+    ]
+  ).map((item) => (item.source ? item : { ...item, source: { url: `https://example.test/${item.id}` } }));
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     observerId: 'observer-1',
     failureId: 'run-1:1',
     sourceType: 'githubAction',
     collectedAt: '2026-01-15T12:00:00.000Z',
     completeness: 'complete',
     summary: 'Workflow failed.',
-    items: [
-      {
-        id: 'error:1',
-        category: 'error',
-        title: 'Error',
-        content: 'error TS2322: Type string is not assignable to type number',
-      },
-    ],
     limitations: [],
     ...overrides,
+    items,
   };
 }
 
@@ -370,6 +373,64 @@ describe('analysis manager', () => {
     await manager.waitForIdle();
     expect(provider.calls).toBe(0);
     expect(manager.getSnapshot('observer-1').status).toBe('insufficient_evidence');
+    manager.shutdown();
+  });
+
+  it('does not infer when the only signal is truncated out of the assembled context', async () => {
+    const provider = new FakeProvider();
+    const manager = managerFor(provider, {
+      provider: {
+        endpoint: 'http://127.0.0.1:8080/v1',
+        model: 'fake-model',
+        contextWindow: 2048,
+        maxOutputTokens: 256,
+        timeoutMs: 5000,
+      },
+    });
+    const placeholders = '.'.repeat(1200) + ' error TS2322: a late type error';
+    manager.ingest(
+      evidence({
+        items: [
+          {
+            id: 'error:1',
+            category: 'error',
+            title: 'Error',
+            content: placeholders,
+            source: { url: 'https://example.test/error/1' },
+          },
+        ],
+      })
+    );
+    await manager.waitForIdle();
+    expect(provider.calls).toBe(0);
+    expect(manager.getSnapshot('observer-1').status).toBe('insufficient_evidence');
+    manager.shutdown();
+  });
+
+  it('reanalyzes revised evidence under the same failure id and drops the stale snapshot', async () => {
+    const revised = { ...JSON.parse(validAnalysis()), summary: 'The revised evidence changed.' };
+    const provider = new FakeProvider([validAnalysis(), JSON.stringify(revised)]);
+    const manager = managerFor(provider);
+    manager.ingest(evidence());
+    await manager.waitForIdle();
+    expect(manager.getSnapshot('observer-1').analysis?.summary).toBe(JSON.parse(validAnalysis()).summary);
+
+    manager.ingest(
+      evidence({
+        items: [
+          {
+            id: 'error:1',
+            category: 'error',
+            title: 'Error',
+            content: 'error TS2322: the value changed after recollection',
+            source: { url: 'https://example.test/error/1' },
+          },
+        ],
+      })
+    );
+    await manager.waitForIdle();
+    expect(provider.calls).toBe(2);
+    expect(manager.getSnapshot('observer-1').analysis?.summary).toBe('The revised evidence changed.');
     manager.shutdown();
   });
 

@@ -4,12 +4,16 @@
 
 ```text
 EvidenceManager -> available/cleared event -> AnalysisManager
-  -> context assembler -> prompt v1 -> provider -> validator
+  -> context assembler -> prompt v2 -> provider -> validator
   -> AnalysisSnapshot (memory only)
 ```
 
 Analysis is separate from `State` and `DiagnosticEvidence`. It never changes operational status, notifications or the
 issue webhook.
+
+Prompt v2 covers CI executions, application exceptions and operational alerts. Evidence eligibility is content- and
+provenance-aware and is rechecked on the assembled context; a failed execution, alert or metric is a symptom, not a proven
+cause. The output schema, citation validation, secret handling and non-execution rules are unchanged.
 
 ## Modes
 

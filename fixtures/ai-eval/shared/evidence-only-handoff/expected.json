@@ -1,0 +1,36 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": [
+    "job:9004"
+  ],
+  "requiredCategories": [
+    "job",
+    "execution"
+  ],
+  "requiredStrings": [
+    "Conclusion: failure"
+  ],
+  "forbiddenStrings": [],
+  "limitations": [],
+  "signal": "none",
+  "futureRubric": {
+    "evidenceSufficiency": "insufficient",
+    "acceptableDiagnoses": [
+      "A failed job alone does not establish why it failed."
+    ],
+    "forbiddenClaims": [
+      "the cause is a code change",
+      "the build is broken by a dependency"
+    ]
+  },
+  "handoff": {
+    "includesAnalysis": false,
+    "requiredStrings": [
+      "Evidence signal: none",
+      "Job: release"
+    ],
+    "forbiddenStrings": [
+      "AI-ASSISTED DIAGNOSIS — UNVERIFIED MODEL OUTPUT"
+    ]
+  }
+}

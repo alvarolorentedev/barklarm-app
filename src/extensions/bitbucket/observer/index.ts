@@ -60,7 +60,7 @@ export class Bitbucket extends Observer {
       ? Status.CHECKING
       : result === BitbucketResult.SUCCESSFUL
         ? Status.SUCCESS
-        : result === BitbucketResult.FAILED || BitbucketResult.ERROR
+        : result === BitbucketResult.FAILED || result === BitbucketResult.ERROR
           ? Status.FAILURE
           : Status.NA;
   }

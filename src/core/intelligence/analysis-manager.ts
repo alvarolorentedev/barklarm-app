@@ -504,12 +504,8 @@ export class AnalysisManager {
   private async run(item: QueueItem, controller: AbortController): Promise<void> {
     let assembly: AssembledContext | undefined;
     try {
-      const provider = await this.getProvider(item.generation, controller.signal);
-      if (!provider) throw new InferenceError('configuration', 'provider_missing');
-      if (!this.isCurrent(item, controller)) return;
-      await provider.initialize(controller.signal);
-      if (!this.isCurrent(item, controller)) return;
-
+      // Assemble before starting a provider: budgeting can remove the only
+      // meaningful signal, and a model runtime should not start for nothing.
       const budget = this.budget();
       const maxOutputTokens = budget.maxOutputTokens;
       let inputBudget = budget.contextWindow;
@@ -518,10 +514,16 @@ export class AnalysisManager {
         maxOutputTokens,
         promptVersion: PROMPT_VERSION,
       });
-      if (assembly.payload.items.length === 0) {
+      if (assembly.assessment.strength === 'none') {
         this.setEntry(item.observerId, { status: 'insufficient_evidence', reason: 'evidence_unavailable' });
         return;
       }
+
+      const provider = await this.getProvider(item.generation, controller.signal);
+      if (!provider) throw new InferenceError('configuration', 'provider_missing');
+      if (!this.isCurrent(item, controller)) return;
+      await provider.initialize(controller.signal);
+      if (!this.isCurrent(item, controller)) return;
 
       // Use the real tokenizer when the provider exposes one; otherwise the
       // conservative character estimate above is the documented fallback.
@@ -550,7 +552,7 @@ export class AnalysisManager {
               maxOutputTokens,
               promptVersion: PROMPT_VERSION,
             });
-            if (assembly.payload.items.length === 0) {
+            if (assembly.assessment.strength === 'none') {
               this.setEntry(item.observerId, { status: 'insufficient_evidence', reason: 'evidence_unavailable' });
               return;
             }

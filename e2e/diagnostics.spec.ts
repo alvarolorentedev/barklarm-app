@@ -141,3 +141,30 @@ test('never shows raw synthetic credentials in evidence', async ({ page }) => {
   await expect(panel.getByText('[REDACTED]', { exact: false })).toBeVisible();
   await expect(panel).not.toContainText('ghp_');
 });
+
+test('presents an application exception without job or log assumptions', async ({ page }) => {
+  await page.goto('/?scenario=diagnostics-application-exception&reset=1');
+  await expandFirstObserver(page);
+
+  const panel = page.getByRole('region', { name: 'Diagnostic evidence' });
+  await expect(panel.locator('.diagnostics-status')).toHaveText('Complete');
+  await expect(panel.getByText('Exception', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Stack trace', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Affected service: checkout-api')).toBeVisible();
+  await expect(panel.getByText(/at CheckoutController\.submit/)).toBeVisible();
+  await expect(panel.getByRole('heading', { name: /Job:/ })).toHaveCount(0);
+});
+
+test('presents an operational metric alert with its observed value', async ({ page }) => {
+  await page.goto('/?scenario=diagnostics-metric-alert&reset=1');
+  await expandFirstObserver(page);
+
+  const panel = page.getByRole('region', { name: 'Diagnostic evidence' });
+  await expect(panel.locator('.diagnostics-status')).toHaveText('Complete');
+  await expect(panel.getByText('Alert', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Condition', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Metric', { exact: true })).toBeVisible();
+  await expect(panel.getByText(/p95 latency: 1840 ms/)).toBeVisible();
+  await expect(panel.getByText('Affected service: checkout-api')).toBeVisible();
+  await expect(panel.getByRole('heading', { name: /Step:/ })).toHaveCount(0);
+});
