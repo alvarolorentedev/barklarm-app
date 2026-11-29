@@ -33,6 +33,10 @@ describe('Datadog Monitor', () => {
       />
     );
   });
+  it('uses the supported US1-FED site value', () => {
+    expect(screen.getByRole('option', { name: 'US1-FED' })).toHaveValue('ddog-gov.com');
+  });
+
   describe.each([
     ['Monitor ID', 'monitorId', undefined],
     ['API Key', 'apiKey', 'password'],

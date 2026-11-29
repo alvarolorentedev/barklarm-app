@@ -40,7 +40,7 @@ describe('CCTray feed helpers', () => {
         `<Project name="p${index}" activity="Sleeping" lastBuildStatus="${index === 500 ? 'Failure' : 'Success'}"/>`
     ).join('')}</Projects>`;
     expect(parseCctrayFeed(xml)).toMatchObject({ kind: 'ok', truncated: true });
-    const full = parseCctrayFeed(xml, { maxProjects: Number.MAX_SAFE_INTEGER });
+    const full = parseCctrayFeed(xml, { maxProjects: 10_000 });
     expect(full.kind).toBe('ok');
     if (full.kind === 'ok') {
       expect(full.truncated).toBe(false);

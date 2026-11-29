@@ -175,13 +175,13 @@ Status: implementation complete; final validation and independent review recorde
 - [x] CCTray identity-only behavior preserved; no synthetic error item.
 - [x] Grafana runtime probe with route-absent fallback and fail-closed auth/malformed handling.
 - [x] Graylog 5.x event mode deferred; legacy 4.x path supported.
-- [x] Opsgenie open/acked unresolved and closed resolved; no date-based client shutdown.
+- [x] Opsgenie documented open unresolved and closed resolved; unverified acked is NA/status_unverified; no date-based client shutdown.
 - [x] New Relic blocked by NR-G1..NR-G5; legacy monitoring retained.
 - [x] 4.1.3 capability markers remain off pending live validation.
 - [x] `bun run check` passed with 36/36 deterministic evaluations and coverage gates.
 - [x] `bun run test:e2e` passed 48 browser tests.
 - [x] `bun run audit` found no high or critical production dependency advisories.
-- [x] Local real-model run passed 36/36 with the pinned model/runtime (`evals/results/2026-11-29T21-25-05-566Z-local`).
+- [x] Local real-model run passed 36/36 with the pinned model/runtime (`evals/results/2026-11-29T22-10-02-488Z-local`).
 - [ ] Live API validation for all providers remains a Phase 4.1.4 qualification task.
 
 ## Release hygiene

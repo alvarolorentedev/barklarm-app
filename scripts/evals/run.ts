@@ -29,6 +29,7 @@ import {
   ProviderTestResult,
 } from '../../src/types/Intelligence';
 import { DiagnosticEvidence } from '../../src/types/Diagnostics';
+import { createProviderFetch } from './provider-fetch';
 
 type Fixture = {
   name: string;
@@ -127,17 +128,9 @@ function fixtureFetch(input: any) {
   };
 }
 
-function providerFetch(input: any) {
-  const responses = Array.isArray(input.api?.responses) ? input.api.responses : [];
-  return async (url: string) => {
-    const entry = responses.find((candidate: any) => url.includes(String(candidate.match)));
-    if (!entry) throw new Error(`unexpected url ${url}`);
-    return response(Number(entry.status ?? 200), entry.body, entry.headers || {});
-  };
-}
-
 function providerFor(input: any) {
-  const fetchImpl = providerFetch(input) as any;
+  const responses = Array.isArray(input.api?.responses) ? input.api.responses : [];
+  const fetchImpl = createProviderFetch(responses) as any;
   const observer = input.observer || {};
   switch (input.provider) {
     case 'azure-devops':

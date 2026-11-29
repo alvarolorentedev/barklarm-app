@@ -103,7 +103,7 @@ These are foundation-owned. The package consumes them and does not edit them. A 
 | Datadog | Site map, group-key canonicalization, set identity, hashString vector, status map, event filter, tag allowlist, budgets, partial | `fixtures/ai-eval/datadog/{monitor-triggered,monitor-multi-group,monitor-renotified,monitor-retriggered,monitor-group-change,monitor-identity-mismatch,events-partial,monitor-redacted}` | `diagnostics-datadog-group` | `e2e/diagnostics-4.1.3.spec.ts`: monitor, condition, group, event, partial, evolution | Trial/sandbox monitor, read-only API/app keys |
 | Grafana | Health values, paused exclusion, sorted UID set, `execErrState` ignored, caps, redaction | `fixtures/ai-eval/grafana/{rules-exec-error,rules-multi-error,rules-focused-healthy,rules-nodata,rules-error-empty,rules-identity-mismatch,rules-redacted,rules-too-large}` | `diagnostics-grafana-rule-error` | Same spec: rule, condition, error, healthy `execErrState` case | OSS/Cloud stack, Viewer token, broken + healthy rule |
 | New Relic | Region, account gate, primary order, issue vs incident, state map, GraphQL errors, caps | `fixtures/ai-eval/new-relic/{issues-open,issues-multiple,issues-priority-tie,issues-events,issues-identity-mismatch,issues-graphql-errors,issues-experimental-missing,issues-redacted}` | `diagnostics-newrelic-issue` (gated) | Same spec after gates: issue, condition, entity, event | Sandbox account, user key, account ID, experimental header |
-| Opsgenie | Status map, `alert.id`, dedup vs new alert, timestamps, tag allowlist, exclusions, budgets | `fixtures/ai-eval/opsgenie/{alert-open,alert-acknowledged,alert-closed,alert-dedup,alert-after-close,alert-identity-mismatch,alert-redacted,alert-product-unavailable}` | `diagnostics-opsgenie-alert` | Same spec: alert, message, activity, integration, acked state | Trial/sandbox alert, read-only key, before 2027-04-05 |
+| Opsgenie | Status map, `alert.id`, dedup vs new alert, timestamps, tag allowlist, exclusions, budgets | `fixtures/ai-eval/opsgenie/{alert-open,alert-acknowledged,alert-closed,alert-dedup,alert-after-close,alert-identity-mismatch,alert-redacted,alert-product-unavailable}` | `diagnostics-opsgenie-alert` | Same spec: alert, message, activity, integration, documented status only | Trial/sandbox alert, read-only key, before 2027-04-05 |
 
 Provider fixtures double as API fixtures: each `input.json` contains the synthetic response and each `expected.json`
 contains completeness, required ids, categories, limitations, forbidden strings and `futureRubric`. Follow the existing
@@ -120,8 +120,9 @@ contains completeness, required ids, categories, limitations, forbidden strings 
   failures. A healthy rule configured `execErrState=Error` must not report `FAILURE`.
 - New Relic is not enabled until NR-G1 (account ID migration), NR-G2 (experimental schema), NR-G3 (observer issue
   identity), NR-G4 (time window) and NR-G5 (live validation) close. There is no REST v2 fallback.
-- Opsgenie maps `open` and `acked` to `FAILURE`, `closed` to `SUCCESS`, and unknown to `NA`; it makes one read-only
-  request and never calls an undocumented activity-log endpoint. The 2027-04-05 shutdown is recorded.
+- Opsgenie maps the documented `open` example to `FAILURE`, `closed` to `SUCCESS`, and unverified values including
+  `acked` to `NA`; the provider reports `status_unverified` rather than inventing a mapping. It makes one read-only request
+  and never calls an undocumented activity-log endpoint. The 2027-04-05 shutdown is recorded.
 - Every request is bounded by `maxResponseBytes`, `requestTimeoutMs`, the source request cap and `collectionTimeoutMs`.
 - A failed auxiliary endpoint keeps primary evidence and produces `partial`; no adapter serializes a raw response.
 - Only allowlisted fields are mapped. Datadog excludes `message`/creator; Grafana excludes `alerts[]`/notification

@@ -97,12 +97,13 @@ describe('OpsgenieDiagnosticProvider', () => {
     expect(draft.items[0].content).toContain('Status: open');
   });
 
-  it('treats a documented acked value as unresolved but flags an inconsistent boolean', async () => {
+  it('does not treat an undocumented acked value as a verified failure', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValue(response(200, { data: alert({ status: 'acked', acknowledged: false }) }));
+      .mockResolvedValue(response(200, { data: alert({ status: 'acked', acknowledged: true }) }));
     const draft = await provider(fetchMock).collectEvidence(failure(), options());
-    expect(draft.completeness).toBe('partial');
+    expect(draft.completeness).toBe('unavailable');
+    expect(draft.items).toEqual([]);
     expect(draft.limitations).toContain('status_unverified');
   });
 

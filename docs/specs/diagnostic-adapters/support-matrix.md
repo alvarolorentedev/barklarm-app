@@ -14,7 +14,7 @@ capability marker is a static potential-depth marker; it does not promise eviden
 | Graylog 5.x+ events | Existing observer unchanged | Not wired | Deferred | n/a | Deferred | Deferred | n/a | Not performed | n/a |
 | Datadog | Existing; group-set identity | Implemented | Detailed | evolving | Yes | Yes | Yes | Not performed | none pending live validation |
 | Grafana | Existing; runtime-health probe with route-absent fallback | Implemented | Detailed | evolving | Yes | Yes | Yes | Not performed | none pending live validation |
-| Opsgenie | Existing; open/acked remain failures | Implemented | Limited | evolving | Yes | Yes | Yes | Not performed | none pending live validation |
+| Opsgenie | Existing; documented open/closed only | Implemented | Limited | evolving | Yes | Yes | Yes | Not performed | none pending live validation |
 | New Relic | Existing legacy observer retained | Blocked | None | n/a | n/a | n/a | n/a | Not performed | none |
 
 ## Legend
@@ -33,7 +33,7 @@ capability marker is a static potential-depth marker; it does not promise eviden
 - `bun run test:e2e`: 48 Playwright tests passed.
 - `bun run audit`: no high or critical production dependency advisories.
 - `bun run test:evals:local`: 36/36 passed with the pinned Qwen3-1.7B Q4_K_M model and llama.cpp build 12732; 30 `ok`,
-  5 `insufficient_policy`, 1 repair; report `evals/results/2026-11-29T21-25-05-566Z-local`.
+  5 `insufficient_policy`, 1 repair; report `evals/results/2026-11-29T22-10-02-488Z-local`.
 - Live provider API validation: not performed for Azure DevOps, Bitbucket, Sentry, Graylog, Datadog, Grafana or Opsgenie.
   CCTray was exercised through synthetic protocol fixtures only. No successful live-validation result is claimed.
 
@@ -43,11 +43,14 @@ capability marker is a static potential-depth marker; it does not promise eviden
 - Grafana attempts the runtime rules endpoint first. A 404/405 falls back to the existing provisioning monitoring path;
   401/403 and malformed 200 responses fail closed. The provider only uses runtime health and returns unavailable when the
   runtime route is absent.
-- CCTray monitoring parses the full bounded feed; the provider applies the 500-project evidence cap. A failure beyond the
-  cap yields `failure_mismatch`/unavailable rather than partial evidence, so it fails closed without hiding the status.
-- Graylog event mode is deferred because the observer cannot supply a compatible event identity without changing
-  monitoring semantics. Legacy 4.x alerts are the supported diagnostic path.
-- Opsgenie uses the documented `open` and `closed` status examples. `acked` is treated as unresolved if returned, but the
-  `acknowledged` boolean never turns an open alert into success. The product end-of-support date is 2027-04-05.
+- CCTray monitoring accepts at most 2,000,000 response bytes and 5,000 projects, rejects DOCTYPE/ENTITY and malformed XML,
+  and fails closed above those limits. The provider applies the 500-project evidence cap; a failure beyond it yields
+  `failure_mismatch`/unavailable rather than partial evidence, so it fails closed without hiding the status.
+- Graylog legacy requires a 24-character stream ID, rejects unsafe URLs, permits HTTP only on loopback, quotes condition
+  values as literal phrases and skips a search when the field cannot be bounded safely. Event mode is deferred.
+- Opsgenie uses only the documented `open` and `closed` status examples. `acked` remains unverified and produces `NA` /
+  `status_unverified`, never a claimed failure or success. The product end-of-support date is 2027-04-05.
+- Datadog API/application hosts come only from the explicit site map; unknown/malformed sites make no request and produce
+  no link. `dddog-gov.com` is accepted only as a compatibility alias for `ddog-gov.com`.
 - New Relic NR-G1 through NR-G5 remain unresolved: account ID migration, experimental `aiIssues` schema, observer issue
   identity, filtered-query window and live validation.

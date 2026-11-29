@@ -496,5 +496,11 @@
   "The source product API is no longer available.": "The source product API is no longer available.",
   "The source did not provide activity fields.": "The source did not provide activity fields.",
   "The configured host is not supported.": "The configured host is not supported.",
-  "The configured read-only key was rejected.": "The configured read-only key was rejected."
+  "The configured read-only key was rejected.": "The configured read-only key was rejected.",
+  "Stream ID (required)": "Stream ID (required)",
+  "Required for Graylog 4.x legacy alerts": "Required for Graylog 4.x legacy alerts",
+  "The configured Graylog stream id is not a valid 24-character stream identifier.": "The configured Graylog stream id is not a valid 24-character stream identifier.",
+  "The configured Graylog URL is malformed or contains credentials, a query or a fragment.": "The configured Graylog URL is malformed or contains credentials, a query or a fragment.",
+  "Remote Graylog URLs must use HTTPS when sending Basic credentials.": "Remote Graylog URLs must use HTTPS when sending Basic credentials.",
+  "The Graylog condition field could not be converted to a safe bounded query.": "The Graylog condition field could not be converted to a safe bounded query."
 }

@@ -10,16 +10,15 @@
     "url": "https://graylog.example.test",
     "username": "SYNTHETIC_GRAYLOG_TOKEN",
     "password": "token",
-    "streamId": "stream-1"
+    "streamId": "5f0f0f0f0f0f0f0f0f0f0f0f"
   },
   "failure": {
     "failureId": "alert-1",
-    "link": "https://graylog.example.test/alerts/stream-1"
+    "link": "https://graylog.example.test/alerts/5f0f0f0f0f0f0f0f0f0f0f0f"
   },
   "api": {
     "responses": [
       {
-        "match": "/alerts/paginated",
         "status": 200,
         "body": {
           "total": 1,
@@ -27,7 +26,7 @@
             {
               "id": "alert-1",
               "description": "HTTP 5xx rate above threshold",
-              "stream_id": "stream-1",
+              "stream_id": "5f0f0f0f0f0f0f0f0f0f0f0f",
               "condition_id": "condition-1",
               "triggered_at": "2026-01-15T10:00:00Z",
               "resolved_at": null,
@@ -43,10 +42,18 @@
               }
             }
           ]
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/streams/5f0f0f0f0f0f0f0f0f0f0f0f/alerts/paginated",
+          "query": {
+            "skip": "0",
+            "limit": "5",
+            "state": "unresolved"
+          }
         }
       },
       {
-        "match": "/api/search/universal/absolute",
         "status": 200,
         "body": {
           "messages": [
@@ -67,6 +74,21 @@
               }
             }
           ]
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/search/universal/absolute",
+          "query": {
+            "query": "status:\"500\"",
+            "from": "2026-01-15T09:55:00.000Z",
+            "to": "2026-01-15T10:10:00.000Z",
+            "limit": "10",
+            "offset": "0",
+            "fields": "timestamp,source,message,streams",
+            "filter": "streams:5f0f0f0f0f0f0f0f0f0f0f0f",
+            "sort": "timestamp:asc",
+            "decorate": "false"
+          }
         }
       }
     ]

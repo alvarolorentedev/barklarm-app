@@ -144,12 +144,14 @@ describe('DatadogDiagnosticProvider', () => {
     expect(draft.limitations).toContain('failure_identity_mismatch');
   });
 
-  it('rejects an unsupported site before any request', async () => {
-    const fetchMock = vi.fn();
-    const draft = await provider(fetchMock, 'unknown.example.test').collectEvidence(failure(), options());
-    expect(draft.completeness).toBe('unavailable');
-    expect(draft.limitations).toContain('unsupported_site');
-    expect(fetchMock).not.toHaveBeenCalled();
+  it('rejects unknown and malformed sites before any request or credential use', async () => {
+    for (const site of ['unknown.example.test', '', 'https://datadoghq.com', 'datadoghq.com.evil.test']) {
+      const fetchMock = vi.fn();
+      const draft = await provider(fetchMock, site).collectEvidence(failure(), options());
+      expect(draft.completeness).toBe('unavailable');
+      expect(draft.limitations).toContain('unsupported_site');
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
   });
 
   it('keeps monitor and condition when event search is forbidden', async () => {
@@ -285,9 +287,12 @@ describe('DatadogDiagnosticProvider', () => {
     expect(draft.limitations).toContain('invalid_response');
   });
 
-  it('maps us3 to its UI host in evidence sources', async () => {
-    const fetchMock = completeFetch();
-    const draft = await provider(fetchMock, 'us3.datadoghq.com').collectEvidence(failure(), options());
-    expect(draft.items[0].source?.url).toContain('https://app.us3.datadoghq.com/monitors/1001');
+  it('uses exact API and application hosts for US1-FED and its legacy alias', async () => {
+    for (const site of ['ddog-gov.com', 'dddog-gov.com']) {
+      const fetchMock = completeFetch();
+      const draft = await provider(fetchMock, site).collectEvidence(failure(), options());
+      expect(fetchMock.mock.calls[0][0]).toContain('https://api.ddog-gov.com/');
+      expect(draft.items[0].source?.url).toContain('https://app.ddog-gov.com/monitors/1001');
+    }
   });
 });

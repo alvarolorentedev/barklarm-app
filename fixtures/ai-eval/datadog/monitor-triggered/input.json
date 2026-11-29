@@ -19,7 +19,6 @@
   "api": {
     "responses": [
       {
-        "match": "/api/v1/monitor/",
         "status": 200,
         "body": {
           "id": 1001,
@@ -29,7 +28,13 @@
           "query": "avg(last_5m):avg:http.request.duration{service:checkout} > 1000",
           "priority": 2,
           "modified": "2026-01-15T10:00:00Z",
-          "options": { "thresholds": { "critical": 1000, "warning": 800, "ok": 500 } },
+          "options": {
+            "thresholds": {
+              "critical": 1000,
+              "warning": 800,
+              "ok": 500
+            }
+          },
           "state": {
             "groups": [
               {
@@ -40,13 +45,26 @@
               }
             ]
           },
-          "tags": ["env:prod", "service:checkout", "team:payments"],
+          "tags": [
+            "env:prod",
+            "service:checkout",
+            "team:payments"
+          ],
           "message": "Synthetic free-form message with user@example.test",
-          "creator": { "email": "user@example.test", "handle": "user" }
+          "creator": {
+            "email": "user@example.test",
+            "handle": "user"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/monitor/1001",
+          "query": {
+            "group_states": "alert,warn"
+          }
         }
       },
       {
-        "match": "/api/v2/events/search",
         "status": 200,
         "body": {
           "data": [
@@ -56,12 +74,29 @@
                 "monitor_id": 1001,
                 "status": "Alert",
                 "timestamp": "2026-01-15T10:00:00Z",
-                "monitor_groups": ["env:prod,service:checkout"],
+                "monitor_groups": [
+                  "env:prod,service:checkout"
+                ],
                 "message": "Synthetic event message",
                 "title": "Synthetic event title"
               }
             }
           ]
+        },
+        "request": {
+          "method": "POST",
+          "path": "/api/v2/events/search",
+          "body": {
+            "filter": {
+              "query": "@monitor.id:1001",
+              "from": "2026-01-15T09:55:00.000Z",
+              "to": "2026-01-15T17:00:00.000Z"
+            },
+            "sort": "timestamp",
+            "page": {
+              "limit": 10
+            }
+          }
         }
       }
     ]

@@ -8,10 +8,10 @@ Opsgenie shutdown.
 ## 1. Current observer behavior
 
 `src/extensions/opsgenie/observer/index.ts` calls
-`GET https://api.{host}/v2/alerts/{identifier}?identifierType=id` with `Authorization: GenieKey <apiKey>`, maps `open`
-(and a conservative `acked` if returned) to `FAILURE`, `closed` to `SUCCESS`, unknown values to `NA`, and returns
-`error.id = alert.id` with `alert.message` as description. The `acknowledged` boolean never changes an open alert to
-success. The link is `https://app.{host}/alert/detail/{identifier}/details`. The observer rejects a response whose id does
+`GET https://api.{host}/v2/alerts/{identifier}?identifierType=id` with `Authorization: GenieKey <apiKey>`, maps the
+documented `open` example to `FAILURE` and `closed` to `SUCCESS`. Any other status, including an undocumented `acked`, is
+`NA` because its semantics are unverified. It returns `error.id = alert.id` with `alert.message` as description. The
+`acknowledged` boolean never changes an open alert to success and does not create a status. The link is `https://app.{host}/alert/detail/{identifier}/details`. The observer rejects a response whose id does
 not match the configured identifier and exposes a diagnostic provider and scope `opsgenie:<host>:<identifier>`; it still
 ignores `description`, `details`, responders, owner and unapproved tags.
 
@@ -58,9 +58,9 @@ The configured `identifier` is an alert ID and is checked against `data.id`; `ti
 deduplication keys, never failure identity.
 
 - The official Alert API examples document `open` and `closed`. `open` produces `FAILURE` and `closed` produces
-  `SUCCESS`; the `acknowledged` boolean never changes an open alert to success. If a deployment returns `acked`, it is
-  treated conservatively as unresolved. Any other status is `NA`, never a false success; live validation must confirm the
-  exact values.
+  `SUCCESS`; the `acknowledged` boolean never changes an open alert to success. `acked` is not a documented status value
+  and is not assumed: the observer returns `NA`, and the provider returns unavailable with `status_unverified`. Live
+  validation must confirm any additional status values before they are mapped.
 - De-duplication by `alias` increments `count` and updates `lastOccurredAt` on the same alert ID. Repeated polls keep the
   id; notification deduplication works.
 - Closing the alert produces `SUCCESS` and clears evidence. A new alert with the same alias after closure gets a new
@@ -130,9 +130,9 @@ No source-specific byte or time constant is added; the message and activity caps
 ## 12. Partial and unavailable evidence behavior
 
 - `unavailable`: 401/403/404/410, malformed body, non-UUID `id`, `id` mismatch, missing `status`, or an unrecognized
-  status with no usable fields.
-- `partial`: message/activity is truncated or redacted, `priority`/`source`/`entity` is missing, `report` timings are
-  absent, or `acknowledged` contradicts `status` (`status_unverified`).
+  status such as unverified `acked` (`status_unverified`).
+- `partial`: message/activity is truncated or redacted, `priority`/`source`/`entity` is missing, or `report` timings are
+  absent.
 - `complete`: the request succeeded, identity matched, status is recognized and nothing was truncated or redacted.
 - Reused codes: `auth_failed`, `forbidden`, `not_found`, `rate_limited`, `invalid_response`, `response_too_large`,
   `request_failed`, `content_truncated`, `evidence_truncated`, `items_truncated`, `content_redacted`. New codes:
@@ -142,8 +142,9 @@ No source-specific byte or time constant is added; the message and activity caps
 
 ## 13. Recovery and repeated-failure semantics
 
-`closed` produces `SUCCESS`; the manager clears evidence. `open` and `acked` produce `FAILURE` and refresh the
-evidence under the same alert ID. `NA` (unknown status or request failure) retains the last evidence. A deduplicated
+`closed` produces `SUCCESS`; the manager clears evidence. `open` produces `FAILURE` and refreshes the evidence under the
+same alert ID. `NA` (unknown status, including `acked`, or request failure) retains the last evidence; no failure or
+success is invented. A deduplicated
 alert updates `count`/`lastOccurredAt` under the same ID; a new alert after closure, including one reusing the alias, has
 a new ID and invalidates old evidence. Notifications deduplicate on the ID; inference deduplicates on the fingerprint.
 The adapter never notifies. Refresh is bounded by `DiagnosticLimits.evolvingRefreshMs` (two minutes) while the ID is
@@ -156,12 +157,12 @@ should be removed from the UI in the release plan, not silently left broken.
 | Fixture | Contents | Expected result |
 | --- | --- | --- |
 | `alert-open.json` | Open P2 alert with message, entity, integration | `og.alert`, `og.resource`, `og.activity` |
-| `alert-acknowledged.json` | `status=acked`, `acknowledged=true` | `FAILURE`, not `SUCCESS`; `og.activity` |
+| `alert-acknowledged.json` | `status=acked`, `acknowledged=true` | Observer `NA`; provider `unavailable` + `status_unverified`; no claimed status |
 | `alert-closed.json` | `status=closed` | `SUCCESS`/`alert_not_open`; no failure |
 | `alert-dedup.json` | Same ID, `count=5`, newer `lastOccurredAt` | Same failure id; updated activity |
 | `alert-after-close.json` | Same alias, new ID | New failure id; old id invalid |
 | `alert-identity-mismatch.json` | Configured ID differs from `data.id` | `unavailable`, `alert_identity_mismatch` |
-| `alert-unknown-status.json` | Unrecognized status | `NA`, `status_unverified`; fields retained if usable |
+| `alert-unknown-status.json` | Unrecognized status | Observer `NA`; provider `unavailable`, `status_unverified` |
 | `alert-redacted.json` | Description/details/responders/owner present | Forbidden fields absent; message bounded |
 | `alert-product-unavailable.json` | 410 or shutdown response | `unavailable`, `product_unavailable` |
 
@@ -194,9 +195,9 @@ validation: not performed.
 ## 17. Known limitations
 
 - Opsgenie end of support is 2027-04-05; the adapter is maintenance-only and should be removed or replaced before then.
-  The Alert API does not document a status enum beyond examples; `acked` is inferred from the acknowledge action and the
-  `acknowledged` boolean. Live validation must confirm the exact JSON value and any other state. Correcting
-  `acked` from the current `SUCCESS` to `FAILURE` may produce a one-time failure notification after upgrade.
+  The Alert API documents `open` and `closed` examples only. `acked` is not assumed to be a status enum and is treated as
+  unverified (`NA` in monitoring, `status_unverified` in the provider) until live validation confirms it. No status
+  migration is performed from an assumed `acked` mapping.
 - No alert activity-log endpoint is documented; the adapter uses only the alert object's activity fields. A full
   timeline/notes view is unavailable, and `GET /v2/alerts/{identifier}/logs` must not be used until documented.
 - `description`, `details`, `tags`, responders and owner are excluded, so customer context, runbook content and
@@ -212,8 +213,9 @@ validation: not performed.
 - Evidence is bounded, sanitized, memory-only and separate from `State`; no description, details, responders, owner,
   tags, report identities or raw response is serialized.
 - Failure identity is `alert.id` and never an alias, tiny ID, `updatedAt` or poll timestamp.
-- The observer maps `open` and `acked` to `FAILURE`, `closed` to `SUCCESS`, and unknown to `NA`; it exposes
-  `getDiagnosticProvider()` and a stable `getDiagnosticScope()` of `opsgenie:<host>:<identifier>`.
+- The observer maps `open` to `FAILURE`, `closed` to `SUCCESS`, and every other status, including unverified `acked`, to
+  `NA`; it exposes `getDiagnosticProvider()` and a stable `getDiagnosticScope()` of
+  `opsgenie:<host>:<identifier>`.
 - The provider declares `refreshPolicy: 'evolving'`, uses `collection.ts`, and never schedules, retries internally or
   writes notifications, webhook data, clipboard or files.
 - The provider makes one read-only request; no create, acknowledge, close, note, tag or delete call exists.

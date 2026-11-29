@@ -9,6 +9,8 @@ sanitizer and output scanner are safety nets, not proofs. Do not claim absolute 
 - [ ] Every serialized field is explicitly allowlisted. No endpoint response is passed through whole.
 - [ ] The adapter retrieves bounded excerpts, not full logs, event payloads or arbitrary search results.
 - [ ] The adapter checks the returned identity against the requested occurrence before using any field.
+- [ ] API and application hostnames come from an explicit allowlist; user configuration never supplies an arbitrary host.
+- [ ] Search/query values are quoted or escaped as literals and cannot inject Boolean operators or change a stream filter.
 - [ ] The adapter stops at the configured request, page, byte and time limits.
 
 ## Excluded by default

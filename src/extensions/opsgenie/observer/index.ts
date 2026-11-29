@@ -63,7 +63,9 @@ export class Opsgenie extends Observer {
   }
 
   private statusFor(status: unknown): Status {
-    if (status === 'open' || status === 'acked') return Status.FAILURE;
+    // The public Alert API documents `open` and `closed` examples. Do not infer
+    // an undocumented third status; unknown values remain unverified.
+    if (status === 'open') return Status.FAILURE;
     if (status === 'closed') return Status.SUCCESS;
     return Status.NA;
   }

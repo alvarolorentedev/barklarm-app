@@ -1,8 +1,9 @@
 # Datadog diagnostic adapter
 
 Status: implemented on `main` for Phase 4.1.3; the static capability marker remains off pending live-instance validation.
-Owns `src/extensions/datadog/**`, this spec and `fixtures/ai-eval/datadog/**`. Refresh policy: `evolving`. The adapter never
-changes operational status, notifications, the issue webhook or `State`.
+The US1-FED UI value was corrected from `dddog-gov.com` to `ddog-gov.com`; the legacy typo is accepted only as an alias for
+that one supported site. Owns `src/extensions/datadog/**`, this spec and `fixtures/ai-eval/datadog/**`. Refresh policy:
+`evolving`. The adapter never changes operational status, notifications, the issue webhook or `State`.
 
 ## 1. Current observer behavior
 
@@ -20,10 +21,12 @@ observer exposes a diagnostic provider and scope `datadog:<site>:<monitorId>`.
 - Monitors API v1 (`/api/v1/monitor/{monitor_id}`) and Events API v2 (`POST /api/v2/events/search`).
 - Logs Search API v2 is researched but not requested in 4.1.3; see section 17.
 - Sites: `datadoghq.com`, `us3.datadoghq.com`, `us5.datadoghq.com`, `datadoghq.eu`, `ap1.datadoghq.com`,
-  `ap2.datadoghq.com`, `uk1.datadoghq.com`, `ddog-gov.com`, `us2.ddog-gov.com`. An unknown site is
-  `unsupported_site`; no URL is derived from arbitrary input. Datadog publishes no version beyond v1/v2, so the adapter
-  validates the response shape and identity. A missing `data.id` is `invalid_response`; a missing or empty `state.groups`
-  uses the monitor-level `*` fallback and is partial, never success.
+  `ap2.datadoghq.com`, `uk1.datadoghq.com`, `ddog-gov.com`, `us2.ddog-gov.com`. API and application hosts come only from
+  this explicit map. An unknown, malformed or URL-like site is `unsupported_site`; the observer makes no request and
+  produces no link, and the provider makes no request. `dddog-gov.com` is a compatibility alias for `ddog-gov.com` only.
+  Datadog publishes no version beyond v1/v2, so the adapter validates the response shape and identity. A missing `data.id`
+  is `invalid_response`; a missing or empty `state.groups` uses the monitor-level `*` fallback and is partial, never
+  success.
 
 ## 3. Official documentation references and verification date
 

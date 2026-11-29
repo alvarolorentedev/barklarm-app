@@ -419,6 +419,46 @@ describe('CCTray', () => {
       expect(result.error?.id).toBe(`project-500_${lastTime}`);
     });
 
+    it('monitors a large feed within the explicit resource limit', async () => {
+      const projects = Array.from({ length: 600 }, (_, index) =>
+        projectXml(`project-${index}`, 'Success', { lastBuildTime: '2026-11-26T10:00:00.0000000+01:00' })
+      );
+      fetchtMock.mockResolvedValue({ text: () => Promise.resolve(projectsXml(...projects)), ok: true });
+      const result = await new CCTray({ ...config, name: undefined }).getState();
+      expect(result.status).toBe(Status.SUCCESS);
+    });
+
+    it('fails closed on an oversized response before parsing', async () => {
+      fetchtMock.mockResolvedValue({
+        ok: true,
+        headers: { get: (name: string) => (name === 'content-length' ? '2000001' : null) },
+        text: () => Promise.resolve(projectsXml(projectXml('huge', 'Success'))),
+      });
+      const result = await new CCTray({ ...config, name: undefined }).getState();
+      expect(result.status).toBe(Status.NA);
+    });
+
+    it('fails closed on DOCTYPE, ENTITY and malformed XML', async () => {
+      for (const text of [
+        '<!DOCTYPE x><Projects/>',
+        '<!ENTITY xxe SYSTEM "file:///etc/passwd"><Projects/>',
+        '<not-xml',
+      ]) {
+        fetchtMock.mockResolvedValue({ text: () => Promise.resolve(text), ok: true });
+        const result = await new CCTray({ ...config, name: undefined }).getState();
+        expect(result.status).toBe(Status.NA);
+      }
+    });
+
+    it('fails closed rather than silently truncating beyond the monitoring project cap', async () => {
+      const projects = Array.from({ length: 5001 }, (_, index) =>
+        projectXml(`project-${index}`, 'Success', { lastBuildTime: '2026-11-26T10:00:00.0000000+01:00' })
+      );
+      fetchtMock.mockResolvedValue({ text: () => Promise.resolve(projectsXml(...projects)), ok: true });
+      const result = await new CCTray({ ...config, name: undefined }).getState();
+      expect(result.status).toBe(Status.NA);
+    });
+
     it('should treat regex characters in the project pattern literally', async () => {
       const successUrl = faker.internet.url();
       fetchtMock.mockResolvedValue({

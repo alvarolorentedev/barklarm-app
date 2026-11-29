@@ -83,10 +83,16 @@ operational data for the exact failed event while the app is running.
   Opsgenie excludes description, details, responders, owner and unapproved tags; CCTray reads only six XML attributes and
   rejects DTD/entity declarations before parsing.
 - Datadog identity is the monitor id plus the sorted failing-group set. `last_triggered_ts` is evidence, never occurrence
-  identity. Grafana uses runtime `health=error` and a runtime probe; the provisioning fallback is monitoring-only and never
-  becomes diagnostic evidence. Opsgenie `open` and `acked` remain unresolved regardless of the acknowledged boolean.
-- Graylog 5.x event mode is deliberately not wired: the observer cannot supply a compatible event identity without
-  changing monitoring semantics. New Relic diagnostics remain blocked; its legacy REST observer is retained.
+  identity. Datadog API/application hosts resolve only through the explicit supported-site map; unknown or malformed sites
+  make no request and receive no credentials. `dddog-gov.com` is accepted only as a compatibility alias for the supported
+  US1-FED site. Grafana uses runtime `health=error` and a runtime probe; the provisioning fallback is monitoring-only and
+  never becomes diagnostic evidence. Opsgenie uses only documented `open` and `closed` examples; an unverified `acked`
+  status is `NA` in monitoring and `status_unverified` in diagnostics, never a claimed success or failure.
+- CCTray monitoring reads at most 2,000,000 response bytes and 5,000 projects, rejects DOCTYPE/ENTITY and malformed XML,
+  and fails closed instead of silently dropping a possible failure. Graylog requires a 24-character stream ID, rejects
+  URL credentials/query strings/fragments, permits HTTP Basic only over HTTPS or explicit loopback HTTP, does not follow
+  redirects, and treats condition values as quoted literal phrases. Graylog 5.x event mode is deliberately not wired; New
+  Relic diagnostics remain blocked and its legacy REST observer is retained.
 - A seen marker prevents cache eviction from re-triggering collection on every poll. NA/CHECKING do not clear evidence;
   only SUCCESS, a new failure or the bounded evolving refresh changes it.
 

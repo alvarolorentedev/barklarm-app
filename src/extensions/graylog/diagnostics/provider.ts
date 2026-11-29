@@ -17,6 +17,7 @@ import {
   statusOf,
 } from '../../../core/diagnostics/collection';
 import { toBase64 } from '../../base64';
+import { graylogBaseUrl, normalizeGraylogStreamId } from '../url';
 
 const MAX_LOGS = 10;
 const MAX_QUERY = 500;
@@ -36,36 +37,31 @@ function asNumber(value: unknown): number | undefined {
   return Number.isFinite(number) ? number : undefined;
 }
 
-function escapeLucene(value: string): string {
-  return value
-    .replace(/([+\-!(){}[\]^"~*?:\\/])/g, '\\$1')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_QUERY);
+const FIELD = /^[A-Za-z0-9_.@-]{1,100}$/;
+
+function lucenePhrase(value: string): string {
+  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
-function queryFor(parameters: Record<string, unknown> | undefined): string {
-  if (!parameters) return '*';
+/**
+ * Field values are literal phrases. Boolean operators, parentheses, brackets,
+ * wildcards, quotes and backslashes inside the value cannot change the query.
+ */
+function queryFor(parameters: Record<string, unknown> | undefined): { query: string; valid: boolean } {
+  if (!parameters) return { query: '*', valid: true };
   const type = asString(parameters.type);
   const field = asString(parameters.field);
   const value = asString(parameters.value);
   if ((type === 'field_value' || type === 'field_content') && field && value) {
-    return `${escapeLucene(field)}:${escapeLucene(value)}`;
+    if (!FIELD.test(field)) return { query: '*', valid: false };
+    const query = `${field}:${lucenePhrase(value.slice(0, 300))}`;
+    return query.length <= MAX_QUERY ? { query, valid: true } : { query: '*', valid: false };
   }
-  return '*';
+  return { query: '*', valid: true };
 }
 
 function isIp(value: string): boolean {
   return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(value) || (/^[0-9a-f:]+$/i.test(value) && value.includes(':'));
-}
-
-function safeUrl(value: string): string | undefined {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href.replace(/\/+$/, '') : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -78,6 +74,7 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
   readonly refreshPolicy = 'evolving' as const;
   private readonly fetchImpl: FetchLike;
   private readonly baseUrl: string;
+  private readonly configError?: 'invalid_url' | 'insecure_transport';
 
   constructor(
     private readonly options: {
@@ -90,15 +87,20 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
     }
   ) {
     this.fetchImpl = options.fetch ?? fetchWrapper;
-    this.baseUrl = safeUrl(options.url) || options.url.replace(/\/+$/, '');
+    const resolved = graylogBaseUrl(options.url);
+    this.baseUrl = resolved.baseUrl || '';
+    this.configError = resolved.error;
   }
 
   async collectEvidence(failure: FailureReference, options: EvidenceCollectionOptions): Promise<EvidenceDraft> {
+    if (this.configError) return unavailable(this.configError);
     if (!this.options.streamId) return unavailable('stream_required');
+    const streamId = normalizeGraylogStreamId(this.options.streamId);
+    if (!streamId) return unavailable('invalid_stream_id');
     const alertId = String(failure.failureId ?? '').trim();
     if (!alertId) return unavailable('invalid_failure_reference');
     const url = `${this.baseUrl}/api/streams/${encodeURIComponent(
-      this.options.streamId
+      streamId
     )}/alerts/paginated?skip=0&limit=5&state=unresolved`;
     const alerts = await this.getJson(url, options, 'alerts');
     if (alerts.kind === 'error') return unavailable(alerts.limitation);
@@ -111,7 +113,7 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
     const triggeredAt = asString(alert.triggered_at);
     if (!triggeredAt) return unavailable('invalid_response');
 
-    const sourceUrl = safeHttpUrl(`${this.baseUrl}/alerts/${encodeURIComponent(this.options.streamId)}`);
+    const sourceUrl = safeHttpUrl(`${this.baseUrl}/alerts/${encodeURIComponent(streamId)}`);
     const source = sourceUrl ? { url: sourceUrl, label: 'Graylog alert' } : undefined;
     const parameters = isRecord(alert.condition_parameters) ? alert.condition_parameters : undefined;
     const items: EvidenceItem[] = [
@@ -148,6 +150,7 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
     }
 
     const query = queryFor(parameters);
+    if (!query.valid) limitations.add('query_invalid');
     const requestedWindow = Math.max(1, asNumber(parameters?.time) || DEFAULT_WINDOW_SECONDS);
     const configuredWindow = Math.min(requestedWindow, MAX_WINDOW_SECONDS);
     if (requestedWindow > MAX_WINDOW_SECONDS) limitations.add('log_window_clamped');
@@ -157,7 +160,9 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
     const now = (this.options.now ?? (() => new Date()))();
     const to = new Date(Math.min(now.getTime(), triggered.getTime() + MAX_WINDOW_SECONDS * 1000));
 
-    const search = await this.getLogs(query, from, to, options);
+    const search = query.valid
+      ? await this.getLogs(query.query, from, to, streamId, options)
+      : { items: [] as EvidenceItem[], limitation: undefined };
     if (search.limitation) limitations.add(search.limitation);
     search.items.forEach((item) => items.push(item));
 
@@ -187,7 +192,7 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
       lines.push(`${key}: ${String(value).slice(0, 300)}`);
     }
     const query = queryFor(parameters);
-    if (query !== '*') lines.push(`query: ${query}`);
+    if (query.valid && query.query !== '*') lines.push(`query: ${query.query}`);
     const threshold = asNumber(parameters.threshold);
     const time = asNumber(parameters.time);
     return {
@@ -216,6 +221,7 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
     query: string,
     from: Date,
     to: Date,
+    streamId: string,
     options: EvidenceCollectionOptions
   ): Promise<{ items: EvidenceItem[]; limitation?: string }> {
     const params = new URLSearchParams({
@@ -225,7 +231,7 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
       limit: String(MAX_LOGS),
       offset: '0',
       fields: 'timestamp,source,message,streams',
-      filter: `streams:${this.options.streamId}`,
+      filter: `streams:${streamId}`,
       sort: 'timestamp:asc',
       decorate: 'false',
     });
@@ -255,10 +261,10 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
         category: 'log',
         title: `Graylog message ${index + 1}`,
         content: `${timestamp ? `${timestamp} ` : ''}${source ? `${source}: ` : ''}${text.slice(0, 1500)}`,
-        ...(safeHttpUrl(`${this.baseUrl}/alerts/${encodeURIComponent(this.options.streamId || '')}`)
+        ...(safeHttpUrl(`${this.baseUrl}/alerts/${encodeURIComponent(streamId)}`)
           ? {
               source: {
-                url: `${this.baseUrl}/alerts/${encodeURIComponent(this.options.streamId || '')}`,
+                url: `${this.baseUrl}/alerts/${encodeURIComponent(streamId)}`,
                 label: 'Graylog alert',
               },
             }
@@ -268,7 +274,7 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
           provider: 'graylog',
           messageId: id,
           index,
-          ...(this.options.streamId ? { streamId: this.options.streamId } : {}),
+          streamId,
         },
       });
     });
@@ -351,6 +357,10 @@ function partial(summary: string, items: EvidenceItem[], limitations: Set<string
 
 const UNAVAILABLE_MESSAGES: Record<string, string> = {
   stream_required: 'the Graylog legacy alert API requires a stream id',
+  invalid_stream_id: 'the configured Graylog stream id is not a valid 24-character stream identifier',
+  invalid_url: 'the configured Graylog URL is malformed or contains credentials, a query or a fragment',
+  insecure_transport: 'remote Graylog URLs must use HTTPS when sending Basic credentials',
+  query_invalid: 'the Graylog condition field could not be converted to a safe bounded query',
   invalid_failure_reference: 'the failure reference is not a Graylog alert id',
   alert_not_found: 'Graylog did not return the requested unresolved alert',
   alert_not_unresolved: 'the Graylog alert is already resolved',

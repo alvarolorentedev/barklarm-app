@@ -17,7 +17,6 @@
   "api": {
     "responses": [
       {
-        "match": "/api/prometheus/grafana/api/v1/rules",
         "status": 200,
         "body": {
           "status": "success",
@@ -35,7 +34,9 @@
                     "health": "ok",
                     "state": "inactive",
                     "query": "up",
-                    "labels": { "severity": "warning" }
+                    "labels": {
+                      "severity": "warning"
+                    }
                   },
                   {
                     "uid": "broken-rule",
@@ -47,15 +48,33 @@
                     "query": "sum(rate(http_requests_total[5m])) > 10",
                     "duration": 300,
                     "keepFiringFor": 60,
-                    "labels": { "severity": "critical", "team": "payments", "service": "checkout", "env": "prod" },
-                    "annotations": { "summary": "Checkout errors are high" },
-                    "queriedDatasourceUIDs": ["prometheus-1"],
-                    "alerts": [{ "state": "alerting", "value": "not-for-evidence" }]
+                    "labels": {
+                      "severity": "critical",
+                      "team": "payments",
+                      "service": "checkout",
+                      "env": "prod"
+                    },
+                    "annotations": {
+                      "summary": "Checkout errors are high"
+                    },
+                    "queriedDatasourceUIDs": [
+                      "prometheus-1"
+                    ],
+                    "alerts": [
+                      {
+                        "state": "alerting",
+                        "value": "not-for-evidence"
+                      }
+                    ]
                   }
                 ]
               }
             ]
           }
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/prometheus/grafana/api/v1/rules"
         }
       }
     ]

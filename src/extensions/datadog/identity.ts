@@ -14,8 +14,16 @@ export const DATADOG_SITES: Record<string, DatadogSite> = {
   'us2.ddog-gov.com': { apiHost: 'api.us2.ddog-gov.com', appHost: 'app.us2.ddog-gov.com' },
 };
 
+/** Legacy UI typo stored by older configuration forms; treated as US1-FED, never as a hostname. */
+const LEGACY_SITE_ALIASES: Record<string, string> = {
+  'dddog-gov.com': 'ddog-gov.com',
+};
+
 export function datadogSite(site: string): DatadogSite | undefined {
-  return DATADOG_SITES[String(site || '').toLowerCase()];
+  const key = String(site || '')
+    .trim()
+    .toLowerCase();
+  return DATADOG_SITES[LEGACY_SITE_ALIASES[key] || key];
 }
 
 export function canonicalGroupKey(value: unknown): string {
@@ -67,7 +75,7 @@ export function datadogTimestamp(value: unknown): string | undefined {
   return new Date(number < 1_000_000_000_000 ? number * 1000 : number).toISOString();
 }
 
-export function datadogMonitorLink(site: string, monitorId: number | string): string {
+export function datadogMonitorLink(site: string, monitorId: number | string): string | undefined {
   const config = datadogSite(site);
-  return `https://${config?.appHost || `app.${site}`}/monitors/${monitorId}`;
+  return config ? `https://${config.appHost}/monitors/${monitorId}` : undefined;
 }

@@ -1,7 +1,8 @@
 # Graylog diagnostic adapter
 
-Status: legacy 4.x alert adapter implemented on `main` for Phase 4.1.2. Event mode is deferred because the observer cannot
-supply a compatible event identity without changing monitoring semantics. Live API validation: not performed.
+Status: legacy 4.x alert adapter implemented on `main` for Phase 4.1.2, corrected for literal Lucene values, 24-character
+stream IDs and HTTPS/loopback transport. Event mode is deferred because the observer cannot supply a compatible event
+identity without changing monitoring semantics. Live API validation: not performed.
 
 ## 1. Current observer behavior
 
@@ -47,15 +48,17 @@ or absent, the probes decide; a mode whose probe fails is rejected, never guesse
 
 HTTP Basic auth over HTTPS. An API token is the username and the literal `token` is the password
 (`Authorization: Basic base64("<token>:token")`). The existing username/password fields can hold `token`/`token`; this
-package adds no credential field. Username/password is accepted for legacy deployments but not recommended. Credentials
-never appear in a URL, query, fixture, log or item. Non-GET requests send `X-Requested-By: barklarm`, required by Graylog
-for CSRF protection.
+package adds no credential field. Username/password is accepted for legacy deployments but not recommended. Remote
+endpoints must use HTTPS; plain HTTP is accepted only for explicit loopback deployments (`localhost`, `127.0.0.1`, `::1`).
+URLs with embedded credentials, query strings or fragments are rejected. Redirects are not followed and credentials are
+never forwarded. Legitimate base paths are preserved. Credentials never appear in a URL, query, fixture, log or item.
+Non-GET requests send `X-Requested-By: barklarm`, required by Graylog for CSRF protection.
 
 ## 5. Minimum required permissions
 
 | Operation | Minimum permission |
 | --- | --- |
-| Read a stream and its legacy alerts | `streams:read` on the configured stream |
+| Read a stream and its legacy alerts | `streams:read` on the configured stream. The stream ID is required for the legacy diagnostic path and must be a 24-character hexadecimal Graylog stream identifier. |
 | Read event definitions | `eventdefinitions:read` on the definition |
 | Search events | `streams:read` on the event's source streams; the service filters unauthorized events |
 | Search messages | `searches:absolute` and `streams:read` on the searched streams |
@@ -82,9 +85,11 @@ poll timestamps are never identity and ids are opaque strings. A resolution betw
 Legacy mode, stream required:
 1. `GET {url}/api/streams/{streamId}/alerts/paginated?skip=0&limit=5&state=unresolved` — find the alert whose `id`
    equals the failure id; require `triggered_at`, reject a non-null `resolved_at`.
-2. Build the condition query (`<field>:<quoted value>` or `*`; escape Lucene metacharacters; cap 500), then
-   `GET {url}/api/search/universal/absolute` with `query`, `from`, `to`, `limit=10`, `offset=0`,
-   `fields=timestamp,source,message,streams`, `filter=streams:{streamId}`, `sort=timestamp:asc`, `decorate=false`.
+2. Build the condition query as `<validated-field>:"<literal value>"` or `*`; the value is a quoted literal, so Boolean
+   operators, brackets, wildcards, quotes and backslashes cannot broaden the search. Only a bounded `[A-Za-z0-9_.@-]` field
+   name is accepted; an invalid field/value produces `query_invalid` and no search. The full query is capped at 500
+   characters. Then `GET {url}/api/search/universal/absolute` with `query`, `from`, `to`, `limit=10`, `offset=0`,
+   `fields=timestamp,source,message,streams`, `filter=streams:{validated stream id}`, `sort=timestamp:asc`, `decorate=false`.
    `from = triggered_at - min(condition.time ?? 5m, 10m)`, `to = min(now, triggered_at + 10m)`; add `log_window_clamped`.
 
 Event mode, event id required:
@@ -146,14 +151,15 @@ The window, query and item caps are provider-specific; no shared limit is raised
 
 ## 12. Partial and unavailable evidence behavior
 
-`unavailable`: legacy endpoint missing (`legacy_alerts_removed`), no `streamId` (`stream_required`), alert not found
+`unavailable`: legacy endpoint missing (`legacy_alerts_removed`), no `streamId` (`stream_required`), invalid stream ID
+(`invalid_stream_id`), malformed/credential-bearing URL (`invalid_url`), remote HTTP (`insecure_transport`), alert not found
 (`alert_not_found`), alert resolved (`alert_not_unresolved`), event not found (`event_not_found`), event id mismatch
 (`event_identity_mismatch`), auth failure (`auth_failed`, `forbidden`), oversized/invalid primary response
 (`response_too_large`, `invalid_response`), or no usable item. `partial`: primary record is usable but the definition
-(`event_definition_unavailable`), logs (`logs_unavailable`, `search_forbidden`) or a metric is unavailable; or
-truncation/redaction/window clamping occurred (`content_truncated`, `items_truncated`, `log_window_clamped`,
-`streams_truncated`, `query_truncated`). A failed log search never discards the alert/event; a failed primary endpoint is
-unavailable.
+(`event_definition_unavailable`), logs (`logs_unavailable`, `search_forbidden`) or a metric is unavailable; a condition
+cannot be converted to a safe query (`query_invalid`); or truncation/redaction/window clamping occurred
+(`content_truncated`, `items_truncated`, `log_window_clamped`, `streams_truncated`, `query_truncated`). A failed log search
+never discards the alert/event; a failed primary endpoint is unavailable.
 
 ## 13. Recovery and repeated-failure semantics
 
@@ -207,7 +213,10 @@ role mappings, read-only token behavior, rate limits, retention deletion and lar
 ## 17. Known limitations
 
 - Legacy alerts were removed in 5.0 (source-tree observation, no rendered deprecation notice); the observer supports 4.x
-  only, and the no-`streamId` form is invalid even there.
+  only, and the stream ID is required. Existing configurations without one fail closed with `stream_required`; invalid
+  IDs fail with `invalid_stream_id`.
+- Remote Graylog over plain HTTP is rejected with `insecure_transport`; loopback HTTP remains available for local
+  deployments. A base path is preserved, but URL credentials, query strings and fragments are rejected.
 - Graylog 5.x+ `EventDto` has no unresolved/resolved field; event mode is evidence-only and needs a future observer and
   product decision.
 - The `/api/cluster` version example is documented but not live-validated; capability probes are authoritative.

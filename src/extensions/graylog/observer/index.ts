@@ -6,6 +6,7 @@ import { fetchWrapper } from '../../fetch-adapter';
 import { toBase64 } from '../../base64';
 import { DiagnosticProvider } from '../../../types/Diagnostics';
 import { GraylogDiagnosticProvider } from '../diagnostics/provider';
+import { graylogBaseUrl, normalizeGraylogStreamId } from '../url';
 const fetch = fetchWrapper;
 
 export class Graylog extends Observer {
@@ -15,25 +16,50 @@ export class Graylog extends Observer {
   private readonly password: string;
   private readonly baseUrl: string;
   private readonly streamId?: string;
+  private readonly rawStreamId?: string;
+  private readonly configError?: 'invalid_url' | 'insecure_transport' | 'invalid_stream_id';
   private diagnosticProvider?: DiagnosticProvider;
 
   constructor({ url, alias, username, password, streamId, issueEndpoint, muted }: GraylogConfiguration) {
     super(alias || `Graylog: ${url}`, issueEndpoint, muted);
-    this.url = `${url}/api/streams${streamId ? `/${streamId}` : ''}/alerts/paginated?skip=0&limit=5&state=unresolved`;
-    this.site = `${url}/alerts${streamId ? `/${streamId}` : ''}`;
+    const resolved = graylogBaseUrl(url);
+    const normalized = normalizeGraylogStreamId(streamId);
+    this.baseUrl = resolved.baseUrl || '';
+    this.streamId = normalized;
+    this.rawStreamId = streamId;
+    this.configError = resolved.error || (streamId && !normalized ? 'invalid_stream_id' : undefined);
+    this.url =
+      this.baseUrl && normalized
+        ? `${this.baseUrl}/api/streams/${encodeURIComponent(
+            normalized
+          )}/alerts/paginated?skip=0&limit=5&state=unresolved`
+        : '';
+    this.site = this.baseUrl
+      ? `${this.baseUrl}/alerts${normalized ? `/${encodeURIComponent(normalized)}` : ''}`
+      : String(url ?? '');
     this.username = username;
     this.password = password;
-    this.baseUrl = url.replace(/\/+$/, '');
-    this.streamId = streamId;
   }
   public async getState(): Promise<State> {
+    if (this.configError || !this.url) {
+      return {
+        name: this.alias,
+        status: Status.NA,
+        link: this.site,
+        muted: this.muted,
+        issueEndpoint: this.issueEndpoint,
+      };
+    }
     try {
       const response = await fetch(this.url, {
         method: 'GET',
         headers: {
           Authorization: `Basic ${toBase64(this.username + ':' + this.password)}`,
         },
+        redirect: 'manual',
+        maxRedirections: 0,
       });
+      if (response.status >= 300 && response.status < 400) throw new Error('redirect rejected');
       if (!response.ok) throw new Error('response is invalid');
       const alertRules = await response.json();
       const status = alertRules.total > 0 ? Status.FAILURE : Status.SUCCESS;
@@ -68,7 +94,7 @@ export class Graylog extends Observer {
         url: this.baseUrl,
         username: this.username,
         password: this.password,
-        ...(this.streamId ? { streamId: this.streamId } : {}),
+        ...(this.rawStreamId ? { streamId: this.rawStreamId } : {}),
       });
     }
     return this.diagnosticProvider;

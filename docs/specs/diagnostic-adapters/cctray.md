@@ -10,9 +10,11 @@ shared bounded parser, and reads `name`, `activity`, `lastBuildStatus`, `lastBui
 empty `name` pattern matches every project; `*` matches any run of characters. `activity !== 'Sleeping'` is `CHECKING`;
 otherwise `Success` is `SUCCESS`, `Failure` and `Exception` are `FAILURE`, `Unknown` is `NA`. Failed projects are ranked
 `FAILURE`, `NA`, `CHECKING`, `SUCCESS`, and the first project supplies the link. The exact failure id is the sorted failed
-set `${name}_${lastBuildTime || lastBuildLabel || 'unknown'}` joined with `, `, independent of XML order. The monitoring
-path parses the full bounded feed; the provider applies the 500-project evidence cap. The observer exposes a diagnostic
-provider and scope `cctray:<url>#<name>` when a name pattern is configured.
+set `${name}_${lastBuildTime || lastBuildLabel || 'unknown'}` joined with `, `, independent of XML order. Monitoring reads at
+most 2,000,000 response bytes and 5,000 project nodes, rejects DOCTYPE/ENTITY declarations, and fails closed (`NA`) if the
+response is oversized, unsafe, malformed or over the monitoring cap. It never silently truncates a feed that could hide a
+failure. The provider applies the 500-project evidence cap. The observer exposes a diagnostic provider and scope
+`cctray:<url>#<name>` when a name pattern is configured.
 
 ## 2. Supported API versions
 
@@ -208,8 +210,9 @@ and feeds with thousands of projects.
 - `activity=Building` hides the previous terminal status, so evidence is retained rather than refreshed during a build.
   The feed may aggregate arbitrary CI servers; Barklarm cannot identify the origin server or correlate projects.
 - The wildcard supports only `*`, not full glob syntax.
-- Monitoring parses the full bounded feed; the provider caps evidence at 500 projects. A failure beyond the cap fails closed
-  as `failure_mismatch`/unavailable rather than returning partial evidence or a false success.
+- Monitoring accepts up to 2,000,000 response bytes and 5,000 projects, rejects unsafe XML and fails closed above those
+  limits. The provider caps evidence at 500 projects; a failure beyond that evidence cap fails closed as
+  `failure_mismatch`/unavailable rather than returning partial evidence or a false success.
 
 ## 18. Definition of done
 

@@ -10,7 +10,9 @@ import { expect, describe, it, vi, beforeEach } from 'vitest';
 
 vi.mock('../../../mainview/components/fields/TextField', () => ({
   __esModule: true,
-  default: (props: any) => <input data-testid={`textField-${props.label}`} {...props} />,
+  default: ({ isRequired, ...props }: any) => (
+    <input data-testid={`textField-${props.label}`} required={isRequired} {...props} />
+  ),
 }));
 
 describe('Graylog Monitor', () => {
@@ -31,9 +33,15 @@ describe('Graylog Monitor', () => {
       />
     );
   });
+  it('marks the stream id as required and explains the legacy requirement', () => {
+    const textfield = screen.getByTestId('textField-Stream ID (required)');
+    expect(textfield).toBeRequired();
+    expect(textfield).toHaveAttribute('placeholder', 'Required for Graylog 4.x legacy alerts');
+  });
+
   describe.each([
     ['URL', 'url', undefined],
-    ['Stream Id', 'streamId', undefined],
+    ['Stream ID (required)', 'streamId', undefined],
     ['Username', 'username', undefined],
     ['Password', 'password', 'password'],
   ])('%s', (label: string, value: string, type: string) => {

@@ -191,7 +191,7 @@ const graylog = (id: string, alias: string): ObserverConfiguration =>
     url: 'https://graylog.example.test',
     username: '',
     password: '',
-    streamId: 'stream-1',
+    streamId: '5f0f0f0f0f0f0f0f0f0f0f0f',
   }) as ObserverConfiguration;
 
 const newRelic = (id: string, alias: string): ObserverConfiguration =>
@@ -756,7 +756,7 @@ const graylogEvidence = evidence(
       category: 'alert',
       title: 'Graylog alert',
       content: 'Alert: alert-1\nDescription: HTTP 5xx rate above threshold\nTriggered: 2026-01-15T10:00:00Z',
-      source: { url: 'https://graylog.example.test/alerts/stream-1', label: 'Graylog alert' },
+      source: { url: 'https://graylog.example.test/alerts/5f0f0f0f0f0f0f0f0f0f0f0f', label: 'Graylog alert' },
       timestamp: '2026-01-15T10:00:00Z',
       metadata: { provider: 'graylog', alertId: 'alert-1', status: 'unresolved' },
     },
@@ -765,7 +765,7 @@ const graylogEvidence = evidence(
       category: 'condition',
       title: 'Graylog alert condition',
       content: 'type: field_value\nfield: status\nvalue: 500\nthreshold: 10\nthreshold_type: more than\ntime: 300',
-      source: { url: 'https://graylog.example.test/alerts/stream-1', label: 'Graylog alert' },
+      source: { url: 'https://graylog.example.test/alerts/5f0f0f0f0f0f0f0f0f0f0f0f', label: 'Graylog alert' },
       timestamp: '2026-01-15T10:00:00Z',
       metadata: { provider: 'graylog', conditionType: 'field_value' },
     },
@@ -774,7 +774,7 @@ const graylogEvidence = evidence(
       category: 'log',
       title: 'Graylog message 1',
       content: '2026-01-15T09:59:00Z checkout-api: HTTP 500 from checkout',
-      source: { url: 'https://graylog.example.test/alerts/stream-1', label: 'Graylog alert' },
+      source: { url: 'https://graylog.example.test/alerts/5f0f0f0f0f0f0f0f0f0f0f0f', label: 'Graylog alert' },
       timestamp: '2026-01-15T09:59:00Z',
       metadata: { provider: 'graylog', messageId: 'message-1' },
     },

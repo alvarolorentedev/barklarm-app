@@ -47,8 +47,8 @@ export type OpsgenieDiagnosticOptions = {
 
 /**
  * Minimal read-only Opsgenie evidence. The Alert API documents `open` and
- * `closed` examples; `acked` is treated as unresolved if a deployment returns
- * it, but the acknowledged boolean never turns an open alert into success.
+ * `closed` examples only. Any other status is unverified and is not converted
+ * into a failure or success; the acknowledged boolean is context only.
  */
 export class OpsgenieDiagnosticProvider implements DiagnosticProvider {
   readonly sourceType = 'opsgenie';
@@ -111,7 +111,7 @@ export class OpsgenieDiagnosticProvider implements DiagnosticProvider {
     const alertStatus = asString(alert.status);
     if (!alertStatus) return unavailable('invalid_response');
     if (alertStatus === 'closed') return unavailable('alert_not_open');
-    if (alertStatus !== 'open' && alertStatus !== 'acked') return unavailable('status_unverified');
+    if (alertStatus !== 'open') return unavailable('status_unverified');
 
     const sourceUrl = safeHttpUrl(
       `https://app.${this.options.host}/alert/detail/${encodeURIComponent(alertId)}/details`
@@ -218,7 +218,6 @@ export class OpsgenieDiagnosticProvider implements DiagnosticProvider {
       limitations.add('activity_unavailable');
     }
 
-    if (alertStatus === 'acked' && alert.acknowledged === false) limitations.add('status_unverified');
     if (limitations.size > 0) {
       return partial(`Opsgenie alert ${alertId} is unresolved; evidence is partial.`, items, limitations);
     }

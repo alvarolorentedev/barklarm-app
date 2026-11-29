@@ -3,7 +3,7 @@ import { Observer } from '../../../types/Observer';
 import { CCTrayConfiguration } from '../type';
 import { Status } from '../../../types/Status';
 import { fetchWrapper } from '../../fetch-adapter';
-import { safeHttpUrl } from '../../../core/diagnostics/collection';
+import { readBoundedBody, safeHttpUrl } from '../../../core/diagnostics/collection';
 import { DiagnosticProvider } from '../../../types/Diagnostics';
 import { CctrayDiagnosticProvider } from '../diagnostics/provider';
 import {
@@ -16,6 +16,8 @@ import {
 
 const fetch = fetchWrapper;
 const WORST_FIRST = [Status.FAILURE, Status.NA, Status.CHECKING, Status.SUCCESS];
+const CCTRAY_MAX_RESPONSE_BYTES = 2_000_000;
+const CCTRAY_MONITORING_MAX_PROJECTS = 5_000;
 
 export class CCTray extends Observer {
   private readonly url: string;
@@ -34,11 +36,10 @@ export class CCTray extends Observer {
         method: 'GET',
       });
       if (!response.ok) throw new Error('response is invalid');
-      const parsed = parseCctrayFeed(await response.text(), {
-        maxProjects: Number.MAX_SAFE_INTEGER,
-        rejectUnsafe: false,
-      });
-      if (parsed.kind === 'error') throw new Error('response is invalid');
+      const body = await readBoundedBody(response, CCTRAY_MAX_RESPONSE_BYTES);
+      if (body.tooLarge || body.truncated) throw new Error('response is invalid');
+      const parsed = parseCctrayFeed(body.text, { maxProjects: CCTRAY_MONITORING_MAX_PROJECTS });
+      if (parsed.kind === 'error' || parsed.truncated) throw new Error('response is invalid');
       const matched = matchCctrayProjects(parsed.projects, this.projectName);
       const ranked = matched
         .map((project) => ({ project, status: cctrayStatus(project) }))

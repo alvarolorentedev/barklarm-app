@@ -18,53 +18,6 @@
   "api": {
     "responses": [
       {
-        "match": "/events/latest/",
-        "status": 200,
-        "body": {
-          "eventID": "abcdef123456",
-          "groupID": "123",
-          "dateCreated": "2026-01-15T10:00:00Z",
-          "platform": "javascript",
-          "type": "error",
-          "title": "TypeError: checkout total is undefined",
-          "message": "checkout total is undefined",
-          "release": { "version": "api@2.14.0" },
-          "transaction": "/checkout",
-          "logger": "checkout",
-          "culprit": "CheckoutController.submit",
-          "tags": [
-            { "key": "environment", "value": "production" },
-            { "key": "service", "value": "checkout-api" }
-          ],
-          "entries": [
-            {
-              "type": "exception",
-              "data": {
-                "values": [
-                  {
-                    "type": "TypeError",
-                    "value": "checkout total is undefined",
-                    "module": "checkout",
-                    "mechanism": { "type": "onerror", "handled": false },
-                    "stacktrace": {
-                      "frames": [
-                        { "filename": "src/checkout.ts", "function": "calculate", "lineno": 40, "colno": 7, "in_app": true },
-                        { "filename": "src/checkout.ts", "function": "submit", "lineno": 88, "colno": 3, "in_app": true }
-                      ]
-                    }
-                  }
-                ]
-              }
-            }
-          ],
-          "user": { "id": "user-1", "email": "user@example.test", "ip_address": "203.0.113.1" },
-          "request": { "headers": { "Authorization": "Bearer SYNTHETIC_USER_TOKEN" }, "data": { "card": "4111" } },
-          "breadcrumbs": [{ "message": "sensitive breadcrumb" }],
-          "extra": { "secret": "SYNTHETIC_EXTRA_VALUE" }
-        }
-      },
-      {
-        "match": "/issues/123/",
         "status": 200,
         "body": {
           "id": "123",
@@ -77,6 +30,99 @@
           "lastSeen": "2026-01-15T10:00:00Z",
           "priority": "high",
           "permalink": "https://sentry.io/organizations/acme/issues/123/"
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/0/organizations/acme/issues/123/"
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "eventID": "abcdef123456",
+          "groupID": "123",
+          "dateCreated": "2026-01-15T10:00:00Z",
+          "platform": "javascript",
+          "type": "error",
+          "title": "TypeError: checkout total is undefined",
+          "message": "checkout total is undefined",
+          "release": {
+            "version": "api@2.14.0"
+          },
+          "transaction": "/checkout",
+          "logger": "checkout",
+          "culprit": "CheckoutController.submit",
+          "tags": [
+            {
+              "key": "environment",
+              "value": "production"
+            },
+            {
+              "key": "service",
+              "value": "checkout-api"
+            }
+          ],
+          "entries": [
+            {
+              "type": "exception",
+              "data": {
+                "values": [
+                  {
+                    "type": "TypeError",
+                    "value": "checkout total is undefined",
+                    "module": "checkout",
+                    "mechanism": {
+                      "type": "onerror",
+                      "handled": false
+                    },
+                    "stacktrace": {
+                      "frames": [
+                        {
+                          "filename": "src/checkout.ts",
+                          "function": "calculate",
+                          "lineno": 40,
+                          "colno": 7,
+                          "in_app": true
+                        },
+                        {
+                          "filename": "src/checkout.ts",
+                          "function": "submit",
+                          "lineno": 88,
+                          "colno": 3,
+                          "in_app": true
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "user": {
+            "id": "user-1",
+            "email": "user@example.test",
+            "ip_address": "203.0.113.1"
+          },
+          "request": {
+            "headers": {
+              "Authorization": "Bearer SYNTHETIC_USER_TOKEN"
+            },
+            "data": {
+              "card": "4111"
+            }
+          },
+          "breadcrumbs": [
+            {
+              "message": "sensitive breadcrumb"
+            }
+          ],
+          "extra": {
+            "secret": "SYNTHETIC_EXTRA_VALUE"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "path": "/api/0/organizations/acme/issues/123/events/latest/"
         }
       }
     ]

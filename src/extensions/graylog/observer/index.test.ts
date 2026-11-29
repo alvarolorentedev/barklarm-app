@@ -1,209 +1,113 @@
-import { faker } from '@faker-js/faker';
 import { Status } from '../../../types/Status';
 import { expect, describe, it, vi, beforeEach } from 'vitest';
 import { GraylogConfiguration } from '../type';
 import { Graylog } from '.';
+import { toBase64 } from '../../base64';
 
-const fetchtMock = vi.fn();
-vi.mock('../../fetch-adapter', () => {
+const fetchMock = vi.fn();
+vi.mock('../../fetch-adapter', () => ({
+  __esModule: true,
+  fetchWrapper: (...all: any[]) => fetchMock(...all),
+}));
+
+const STREAM = '5f0f0f0f0f0f0f0f0f0f0f0f';
+const URL = 'https://graylog.example.test';
+const SITE = `${URL}/alerts/${STREAM}`;
+
+function config(overrides: Partial<GraylogConfiguration> = {}): GraylogConfiguration {
   return {
-    __esModule: true,
-    fetchWrapper: (...all: any) => fetchtMock(...all),
+    type: 'graylog',
+    url: URL,
+    username: 'synthetic-token',
+    password: 'token',
+    alias: 'Graylog',
+    streamId: STREAM,
+    ...overrides,
   };
+}
+
+const reply = (body: unknown, ok = true, status = ok ? 200 : 500) => ({
+  ok,
+  status,
+  json: () => Promise.resolve(body),
 });
 
 describe('Graylog', () => {
-  describe('getState without streamId', () => {
-    let config: GraylogConfiguration;
-    let observer: Graylog;
-
-    let expectedUrl: string;
-    let expectedSite: string;
-
-    beforeEach(() => {
-      fetchtMock.mockClear();
-      config = {
-        type: 'graylog',
-        url: faker.internet.url(),
-        username: faker.lorem.word(),
-        password: faker.lorem.word(),
-        alias: faker.lorem.word(),
-      };
-      expectedUrl = `${config.url}/api/streams/alerts/paginated?skip=0&limit=5&state=unresolved`;
-      expectedSite = `${config.url}/alerts`;
-      observer = new Graylog(config);
-    });
-
-    it('shoulds return NA status if request return diferent value than 200', async () => {
-      fetchtMock.mockResolvedValue({
-        json: () => Promise.resolve('kaboom'),
-        ok: false,
-      });
-      const result = await observer.getState();
-      expect(fetchtMock).toBeCalledWith(expectedUrl, {
-        method: 'GET',
-        headers: {
-          Authorization: `Basic ${btoa(config.username + ':' + config.password)}`,
-        },
-      });
-      expect(result).toEqual({
-        name: config.alias,
-        status: Status.NA,
-        link: expectedSite,
-      });
-    });
-    it('shoulds return SUCCESS status if request return empty violations array', async () => {
-      fetchtMock.mockResolvedValue({
-        json: () =>
-          Promise.resolve({
-            total: 0,
-            alerts: [],
-          }),
-        ok: true,
-      });
-      const result = await observer.getState();
-      expect(fetchtMock).toBeCalledWith(expectedUrl, {
-        method: 'GET',
-        headers: {
-          Authorization: `Basic ${btoa(config.username + ':' + config.password)}`,
-        },
-      });
-      expect(result).toEqual({
-        name: config.alias,
-        status: Status.SUCCESS,
-        link: expectedSite,
-      });
-    });
-    it('shoulds return FAILURE status if request have active alarms', async () => {
-      const expectedDescription = faker.lorem.sentence();
-      const expectedId = faker.lorem.word();
-      fetchtMock.mockResolvedValue({
-        json: () =>
-          Promise.resolve({
-            total: 1,
-            alerts: [
-              {
-                description: expectedDescription,
-                id: expectedId,
-              },
-            ],
-          }),
-        ok: true,
-      });
-      const result = await observer.getState();
-      expect(fetchtMock).toBeCalledWith(expectedUrl, {
-        method: 'GET',
-        headers: {
-          Authorization: `Basic ${btoa(config.username + ':' + config.password)}`,
-        },
-      });
-      expect(result).toEqual({
-        name: config.alias,
-        status: Status.FAILURE,
-        link: expectedSite,
-        error: {
-          description: expectedDescription,
-          id: expectedId,
-        },
-      });
-    });
+  beforeEach(() => {
+    fetchMock.mockClear();
   });
-  describe('getState with streamId', () => {
-    let config: GraylogConfiguration;
-    let observer: Graylog;
 
-    let expectedUrl: string;
-    let expectedSite: string;
+  it('requires a stream id before making a request', async () => {
+    const observer = new Graylog(config({ streamId: undefined }));
+    const result = await observer.getState();
+    expect(result.status).toBe(Status.NA);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
-    beforeEach(() => {
-      fetchtMock.mockClear();
-      config = {
-        type: 'graylog',
-        url: faker.internet.url(),
-        username: faker.lorem.word(),
-        password: faker.lorem.word(),
-        alias: faker.lorem.word(),
-        streamId: faker.lorem.word(),
-      };
-      expectedUrl = `${config.url}/api/streams/${config.streamId}/alerts/paginated?skip=0&limit=5&state=unresolved`;
-      expectedSite = `${config.url}/alerts/${config.streamId}`;
-      observer = new Graylog(config);
-    });
+  it('rejects malformed stream ids before making a request', async () => {
+    const observer = new Graylog(config({ streamId: 'stream-1' }));
+    const result = await observer.getState();
+    expect(result.status).toBe(Status.NA);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
-    it('shoulds return NA status if request return diferent value than 200', async () => {
-      fetchtMock.mockResolvedValue({
-        json: () => Promise.resolve('kaboom'),
-        ok: false,
-      });
-      const result = await observer.getState();
-      expect(fetchtMock).toBeCalledWith(expectedUrl, {
+  it.each([
+    ['remote HTTP', 'http://graylog.example.test'],
+    ['URL credentials', 'https://user:pass@graylog.example.test'],
+    ['query string', 'https://graylog.example.test?token=x'],
+    ['fragment', 'https://graylog.example.test#fragment'],
+    ['malformed', 'not-a-url'],
+  ])('rejects %s before transmitting credentials', async (_name, url) => {
+    const observer = new Graylog(config({ url }));
+    const result = await observer.getState();
+    expect(result.status).toBe(Status.NA);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts a loopback HTTP endpoint', async () => {
+    fetchMock.mockResolvedValue(reply({ total: 0, alerts: [] }));
+    const observer = new Graylog(config({ url: 'http://127.0.0.1:9000/graylog' }));
+    const result = await observer.getState();
+    expect(result.status).toBe(Status.SUCCESS);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `http://127.0.0.1:9000/graylog/api/streams/${STREAM}/alerts/paginated?skip=0&limit=5&state=unresolved`
+    );
+  });
+
+  it('requests the exact stream and rejects redirects', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 302, json: () => Promise.resolve({}) });
+    const observer = new Graylog(config());
+    const result = await observer.getState();
+    expect(result.status).toBe(Status.NA);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${URL}/api/streams/${STREAM}/alerts/paginated?skip=0&limit=5&state=unresolved`,
+      expect.objectContaining({
         method: 'GET',
-        headers: {
-          Authorization: `Basic ${btoa(config.username + ':' + config.password)}`,
-        },
-      });
-      expect(result).toEqual({
-        name: config.alias,
-        status: Status.NA,
-        link: expectedSite,
-      });
-    });
-    it('shoulds return SUCCESS status if request return empty violations array', async () => {
-      fetchtMock.mockResolvedValue({
-        json: () =>
-          Promise.resolve({
-            total: 0,
-            alerts: [],
-          }),
-        ok: true,
-      });
-      const result = await observer.getState();
-      expect(fetchtMock).toBeCalledWith(expectedUrl, {
-        method: 'GET',
-        headers: {
-          Authorization: `Basic ${btoa(config.username + ':' + config.password)}`,
-        },
-      });
-      expect(result).toEqual({
-        name: config.alias,
-        status: Status.SUCCESS,
-        link: expectedSite,
-      });
-    });
-    it('shoulds return FAILURE status if request have active alarms', async () => {
-      const expectedDescription = faker.lorem.sentence();
-      const expectedId = faker.lorem.word();
-      fetchtMock.mockResolvedValue({
-        json: () =>
-          Promise.resolve({
-            total: 1,
-            alerts: [
-              {
-                description: expectedDescription,
-                id: expectedId,
-              },
-            ],
-          }),
-        ok: true,
-      });
-      const result = await observer.getState();
-      expect(fetchtMock).toBeCalledWith(expectedUrl, {
-        method: 'GET',
-        headers: {
-          Authorization: `Basic ${btoa(config.username + ':' + config.password)}`,
-        },
-      });
-      expect(result).toEqual({
-        name: config.alias,
-        status: Status.FAILURE,
-        link: expectedSite,
-        muted: undefined,
-        issueEndpoint: undefined,
-        error: {
-          description: expectedDescription,
-          id: expectedId,
-        },
-      });
-    });
+        redirect: 'manual',
+        maxRedirections: 0,
+        headers: { Authorization: `Basic ${toBase64('synthetic-token:token')}` },
+      })
+    );
+  });
+
+  it('maps empty, failed and unavailable responses', async () => {
+    fetchMock.mockResolvedValueOnce(reply({ total: 0, alerts: [] }));
+    expect((await new Graylog(config()).getState()).status).toBe(Status.SUCCESS);
+
+    fetchMock.mockResolvedValueOnce(reply({ total: 1, alerts: [{ id: 'alert-1', description: 'HTTP 500 rate' }] }));
+    const failed = await new Graylog(config()).getState();
+    expect(failed.status).toBe(Status.FAILURE);
+    expect(failed.error?.id).toBe('alert-1');
+    expect(failed.link).toBe(SITE);
+
+    fetchMock.mockResolvedValueOnce(reply({}, false));
+    const unavailable = await new Graylog(config()).getState();
+    expect(unavailable.status).toBe(Status.NA);
+  });
+
+  it('exposes the diagnostic provider and stable scope for a valid configuration', () => {
+    const observer = new Graylog(config());
+    expect(observer.getDiagnosticProvider().sourceType).toBe('graylog');
+    expect(observer.getDiagnosticScope()).toBe(`graylog:${URL}/${STREAM}`);
   });
 });

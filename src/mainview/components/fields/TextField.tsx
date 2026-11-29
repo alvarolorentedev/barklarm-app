@@ -9,6 +9,7 @@ type TextFieldProps = {
   variant?: string;
   placeholder?: string;
   isDisabled?: boolean;
+  isRequired?: boolean;
   className?: string;
 };
 
@@ -20,6 +21,7 @@ export default function TextField({
   variant,
   placeholder,
   isDisabled,
+  isRequired,
   className = '',
 }: TextFieldProps) {
   return (
@@ -28,6 +30,7 @@ export default function TextField({
       value={value ?? ''}
       onChange={(next) => onChange?.({ target: { value: next } } as React.ChangeEvent<HTMLInputElement>)}
       isDisabled={isDisabled}
+      isRequired={isRequired}
     >
       <Label className="field-label">{label}</Label>
       <Input className="field-input" type={type} placeholder={placeholder} />

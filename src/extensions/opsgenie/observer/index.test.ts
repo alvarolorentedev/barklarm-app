@@ -49,7 +49,7 @@ describe('Opsgenie', () => {
   it.each([
     ['closed', Status.SUCCESS, undefined],
     ['open', Status.FAILURE, { description: expectedMessage, id: expectedId }],
-    ['acked', Status.FAILURE, { description: expectedMessage, id: expectedId }],
+    ['acked', Status.NA, undefined],
     ['unknown', Status.NA, undefined],
   ])('maps alert status %s to %s', async (status, expected, error) => {
     fetchMock.mockResolvedValue(reply({ data: { status, id: expectedId, message: expectedMessage } }));

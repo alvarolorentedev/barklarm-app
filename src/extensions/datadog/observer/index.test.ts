@@ -107,12 +107,46 @@ describe('Datadog', () => {
     expect(result.status).toBe(Status.NA);
   });
 
-  it('uses the site-specific UI host for us3', async () => {
-    config = { ...config, site: 'us3.datadoghq.com' };
+  it.each([
+    ['datadoghq.com', 'api.datadoghq.com', 'app.datadoghq.com'],
+    ['us3.datadoghq.com', 'api.us3.datadoghq.com', 'app.us3.datadoghq.com'],
+    ['us5.datadoghq.com', 'api.us5.datadoghq.com', 'app.us5.datadoghq.com'],
+    ['datadoghq.eu', 'api.datadoghq.eu', 'app.datadoghq.eu'],
+    ['ap1.datadoghq.com', 'api.ap1.datadoghq.com', 'app.ap1.datadoghq.com'],
+    ['ap2.datadoghq.com', 'api.ap2.datadoghq.com', 'app.ap2.datadoghq.com'],
+    ['uk1.datadoghq.com', 'api.uk1.datadoghq.com', 'app.uk1.datadoghq.com'],
+    ['ddog-gov.com', 'api.ddog-gov.com', 'app.ddog-gov.com'],
+    ['us2.ddog-gov.com', 'api.us2.ddog-gov.com', 'app.us2.ddog-gov.com'],
+  ])('uses exact API and application hosts for %s', async (site, apiHost, appHost) => {
+    config = { ...config, site };
     observer = new DatadogMonitor(config);
     fetchMock.mockResolvedValue(reply({ id: config.monitorId, overall_state: 'OK' }));
     const result = await observer.getState();
-    expect(result.link).toBe(`https://app.us3.datadoghq.com/monitors/${config.monitorId}`);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `https://${apiHost}/api/v1/monitor/${config.monitorId}?group_states=alert,warn`,
+      expect.objectContaining({ method: 'GET' })
+    );
+    expect(result.link).toBe(`https://${appHost}/monitors/${config.monitorId}`);
+  });
+
+  it('resolves the legacy US1-FED typo without sending credentials to that hostname', async () => {
+    config = { ...config, site: 'dddog-gov.com' };
+    observer = new DatadogMonitor(config);
+    fetchMock.mockResolvedValue(reply({ id: config.monitorId, overall_state: 'OK' }));
+    await observer.getState();
+    expect(fetchMock.mock.calls[0][0]).toContain('https://api.ddog-gov.com/');
+    expect(fetchMock.mock.calls[0][0]).not.toContain('dddog-gov.com');
+  });
+
+  it('rejects unknown and malformed sites before any request', async () => {
+    for (const site of ['unknown.example.test', '', 'https://datadoghq.com', 'datadoghq.com.evil.test']) {
+      fetchMock.mockClear();
+      observer = new DatadogMonitor({ ...config, site });
+      const result = await observer.getState();
+      expect(result.status).toBe(Status.NA);
+      expect(result.link).toBe('');
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
   });
 
   it('exposes a diagnostic provider and stable scope', () => {

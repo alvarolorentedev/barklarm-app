@@ -5,7 +5,7 @@ import { EvidenceCollectionOptions } from '../../../types/Diagnostics';
 import { GraylogDiagnosticProvider } from './provider';
 
 const BASE = 'https://graylog.example.test';
-const STREAM = 'stream-1';
+const STREAM = '5f0f0f0f0f0f0f0f0f0f0f0f';
 const ALERT = 'alert-1';
 
 function response(status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -28,9 +28,12 @@ function failure(failureId = ALERT) {
   return { observerId: 'graylog-1', sourceType: 'graylog', failureId, link: `${BASE}/alerts/${STREAM}` };
 }
 
-function provider(fetchMock: ReturnType<typeof vi.fn>, overrides: { streamId?: string; now?: Date } = {}) {
+function provider(
+  fetchMock: ReturnType<typeof vi.fn>,
+  overrides: { streamId?: string; now?: Date; url?: string } = {}
+) {
   return new GraylogDiagnosticProvider({
-    url: BASE,
+    url: overrides.url ?? BASE,
     username: 'synthetic-token',
     password: 'token',
     streamId: overrides.streamId ?? STREAM,
@@ -102,7 +105,7 @@ describe('GraylogDiagnosticProvider', () => {
     expect(JSON.stringify(draft)).not.toContain('203.0.113.9');
     expect(JSON.stringify(draft)).not.toContain('synthetic-token');
     const searchUrl = fetchMock.mock.calls.map((call) => String(call[0])).find((url) => url.includes('/search/'));
-    expect(searchUrl).toContain('filter=streams%3Astream-1');
+    expect(searchUrl).toContain('filter=streams%3A5f0f0f0f0f0f0f0f0f0f0f0f');
     expect(searchUrl).toContain('limit=10');
     expect(searchUrl).toContain('decorate=false');
 
@@ -148,6 +151,56 @@ describe('GraylogDiagnosticProvider', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each(['stream-1', '../stream', '5f0f0f0f0f0f0f0f0f0f0f0', '5f0f0f0f0f0f0f0f0f0f0f0f0'])(
+    'rejects invalid stream id %s before any request',
+    async (streamId) => {
+      const fetchMock = vi.fn();
+      const draft = await provider(fetchMock, { streamId }).collectEvidence(failure(), options());
+      expect(draft.completeness).toBe('unavailable');
+      expect(draft.limitations).toContain('invalid_stream_id');
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it('rejects remote HTTP endpoints before transmitting Basic credentials', async () => {
+    const fetchMock = vi.fn();
+    const draft = await provider(fetchMock, { url: 'http://graylog.example.test' }).collectEvidence(
+      failure(),
+      options()
+    );
+    expect(draft.completeness).toBe('unavailable');
+    expect(draft.limitations).toContain('insecure_transport');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts HTTPS and loopback HTTP endpoints and preserves a base path', async () => {
+    for (const url of ['https://graylog.example.test', 'http://127.0.0.1:9000', 'http://localhost/graylog']) {
+      const fetchMock = completeFetch();
+      const draft = await provider(fetchMock, { url }).collectEvidence(failure(), options());
+      expect(draft.completeness).toBe('complete');
+      expect(fetchMock.mock.calls.map((call) => String(call[0])).every((request) => request.startsWith(url))).toBe(
+        true
+      );
+    }
+    const basePath = completeFetch();
+    await provider(basePath, { url: 'https://graylog.example.test/base' }).collectEvidence(failure(), options());
+    expect(basePath.mock.calls[0][0]).toContain('/base/api/streams/');
+  });
+
+  it.each([
+    'not-a-url',
+    'ftp://graylog.example.test',
+    'https://user:pass@graylog.example.test',
+    'https://graylog.example.test?token=x',
+    'https://graylog.example.test#fragment',
+  ])('rejects malformed or credential-bearing endpoint %s before any request', async (url) => {
+    const fetchMock = vi.fn();
+    const draft = await provider(fetchMock, { url }).collectEvidence(failure(), options());
+    expect(draft.completeness).toBe('unavailable');
+    expect(draft.limitations).toContain('invalid_url');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('escapes the condition query and clamps an oversized window', async () => {
     const fetchMock = completeFetch({
       alert: alert({
@@ -163,7 +216,47 @@ describe('GraylogDiagnosticProvider', () => {
     expect(draft.limitations).toContain('log_window_clamped');
     const searchUrl = fetchMock.mock.calls.map((call) => String(call[0])).find((url) => url.includes('/search/'));
     const query = new URL(searchUrl || '').searchParams.get('query');
-    expect(query).toBe('status:500 OR \\*');
+    expect(query).toBe('status:"500 OR *"');
+  });
+
+  it.each([
+    ['OR', 'foo OR bar', 'status:"foo OR bar"'],
+    ['AND', 'foo AND bar', 'status:"foo AND bar"'],
+    ['NOT', 'foo NOT bar', 'status:"foo NOT bar"'],
+    ['parentheses', '(foo)', 'status:"(foo)"'],
+    ['brackets', '[foo]', 'status:"[foo]"'],
+    ['wildcard', 'foo*', 'status:"foo*"'],
+    ['quotes', 'foo"bar', 'status:"foo\\"bar"'],
+    ['backslash', 'foo\\bar', 'status:"foo\\\\bar"'],
+    ['whitespace', ' foo  bar ', 'status:" foo  bar "'],
+    ['reserved', '+ - && || ! { } ^ ~ ? : /', 'status:"+ - && || ! { } ^ ~ ? : /"'],
+  ])('quotes %s in a condition value without broadening the query', async (_name, value, expected) => {
+    const fetchMock = completeFetch({
+      alert: alert({ condition_parameters: { type: 'field_value', field: 'status', value } }),
+    });
+    await provider(fetchMock).collectEvidence(failure(), options());
+    const searchUrl = fetchMock.mock.calls.map((call) => String(call[0])).find((url) => url.includes('/search/'));
+    expect(new URL(searchUrl || '').searchParams.get('query')).toBe(expected);
+  });
+
+  it('does not search when the condition field is not a safe literal field name', async () => {
+    const fetchMock = completeFetch({
+      alert: alert({ condition_parameters: { type: 'field_value', field: 'status:500 OR *', value: 'x' } }),
+    });
+    const draft = await provider(fetchMock).collectEvidence(failure(), options());
+    expect(draft.limitations).toContain('query_invalid');
+    expect(fetchMock.mock.calls.map((call) => String(call[0])).some((url) => url.includes('/search/'))).toBe(false);
+  });
+
+  it('keeps a long literal query within the configured bound', async () => {
+    const fetchMock = completeFetch({
+      alert: alert({ condition_parameters: { type: 'field_value', field: 'status', value: 'x'.repeat(400) } }),
+    });
+    await provider(fetchMock).collectEvidence(failure(), options());
+    const searchUrl = fetchMock.mock.calls.map((call) => String(call[0])).find((url) => url.includes('/search/'));
+    const query = new URL(searchUrl || '').searchParams.get('query') || '';
+    expect(query.length).toBeLessThanOrEqual(500);
+    expect(query.startsWith('status:"')).toBe(true);
   });
 
   it('reports an alert identity mismatch as not found', async () => {

@@ -117,6 +117,7 @@ export class DatadogDiagnosticProvider implements DiagnosticProvider {
     if (groupState.missing) limitations.add('occurrence_group_missing');
 
     const sourceUrl = datadogMonitorLink(this.options.site, monitorId);
+    if (!sourceUrl) return unavailable('unsupported_site');
     const monitorItem = this.monitorItem(data, monitorId, sourceUrl);
     const condition = this.conditionItem(data, monitorId, sourceUrl);
     const tags = allowedTags(data.tags);
@@ -193,7 +194,7 @@ export class DatadogDiagnosticProvider implements DiagnosticProvider {
       });
     }
 
-    const events = await this.collectEvents(site.apiHost, monitorId, groups, options);
+    const events = await this.collectEvents(site.apiHost, monitorId, groups, options, sourceUrl);
     events.limitations.forEach((limitation) => limitations.add(limitation));
     if (events.items.length > 5) limitations.add('events_truncated');
 
@@ -258,7 +259,8 @@ export class DatadogDiagnosticProvider implements DiagnosticProvider {
     apiHost: string,
     monitorId: string,
     groups: Record<string, unknown>[],
-    options: EvidenceCollectionOptions
+    options: EvidenceCollectionOptions,
+    sourceUrl: string
   ): Promise<{ items: EvidenceItem[]; limitations: string[] }> {
     const limitations: string[] = [];
     const now = (this.options.now ?? (() => new Date()))();
@@ -307,7 +309,7 @@ export class DatadogDiagnosticProvider implements DiagnosticProvider {
             Array.isArray(attributes.monitor_groups) ? attributes.monitor_groups.join(', ') : undefined
           ),
         ]),
-        source: { url: datadogMonitorLink(this.options.site, monitorId), label: 'Monitor event' },
+        source: { url: sourceUrl, label: 'Monitor event' },
         ...(timestamp ? { timestamp } : {}),
         metadata: {
           provider: 'datadog',

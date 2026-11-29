@@ -10,14 +10,34 @@ import {
 } from './identity';
 
 describe('Datadog identity helpers', () => {
-  it('maps supported sites and rejects unknown sites', () => {
-    expect(datadogSite('us3.datadoghq.com')).toEqual({
-      apiHost: 'api.us3.datadoghq.com',
-      appHost: 'app.us3.datadoghq.com',
+  it.each([
+    ['datadoghq.com', 'api.datadoghq.com', 'app.datadoghq.com'],
+    ['us3.datadoghq.com', 'api.us3.datadoghq.com', 'app.us3.datadoghq.com'],
+    ['us5.datadoghq.com', 'api.us5.datadoghq.com', 'app.us5.datadoghq.com'],
+    ['datadoghq.eu', 'api.datadoghq.eu', 'app.datadoghq.eu'],
+    ['ap1.datadoghq.com', 'api.ap1.datadoghq.com', 'app.ap1.datadoghq.com'],
+    ['ap2.datadoghq.com', 'api.ap2.datadoghq.com', 'app.ap2.datadoghq.com'],
+    ['uk1.datadoghq.com', 'api.uk1.datadoghq.com', 'app.uk1.datadoghq.com'],
+    ['ddog-gov.com', 'api.ddog-gov.com', 'app.ddog-gov.com'],
+    ['us2.ddog-gov.com', 'api.us2.ddog-gov.com', 'app.us2.ddog-gov.com'],
+  ])('maps supported site %s to its exact API and application hosts', (site, apiHost, appHost) => {
+    expect(datadogSite(site)).toEqual({ apiHost, appHost });
+    expect(datadogMonitorLink(site, 1)).toBe(`https://${appHost}/monitors/1`);
+  });
+
+  it('maps the legacy US1-FED UI typo only to the supported site and rejects unknown or malformed sites', () => {
+    expect(datadogSite('dddog-gov.com')).toEqual({
+      apiHost: 'api.ddog-gov.com',
+      appHost: 'app.ddog-gov.com',
     });
-    expect(datadogSite('unknown.example.test')).toBeUndefined();
-    expect(datadogMonitorLink('datadoghq.com', 1)).toBe('https://app.datadoghq.com/monitors/1');
-    expect(datadogMonitorLink('unknown.example.test', 1)).toBe('https://app.unknown.example.test/monitors/1');
+    expect(datadogSite(' DDOG-GOV.COM ')).toEqual({
+      apiHost: 'api.ddog-gov.com',
+      appHost: 'app.ddog-gov.com',
+    });
+    for (const site of ['unknown.example.test', '', 'https://datadoghq.com', 'datadoghq.com.evil.test']) {
+      expect(datadogSite(site)).toBeUndefined();
+      expect(datadogMonitorLink(site, 1)).toBeUndefined();
+    }
   });
 
   it('canonicalizes group keys independent of order and whitespace', () => {
