@@ -6,12 +6,14 @@ changes operational status, notifications, the issue webhook or `State`.
 
 ## 1. Current observer behavior
 
-`src/extensions/datadog/observer/index.ts` calls `GET https://api.{site}/api/v1/monitor/{monitorId}` with
-`DD-API-KEY` and `DD-APPLICATION-KEY`, maps `data.overall_state` and returns `error.id = data.id.toString()` with
-`description = data.message`. `OK` is `SUCCESS`; `Alert`/`Warn` are `FAILURE`; `Ignored`, `No Data`, `Skipped` and
-`Unknown` are `NA`. It ignores `state.groups`, `query`, `type`, `priority`, thresholds, tags and events. `data.id` is
-the monitor ID, static across occurrences, so repeated alerts reuse evidence. The link `https://app.{site}/monitors/{id}`
-is wrong for US3, US5, AP and Gov, whose UI hosts are not `app.<site>`.
+`src/extensions/datadog/observer/index.ts` calls
+`GET https://api.{site}/api/v1/monitor/{monitorId}?group_states=alert,warn` with `DD-API-KEY` and `DD-APPLICATION-KEY`,
+maps `data.overall_state`, and returns
+`error.id = "dd:" + monitorId + ":" + hashString(canonicalJson(sortedFailingGroupKeys))` with `description = data.message`.
+`OK` is `SUCCESS`; `Alert`/`Warn` are `FAILURE`; `Ignored`, `No Data`, `Skipped` and `Unknown` are `NA`. A missing or empty
+`state.groups` uses the monitor-level `*` key. A rejected combined `group_states` value retries once with `all`. The link
+uses the site-specific UI host map (`app.us3...`, `app.us5...`, `app.ap1...`, `app.ddog-gov...`), not `app.<site>`. The
+observer exposes a diagnostic provider and scope `datadog:<site>:<monitorId>`.
 
 ## 2. Supported API versions
 
@@ -20,7 +22,8 @@ is wrong for US3, US5, AP and Gov, whose UI hosts are not `app.<site>`.
 - Sites: `datadoghq.com`, `us3.datadoghq.com`, `us5.datadoghq.com`, `datadoghq.eu`, `ap1.datadoghq.com`,
   `ap2.datadoghq.com`, `uk1.datadoghq.com`, `ddog-gov.com`, `us2.ddog-gov.com`. An unknown site is
   `unsupported_site`; no URL is derived from arbitrary input. Datadog publishes no version beyond v1/v2, so the adapter
-  validates the response shape and identity. Missing `data.id` or `state.groups` is `invalid_response`, not success.
+  validates the response shape and identity. A missing `data.id` is `invalid_response`; a missing or empty `state.groups`
+  uses the monitor-level `*` fallback and is partial, never success.
 
 ## 3. Official documentation references and verification date
 

@@ -29,7 +29,7 @@ describe('Datadog observer-to-provider-to-handoff flow', () => {
           state: { groups },
           tags: ['env:prod', 'service:checkout'],
         };
-        return { ok: true, status: 200, text: async () => JSON.stringify(body) };
+        return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
       }
       const body = {
         data: [
@@ -39,7 +39,7 @@ describe('Datadog observer-to-provider-to-handoff flow', () => {
           },
         ],
       };
-      return { ok: true, status: 200, text: async () => JSON.stringify(body) };
+      return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
     });
 
     const observer = new DatadogMonitor({
@@ -50,6 +50,8 @@ describe('Datadog observer-to-provider-to-handoff flow', () => {
       appKey: 'app',
       monitorId,
     });
+    const state = await observer.getState();
+    expect(state.error?.id).toBe(failureId);
     const provider = observer.getDiagnosticProvider();
     expect(provider.sourceType).toBe('datadogMonitor');
 

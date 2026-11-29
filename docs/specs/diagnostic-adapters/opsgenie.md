@@ -8,13 +8,12 @@ Opsgenie shutdown.
 ## 1. Current observer behavior
 
 `src/extensions/opsgenie/observer/index.ts` calls
-`GET https://api.{host}/v2/alerts/{identifier}?identifierType=id` with `Authorization: GenieKey <apiKey>`, maps
-`alert.status === 'open'` to `FAILURE`, everything else to `SUCCESS`, and returns `error.id = alert.id` with
-`alert.message` as description. The link is `https://app.{host}/alert/detail/{identifier}/details`.
-
-An acknowledged (`acked`) alert is still unresolved, but the observer maps it to `SUCCESS`. The observer ignores `priority`,
-`source`, `count`, `lastOccurredAt`, `createdAt`, `updatedAt`, `acknowledged`, `entity`, `integration` and `report`.
-`alert.id` is the correct occurrence identity; the status mapping and the missing activity context are the gaps.
+`GET https://api.{host}/v2/alerts/{identifier}?identifierType=id` with `Authorization: GenieKey <apiKey>`, maps `open`
+(and a conservative `acked` if returned) to `FAILURE`, `closed` to `SUCCESS`, unknown values to `NA`, and returns
+`error.id = alert.id` with `alert.message` as description. The `acknowledged` boolean never changes an open alert to
+success. The link is `https://app.{host}/alert/detail/{identifier}/details`. The observer rejects a response whose id does
+not match the configured identifier and exposes a diagnostic provider and scope `opsgenie:<host>:<identifier>`; it still
+ignores `description`, `details`, responders, owner and unapproved tags.
 
 ## 2. Supported API versions and product lifecycle gate
 

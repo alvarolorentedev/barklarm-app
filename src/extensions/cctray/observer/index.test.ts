@@ -406,6 +406,19 @@ describe('CCTray', () => {
       });
     });
 
+    it('does not hide a failure beyond the diagnostic evidence cap', async () => {
+      const lastTime = '2026-11-26T10:00:00.0000000+01:00';
+      const projects = Array.from({ length: 501 }, (_, index) =>
+        projectXml(`project-${index}`, index === 500 ? 'Failure' : 'Success', {
+          lastBuildTime: lastTime,
+        })
+      );
+      fetchtMock.mockResolvedValue({ text: () => Promise.resolve(projectsXml(...projects)), ok: true });
+      const result = await new CCTray({ ...config, name: undefined }).getState();
+      expect(result.status).toBe(Status.FAILURE);
+      expect(result.error?.id).toBe(`project-500_${lastTime}`);
+    });
+
     it('should treat regex characters in the project pattern literally', async () => {
       const successUrl = faker.internet.url();
       fetchtMock.mockResolvedValue({

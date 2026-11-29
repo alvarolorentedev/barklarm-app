@@ -16,6 +16,12 @@ export type CctrayParseResult =
 
 export const CCTRAY_MAX_PROJECTS = 500;
 
+export type CctrayParseOptions = {
+  /** Monitoring must see the whole bounded feed; the provider applies the evidence cap. */
+  maxProjects?: number;
+  rejectUnsafe?: boolean;
+};
+
 const STATUS: Record<string, Status> = {
   Success: Status.SUCCESS,
   Failure: Status.FAILURE,
@@ -31,9 +37,11 @@ function asString(value: unknown): string | undefined {
  * CCTray v1 is a single XML snapshot. Reject DTD/entity declarations before
  * parsing; the six allowlisted attributes are the only fields retained.
  */
-export function parseCctrayFeed(xml: string): CctrayParseResult {
+export function parseCctrayFeed(xml: string, options: CctrayParseOptions = {}): CctrayParseResult {
   const text = String(xml ?? '');
-  if (/<!DOCTYPE|<!ENTITY/i.test(text)) return { kind: 'error', limitation: 'unsafe_document' };
+  if (options.rejectUnsafe !== false && /<!DOCTYPE|<!ENTITY/i.test(text)) {
+    return { kind: 'error', limitation: 'unsafe_document' };
+  }
   let parsed: any;
   try {
     parsed = new XMLParser({
@@ -51,10 +59,11 @@ export function parseCctrayFeed(xml: string): CctrayParseResult {
   const list = (Array.isArray(projects) ? projects : [projects]).filter(
     (project: unknown) => !!project && typeof project === 'object'
   );
-  const truncated = list.length > CCTRAY_MAX_PROJECTS;
+  const maxProjects = options.maxProjects ?? CCTRAY_MAX_PROJECTS;
+  const truncated = list.length > maxProjects;
   let invalid = 0;
   const output: CctrayProject[] = [];
-  for (const project of list.slice(0, CCTRAY_MAX_PROJECTS)) {
+  for (const project of list.slice(0, maxProjects)) {
     const value = project as Record<string, unknown>;
     const name = asString(value.name);
     if (!name) {

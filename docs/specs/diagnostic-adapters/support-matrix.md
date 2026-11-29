@@ -33,7 +33,7 @@ capability marker is a static potential-depth marker; it does not promise eviden
 - `bun run test:e2e`: 48 Playwright tests passed.
 - `bun run audit`: no high or critical production dependency advisories.
 - `bun run test:evals:local`: 36/36 passed with the pinned Qwen3-1.7B Q4_K_M model and llama.cpp build 12732; 30 `ok`,
-  5 `insufficient_policy`, 1 repair; report `evals/results/2026-11-29T19-29-08-902Z-local`.
+  5 `insufficient_policy`, 1 repair; report `evals/results/2026-11-29T21-25-05-566Z-local`.
 - Live provider API validation: not performed for Azure DevOps, Bitbucket, Sentry, Graylog, Datadog, Grafana or Opsgenie.
   CCTray was exercised through synthetic protocol fixtures only. No successful live-validation result is claimed.
 

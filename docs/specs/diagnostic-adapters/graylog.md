@@ -10,7 +10,9 @@ supply a compatible event identity without changing monitoring semantics. Live A
 `total > 0` as `FAILURE` and uses the first unresolved alert: failure id `alerts[0].id` (legacy alert id, not an event
 id), description `alerts[0].description`, link `{url}/alerts[/{streamId}]`, and `NA` on transport or HTTP failure. The
 no-`streamId` form builds `/api/streams/alerts/paginated`, which is not a route of the legacy resource; that resource
-requires `/api/streams/{streamId}/alerts`. No event definition, event search or message search is called today.
+requires `/api/streams/{streamId}/alerts`. The observer exposes a diagnostic provider and scope
+`graylog:<url>/<streamId>` when a stream is configured. The provider performs the bounded message search; event search and
+event definitions remain deferred.
 
 ## 2. Supported API versions
 

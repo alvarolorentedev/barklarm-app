@@ -10,7 +10,9 @@ Foundation contract: [TEMPLATE.md](TEMPLATE.md) and [0005-universal-diagnostics-
 `run.result`, `run._links.web.href` and `run.name`. The exact failure id is `run.id.toString()`. Status mapping:
 `state !== 'completed'` is `CHECKING`; `result === 'succeeded'` is `SUCCESS`; `result === 'failed'` is `FAILURE`; every
 other completed result is `NA`. The observer ignores run dates, `pipeline`, `resources`, `templateParameters`, `variables`
-and every link except `web`. It exposes no diagnostic provider or scope.
+and every link except `web`. It exposes a diagnostic provider whose scope is
+`azure-devops:<normalized-origin>/<project>/<pipelineId>`; the provider validates the Build id and definition before
+reading timeline or logs.
 
 ## 2. Supported API versions
 

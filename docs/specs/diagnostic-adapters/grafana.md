@@ -8,12 +8,13 @@ it does not add general alert-state monitoring.
 
 ## 1. Current observer behavior
 
-`src/extensions/grafana/observer/index.ts` calls `GET {url}/api/v1/provisioning/alert-rules` with
-`Authorization: Bearer <authToken>`, filters rules whose configured `execErrState === 'Error'`, sorts them by UID and
-returns `error.id = failing.map(rule => String(rule.uid)).join(',')` with the titles as description. Any match is
-`FAILURE`; none is `SUCCESS`; a request error is `NA`. `execErrState` is configuration, not runtime health: a healthy rule
-configured with `execErrState: 'Error'` reports `FAILURE` today, and a failing rule with `execErrState: 'OK'` reports
-`SUCCESS`. The foundation corrected only the first-rule identity bug.
+`src/extensions/grafana/observer/index.ts` probes `GET {url}/api/prometheus/grafana/api/v1/rules` with
+`Authorization: Bearer <authToken>`, reads runtime `health === 'error'` and excludes paused rules. It returns
+`error.id` as the sorted failing-UID set and the first five titles as description. Any runtime error is `FAILURE`; none is
+`SUCCESS`. A 404/405 falls back to the legacy provisioning path only for monitoring; 401/403 or a malformed runtime
+response is `NA`, never a silent success. `execErrState` is configuration, not runtime health and is ignored by the runtime
+path. The observer exposes a diagnostic provider and scope `grafana:<url>`; the provider never uses the provisioning
+fallback as evidence.
 
 ## 2. Supported API versions
 

@@ -178,7 +178,7 @@ describe('mock runtime', () => {
       reset: true,
     });
 
-    expect(await client.getDiagnosticEvidence('mock-diag-sentry')).toEqual({ status: 'unsupported' });
+    expect(await client.getDiagnosticEvidence('mock-diag-newrelic')).toEqual({ status: 'unsupported' });
   });
 
   it('reports disabled diagnostics until the user opts in', async () => {
@@ -374,9 +374,11 @@ describe('adapter diagnostic scenarios', () => {
   ])('%s serves evidence for its failed observer', async (scenario, observerId, sourceType, status) => {
     const client = createMockClient({ scenarioName: scenario, storage: new MemoryStorage(), reset: true });
     const snapshot = await client.getDiagnosticEvidence(observerId);
+    const state = (await client.getObserverStates()).find((candidate) => candidate.id === observerId);
     expect(snapshot.status).toBe(status);
     expect(snapshot.evidence?.schemaVersion).toBe(2);
     expect(snapshot.evidence?.sourceType).toBe(sourceType);
+    expect(snapshot.evidence?.failureId).toBe(state?.error?.id);
     expect(snapshot.evidence?.items.length).toBeGreaterThan(0);
   });
 });

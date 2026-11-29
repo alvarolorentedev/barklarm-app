@@ -181,7 +181,7 @@ Status: implementation complete; final validation and independent review recorde
 - [x] `bun run check` passed with 36/36 deterministic evaluations and coverage gates.
 - [x] `bun run test:e2e` passed 48 browser tests.
 - [x] `bun run audit` found no high or critical production dependency advisories.
-- [x] Local real-model run passed 36/36 with the pinned model/runtime (`evals/results/2026-11-29T19-29-08-902Z-local`).
+- [x] Local real-model run passed 36/36 with the pinned model/runtime (`evals/results/2026-11-29T21-25-05-566Z-local`).
 - [ ] Live API validation for all providers remains a Phase 4.1.4 qualification task.
 
 ## Release hygiene

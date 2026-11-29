@@ -33,12 +33,19 @@ describe('CCTray feed helpers', () => {
     expect(parsed).toMatchObject({ kind: 'ok', invalid: 1 });
   });
 
-  it('caps parsed projects at the safe limit', () => {
+  it('caps parsed projects at the safe limit and can parse the full monitoring feed', () => {
     const xml = `<Projects>${Array.from(
       { length: 501 },
-      (_, index) => `<Project name="p${index}" activity="Sleeping" lastBuildStatus="Success"/>`
+      (_, index) =>
+        `<Project name="p${index}" activity="Sleeping" lastBuildStatus="${index === 500 ? 'Failure' : 'Success'}"/>`
     ).join('')}</Projects>`;
     expect(parseCctrayFeed(xml)).toMatchObject({ kind: 'ok', truncated: true });
+    const full = parseCctrayFeed(xml, { maxProjects: Number.MAX_SAFE_INTEGER });
+    expect(full.kind).toBe('ok');
+    if (full.kind === 'ok') {
+      expect(full.truncated).toBe(false);
+      expect(full.projects[500].lastBuildStatus).toBe('Failure');
+    }
   });
 
   it('matches empty, literal and wildcard patterns', () => {

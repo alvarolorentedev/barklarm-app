@@ -5,13 +5,14 @@ Foundation contract: [TEMPLATE.md](TEMPLATE.md) and [0005-universal-diagnostics-
 
 ## 1. Current observer behavior
 
-`src/extensions/cctray/observer/index.ts` calls the configured URL with `GET`, parses `Projects/Project` XML with
-`fast-xml-parser`, and reads `name`, `activity`, `lastBuildStatus`, `lastBuildTime`, `lastBuildLabel` and `webUrl`. An
+`src/extensions/cctray/observer/index.ts` calls the configured URL with `GET`, parses `Projects/Project` XML through the
+shared bounded parser, and reads `name`, `activity`, `lastBuildStatus`, `lastBuildTime`, `lastBuildLabel` and `webUrl`. An
 empty `name` pattern matches every project; `*` matches any run of characters. `activity !== 'Sleeping'` is `CHECKING`;
 otherwise `Success` is `SUCCESS`, `Failure` and `Exception` are `FAILURE`, `Unknown` is `NA`. Failed projects are ranked
-`FAILURE`, `NA`, `CHECKING`, `SUCCESS`, and the first project supplies the link. The exact failure id is
-`failedProjects.map(({ name, lastBuildTime }) => `${name}_${lastBuildTime}`).join(', ')`, in ranked XML order. The
-observer ignores `nextBuildTime` and every attribute outside the list above. It exposes no diagnostic provider or scope.
+`FAILURE`, `NA`, `CHECKING`, `SUCCESS`, and the first project supplies the link. The exact failure id is the sorted failed
+set `${name}_${lastBuildTime || lastBuildLabel || 'unknown'}` joined with `, `, independent of XML order. The monitoring
+path parses the full bounded feed; the provider applies the 500-project evidence cap. The observer exposes a diagnostic
+provider and scope `cctray:<url>#<name>` when a name pattern is configured.
 
 ## 2. Supported API versions
 

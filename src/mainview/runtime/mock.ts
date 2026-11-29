@@ -194,6 +194,15 @@ const graylog = (id: string, alias: string): ObserverConfiguration =>
     streamId: 'stream-1',
   }) as ObserverConfiguration;
 
+const newRelic = (id: string, alias: string): ObserverConfiguration =>
+  ({
+    id,
+    type: 'newRelic',
+    alias,
+    site: 'newrelic.com',
+    apiKey: '',
+  }) as ObserverConfiguration;
+
 const opsgenie = (id: string, alias: string): ObserverConfiguration =>
   ({
     id,
@@ -1108,9 +1117,9 @@ export const mockScenarios: Record<string, MockScenario> = {
   'diagnostics-unsupported': statusScenario(
     'diagnostics-unsupported',
     'A failed integration without diagnostic support.',
-    [sentry('mock-diag-sentry', 'API errors')],
+    [newRelic('mock-diag-newrelic', 'New Relic issues')],
     [Status.FAILURE],
-    ['event-9001'],
+    ['violation-1'],
     { enabled: true, fixtures: {} }
   ),
   'diagnostics-disabled': statusScenario(

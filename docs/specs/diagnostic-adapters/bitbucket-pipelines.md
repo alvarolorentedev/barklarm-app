@@ -11,7 +11,8 @@ Foundation contract: [TEMPLATE.md](TEMPLATE.md) and [0005-universal-diagnostics-
 `uuid`. The exact failure id is `lastPipeline.uuid`, including the braces Bitbucket returns. Status mapping:
 `state !== 'COMPLETED'` is `CHECKING`; `SUCCESSFUL` is `SUCCESS`; `FAILED` and `ERROR` are `FAILURE`; every other
 completed result is `NA`. The observer ignores `target`, `commit`, `created_on`, `completed_on`, `trigger`, `creator`,
-`variables` and `build_seconds_used`. It exposes no diagnostic provider or scope.
+`variables` and `build_seconds_used`. It exposes a diagnostic provider and scope
+`bitbucket:<workspace>/<repo>/<branch>`; the provider validates the pipeline UUID before reading steps or logs.
 
 ## 2. Supported API versions
 

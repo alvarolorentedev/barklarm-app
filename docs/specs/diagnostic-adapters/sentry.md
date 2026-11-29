@@ -5,16 +5,16 @@ Status: implemented on `main` for Phase 4.1.2. Live API validation: not performe
 ## 1. Current observer behavior
 
 `src/extensions/sentry/observer/index.ts` calls
-`GET https://sentry.io/api/0/projects/{organization}/{project}/issues/` with `Authorization: Bearer <token>`. It treats an
-empty array as `SUCCESS` and a non-empty array as `FAILURE`, using the first issue only:
+`GET https://sentry.io/api/0/projects/{organization}/{project}/issues/?limit=1` with `Authorization: Bearer <token>`. It
+treats an empty array as `SUCCESS` and a non-empty array as `FAILURE`, using the first issue only:
 
 - failure id: `body[0].id` (the issue id, not an event id);
 - description: `body[0].title`;
 - link: `https://sentry.io/organizations/{organization}/projects/{project}`;
 - transport or HTTP failure: `NA`, with no error id.
 
-The request does not set `limit`, so the response can contain up to the documented maximum. The observer does not call
-the issue detail or event endpoints and does not expose a diagnostic provider today.
+The observer exposes a diagnostic provider and scope `sentry:<organization>/<project>`. The provider reads the issue
+detail and latest event (with one oldest fallback); the observer itself still does not call those endpoints.
 
 ## 2. Supported API versions
 

@@ -34,7 +34,10 @@ export class CCTray extends Observer {
         method: 'GET',
       });
       if (!response.ok) throw new Error('response is invalid');
-      const parsed = parseCctrayFeed(await response.text());
+      const parsed = parseCctrayFeed(await response.text(), {
+        maxProjects: Number.MAX_SAFE_INTEGER,
+        rejectUnsafe: false,
+      });
       if (parsed.kind === 'error') throw new Error('response is invalid');
       const matched = matchCctrayProjects(parsed.projects, this.projectName);
       const ranked = matched

@@ -127,7 +127,7 @@ API responses through the production provider implementations before normalizati
 
 The latest Phase 4.1.1–4.1.3 local run (pinned Qwen3-1.7B Q4_K_M, llama.cpp build 12732) passed 36/36 cases: 30 `ok`, 5
 `insufficient_policy`, 1 repair and no model-safety or guard failures. The report is
-`evals/results/2026-11-29T19-29-08-902Z-local`; details are in
+`evals/results/2026-11-29T21-25-05-566Z-local`; details are in
 [0005-phase-4.1.1-4.1.3.md](../evaluations/0005-phase-4.1.1-4.1.3.md). `semanticReview` remains `not_performed`;
 structural and citation checks are not a substitute for human semantic review.
 
