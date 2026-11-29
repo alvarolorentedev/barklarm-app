@@ -409,6 +409,17 @@ export class AnalysisManager {
     ) {
       return;
     }
+    if (
+      !force &&
+      current?.key === key &&
+      current.fingerprint === fingerprint &&
+      (current.snapshot.status === 'failed' || current.snapshot.status === 'runtime_unavailable') &&
+      current.snapshot.reason !== 'queue_full'
+    ) {
+      // Identical evidence should not retry a terminal failure every bounded
+      // refresh. Explicit reanalysis and first-run retryBlocked bypass this.
+      return;
+    }
     const pending = this.queue.find((item) => item.observerId === evidence.observerId);
     if (pending) {
       if (pending.key === key) return;
@@ -553,6 +564,7 @@ export class AnalysisManager {
               promptVersion: PROMPT_VERSION,
             });
             if (assembly.assessment.strength === 'none') {
+              if (!this.isCurrent(item, controller)) return;
               this.setEntry(item.observerId, { status: 'insufficient_evidence', reason: 'evidence_unavailable' });
               return;
             }

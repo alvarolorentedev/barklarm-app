@@ -44,7 +44,15 @@ export class Grafana extends Observer {
                 // The failing rule set is the event, not the first rule in the
                 // response. Sorting keeps the identity stable across polls.
                 id: failing.map((rule: any) => String(rule.uid)).join(','),
-                description: failing.map((rule: any) => String(rule.title || rule.uid)).join(', '),
+                description: [
+                  failing
+                    .slice(0, 5)
+                    .map((rule: any) => String(rule.title || rule.uid))
+                    .join(', '),
+                  failing.length > 5 ? `+${failing.length - 5} more` : '',
+                ]
+                  .filter(Boolean)
+                  .join(', '),
               }
             : undefined,
       };

@@ -139,10 +139,10 @@ Status: implementation complete; final validation and independent review recorde
 
 ## Validation
 
-- [x] `bun run check` — format, lint, types, 636 unit/component tests with coverage, renderer build, mock isolation and 28
+- [x] `bun run check` — format, lint, types, 640 unit/component tests with coverage, renderer build, mock isolation and 28
       deterministic evaluations passed.
-- [x] Coverage gates: overall 87.52% lines/statements, 87.00% branches, 82.24% functions; `src/core/**` 95.48%
-      lines/statements, 89.25% branches, 95.12% functions.
+- [x] Coverage gates: overall 87.50% lines/statements, 86.92% branches, 82.24% functions; `src/core/**` 94.59%
+      lines/statements, 88.83% branches, 95.12% functions.
 - [x] `bun run test:e2e` — 39 Playwright tests passed, including the two heterogeneous-evidence journeys.
 - [x] `bun run audit` — no high or critical production dependency advisories.
 - [x] `bun run test:evals:mock` — 28/28 cases passed.
@@ -214,6 +214,13 @@ reported the following issues. All confirmed major issues are resolved.
 | Handoff label could claim stale analysis was included. | The copy button now checks the evidence fingerprint. |
 | Source URLs with credential-like query parameters were accepted. | Shared URL validation rejects credential query names; GitHub signed redirects remain allowed. |
 | `evolvingRefreshMs` fallback used the 30-minute cache TTL. | Falls back to the documented two-minute default. |
+| Non-Latin diagnostic text could be rejected as meaningless. | Token detection uses Unicode letters/numbers; regression test added. |
+| Identical evidence retried a terminal analysis on every evolving refresh. | Same-fingerprint terminal failures now wait for explicit reanalysis; regression test added. |
+| The tokenizer reduction path could write a stale insufficient state. | It re-checks `isCurrent` before writing. |
+| Different titles with identical evidence collapsed. | Title is part of the deduplication key; regression test added. |
+| Handoff analysis text was not bounded by its declared sub-limit. | The analysis block now reports truncation at `maxAnalysisCharacters`. |
+| Grafana could emit an unbounded failing-rule description. | Titles are capped at five plus a count. |
+| Bitbucket completed-but-unknown results were untested. | Added a `COMPLETED` + `RUNNING`/missing-result regression test. |
 
 Residual risks: no live provider API validation; the pinned local model runtime was unavailable, so no real-model run; the
 `EvidenceManager` to `AnalysisManager` event wiring is covered by unit tests on both sides rather than one integration test.

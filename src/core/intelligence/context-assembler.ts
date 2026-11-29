@@ -212,6 +212,7 @@ export function assembleContext(evidence: DiagnosticEvidence, options: ContextAs
     // timestamp and provenance can distinguish two observations.
     const dedupeKey = canonicalJson({
       category: item.category,
+      title: item.title || '',
       content: normalized,
       metadata: item.metadata || {},
       timestamp: item.timestamp || '',

@@ -90,6 +90,22 @@ describe('evidence policy', () => {
     expect(assessment.reasons).toContain('unobserved_alert_template');
   });
 
+  it('accepts meaningful non-Latin diagnostic text', () => {
+    const assessment = assessEvidence(
+      evidence({
+        items: [
+          item({
+            id: 'log:1',
+            category: 'log',
+            content: 'データベース接続に失敗しました',
+          }),
+        ],
+      })
+    );
+    expect(assessment.strength).toBe('limited');
+    expect(assessment.signalItemIds).toEqual(['log:1']);
+  });
+
   it('promotes a concrete failure marker to rich, not a healthy status', () => {
     const healthy = item({
       id: 'log:healthy',

@@ -223,6 +223,28 @@ describe('Bitbucket', () => {
       });
     });
 
+    it('shoulds return NA status if state is COMPLETED and result is RUNNING or missing', async () => {
+      for (const result of [{ name: 'RUNNING' }, undefined]) {
+        const buildNumber = faker.number.int();
+        fetchtMock.mockResolvedValue({
+          json: () =>
+            Promise.resolve({
+              page: 1,
+              values: [
+                {
+                  uuid: faker.lorem.word(),
+                  build_number: buildNumber,
+                  state: { name: 'COMPLETED', result },
+                },
+              ],
+            }),
+          ok: true,
+        });
+        const resultState = await observer.getState();
+        expect(resultState.status).toBe(Status.NA);
+      }
+    });
+
     it('shoulds return CHECKING status if state is not COMPLETED', async () => {
       const buildNumber = faker.number.int();
       fetchtMock.mockResolvedValue({

@@ -186,7 +186,12 @@ function analysisBlock(
     for (const entry of analysis.uncertainty.slice(0, 3)) push(`- ${entry}`, 500);
   }
 
-  return { text: lines.join('\n'), truncated };
+  const text = lines.join('\n');
+  if (text.length <= limits.maxAnalysisCharacters) return { text, truncated };
+  return {
+    text: `${text.slice(0, Math.max(0, limits.maxAnalysisCharacters - 15)).trimEnd()}\n[truncated]`,
+    truncated: true,
+  };
 }
 
 function fit(prefix: string, sections: string[], maxCharacters: number): { text: string; truncated: boolean } {

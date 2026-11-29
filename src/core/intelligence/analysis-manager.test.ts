@@ -434,6 +434,22 @@ describe('analysis manager', () => {
     manager.shutdown();
   });
 
+  it('does not retry a terminal analysis for identical evidence', async () => {
+    const provider = new FakeProvider([new InferenceError('unavailable')]);
+    const manager = managerFor(provider);
+    manager.ingest(evidence());
+    await manager.waitForIdle();
+    expect(provider.calls).toBe(1);
+    manager.ingest(evidence());
+    await manager.waitForIdle();
+    expect(provider.calls).toBe(1);
+
+    manager.reanalyze('observer-1');
+    await manager.waitForIdle();
+    expect(provider.calls).toBe(2);
+    manager.shutdown();
+  });
+
   it('reanalyzes revised evidence under the same failure id and drops the stale snapshot', async () => {
     const revised = { ...JSON.parse(validAnalysis()), summary: 'The revised evidence changed.' };
     const provider = new FakeProvider([validAnalysis(), JSON.stringify(revised)]);

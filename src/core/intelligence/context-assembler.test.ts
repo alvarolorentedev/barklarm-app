@@ -127,6 +127,15 @@ describe('context assembler', () => {
       2
     );
 
+    const differentTitles: DiagnosticEvidence = {
+      ...evidence,
+      items: [
+        { id: 'error:t1', category: 'error', title: 'First title', content: 'same failure', source: testSource },
+        { id: 'error:t2', category: 'error', title: 'Second title', content: 'same failure', source: testSource },
+      ],
+    };
+    expect(assembleContext(differentTitles, { promptVersion: PROMPT_VERSION }).payload.items).toHaveLength(2);
+
     const identical: DiagnosticEvidence = {
       ...evidence,
       items: [
@@ -165,6 +174,16 @@ describe('context assembler', () => {
       comparison: 'gt',
     });
     expect(assembled.assessment.strength).toBe('rich');
+  });
+
+  it('reports no signal when redaction leaves only a placeholder', () => {
+    const dangerous: DiagnosticEvidence = {
+      ...evidence,
+      items: [{ id: 'log:danger', category: 'log', title: 'Command', content: 'rm -rf /', source: testSource }],
+    };
+    const assembled = assembleContext(dangerous, { promptVersion: PROMPT_VERSION });
+    expect(assembled.payload.items[0].content).toContain('[UNTRUSTED COMMAND REDACTED]');
+    expect(assembled.assessment.strength).toBe('none');
   });
 
   it('reapplies sanitization before inference', () => {

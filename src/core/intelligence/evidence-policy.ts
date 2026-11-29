@@ -48,10 +48,11 @@ function meaningfulContent(content: string): boolean {
   const text = String(content ?? '').trim();
   if (text.length < 4) return false;
   if (PLACEHOLDER_ONLY.test(text)) return false;
-  if (!text.replace(PLACEHOLDER, '').trim()) return false;
+  const stripped = text.replace(PLACEHOLDER, '').trim();
+  if (!stripped) return false;
   // Require at least one real token. Punctuation, whitespace and redaction
   // markers alone are not an observation.
-  return /[A-Za-z0-9][A-Za-z0-9_.:/#@-]{2,}/.test(text);
+  return /[\p{L}\p{N}][\p{L}\p{N}_.:/#@-]{2,}/u.test(stripped);
 }
 
 function conditionHasComparison(content: string): boolean {
