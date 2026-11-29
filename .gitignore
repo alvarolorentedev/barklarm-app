@@ -111,3 +111,11 @@ src-tauri/binaries/
 
 # Evaluation artifacts are review outputs, not committed truth snapshots
 evals/results/
+
+# Regenerable marketing capture intermediates
+docs/media/marketing/source/captures/
+docs/media/marketing/source/recordings/
+docs/media/marketing/source/audio/
+docs/media/marketing/source/frames/
+docs/media/marketing/source/capture-manifest.json
+docs/media/marketing/.work/

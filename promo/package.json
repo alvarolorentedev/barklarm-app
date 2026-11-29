@@ -2,10 +2,18 @@
   "name": "barklarm-promo",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts BarklarmPromo out/barklarm-promo.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p",
-    "still": "remotion still src/index.ts BarklarmPromo out/poster.png --frame=50",
+    "browser:ensure": "remotion browser ensure",
+    "render": "remotion render src/index.ts BarklarmPromo out/barklarm-promo.mp4 --codec=h264 --crf=20 --pixel-format=yuv420p --x264-preset=medium",
+    "render:landscape": "remotion render src/index.ts BarklarmPromo ../docs/media/marketing/final/video/barklarm-4-landscape-1080p.mp4 --codec=h264 --crf=20 --pixel-format=yuv420p --x264-preset=medium",
+    "render:portrait": "remotion render src/index.ts BarklarmPortrait ../docs/media/marketing/final/video/barklarm-4-portrait-1080x1920.mp4 --codec=h264 --crf=21 --pixel-format=yuv420p --x264-preset=medium",
+    "render:social": "remotion render src/index.ts BarklarmSocialPreview ../docs/media/marketing/final/video/barklarm-4-social-preview-1080x1920.mp4 --codec=h264 --crf=21 --pixel-format=yuv420p --x264-preset=medium",
+    "render:loop": "remotion render src/index.ts BarklarmLoop out/barklarm-loop.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p --x264-preset=medium",
+    "render:stills": "bash scripts/render-stills.sh",
+    "optimize": "bash scripts/optimize.sh",
+    "render:all": "bash scripts/render-all.sh",
     "check": "node check.mjs"
   },
   "dependencies": {
