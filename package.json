@@ -41,7 +41,11 @@
     "test:evals:local": "bun scripts/evals/run.ts --mode=local",
     "sidecar:smoke": "bun scripts/smoke-sidecar.ts",
     "sidecar:smoke:runtime": "bun scripts/smoke-managed-runtime.ts",
-    "capture:phase3": "bun scripts/capture-phase3.ts"
+    "capture:phase3": "bun scripts/capture-phase3.ts",
+    "capture:marketing": "bun scripts/capture-marketing.ts",
+    "marketing:render": "bun run --cwd promo render:all",
+    "marketing:inventory": "bun scripts/marketing-inventory.mjs",
+    "marketing:check": "bun run --cwd promo check"
   },
   "devDependencies": {
     "@faker-js/faker": "8.4.1",

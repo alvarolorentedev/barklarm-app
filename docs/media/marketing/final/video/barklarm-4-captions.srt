@@ -1,0 +1,28 @@
+1
+00:00:00,000 --> 00:00:04,000
+Barklarm. The radiator for the AI age.
+
+2
+00:00:04,000 --> 00:00:09,000
+More projects. More agents.
+More things to keep an eye on.
+
+3
+00:00:09,000 --> 00:00:16,000
+When something breaks,
+see exactly where it failed.
+
+4
+00:00:16,000 --> 00:00:24,000
+Built-in local AI helps you understand why
+and what to do next.
+
+5
+00:00:24,000 --> 00:00:32,000
+Give your coding agent the context it needs
+to investigate the failure.
+
+6
+00:00:32,000 --> 00:00:36,000
+Know what broke. Understand why.
+Know what to do next.
