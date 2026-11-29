@@ -61,7 +61,8 @@
           "path": "/api/v1/monitor/1001",
           "query": {
             "group_states": "alert,warn"
-          }
+          },
+          "origin": "https://api.datadoghq.com"
         }
       },
       {
@@ -96,7 +97,8 @@
             "page": {
               "limit": 10
             }
-          }
+          },
+          "origin": "https://api.datadoghq.com"
         }
       }
     ]

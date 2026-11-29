@@ -438,6 +438,32 @@ describe('CCTray', () => {
       expect(result.status).toBe(Status.NA);
     });
 
+    it('stops and cancels a streaming response that exceeds the byte limit without Content-Length', async () => {
+      let reads = 0;
+      let cancelled = false;
+      const chunk = new Uint8Array(600_000);
+      fetchtMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: { get: (): string | null => null },
+        body: {
+          getReader: () => ({
+            read: async (): Promise<{ done: boolean; value?: Uint8Array }> => {
+              reads += 1;
+              return reads <= 4 ? { done: false, value: chunk } : { done: true };
+            },
+            cancel: async () => {
+              cancelled = true;
+            },
+          }),
+        },
+      });
+      const result = await new CCTray({ ...config, name: undefined }).getState();
+      expect(result.status).toBe(Status.NA);
+      expect(reads).toBe(4);
+      expect(cancelled).toBe(true);
+    });
+
     it('fails closed on DOCTYPE, ENTITY and malformed XML', async () => {
       for (const text of [
         '<!DOCTYPE x><Projects/>',

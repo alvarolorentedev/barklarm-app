@@ -43,7 +43,8 @@
           "path": "/2.0/repositories/acme/api/pipelines/{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}",
           "query": {
             "fields": "uuid,build_number,state,target.ref_name,target.commit.hash,created_on,completed_on"
-          }
+          },
+          "origin": "https://api.bitbucket.org"
         }
       },
       {
@@ -88,7 +89,8 @@
           "query": {
             "pagelen": "100",
             "fields": "values.uuid,values.state,values.started_on,values.completed_on,values.image.name,values.script_commands.name"
-          }
+          },
+          "origin": "https://api.bitbucket.org"
         }
       },
       {
@@ -99,7 +101,8 @@
         "body": "2026-01-15T10:01:00Z npm test\n2026-01-15T10:01:10Z FAIL src/api.test.ts\n2026-01-15T10:01:11Z AssertionError: expected 200 received 500\n2026-01-15T10:01:12Z Process completed with exit code 1.",
         "request": {
           "method": "GET",
-          "path": "/2.0/repositories/acme/api/pipelines/{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}/steps/{bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb}/log"
+          "path": "/2.0/repositories/acme/api/pipelines/{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}/steps/{bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb}/log",
+          "origin": "https://api.bitbucket.org"
         }
       }
     ]

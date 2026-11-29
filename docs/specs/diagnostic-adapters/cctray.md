@@ -185,6 +185,8 @@ no real server names.
 - Provider fixture test and evaluation fixture: parse each fixture, normalize through `normalizeEvidence`, assert exact
   completeness, ids, item order, metadata and forbidden strings. The `two-projects` evaluation case asserts
   `assessEvidence` strength is `none` and no analysis is requested.
+- Observer: normal large feeds, oversized and streaming responses without Content-Length, stream cancellation, DOCTYPE,
+  ENTITY, malformed XML, over-cap feeds and a failure beyond the diagnostic evidence cap.
 - Mock scenario: `diagnostics-cctray` with two failed projects and the identity-only limitation.
 - Browser journey: open the failed observer, assert the partial identity-only panel, assert no analysis action is
   offered, and recollect without changing the sorted id.

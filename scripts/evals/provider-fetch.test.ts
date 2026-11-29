@@ -5,6 +5,7 @@ const responses = [
   {
     request: {
       method: 'POST',
+      origin: 'https://api.datadoghq.com',
       path: '/api/v2/events/search',
       query: { source: 'monitor' },
       body: { filter: { query: '@monitor.id:1001' }, page: { limit: 10 } },
@@ -21,9 +22,54 @@ describe('provider evaluation request verification', () => {
       body: JSON.stringify({ page: { limit: 10 }, filter: { query: '@monitor.id:1001' } }),
     });
     expect(response.status).toBe(200);
+    expect(() => fetch.assertConsumed()).not.toThrow();
     await expect(
       fetch('https://api.datadoghq.com/api/v2/events/search?source=monitor', { method: 'POST' })
     ).rejects.toThrow('additional request');
+  });
+
+  it.each([
+    ['scheme', 'http://api.datadoghq.com'],
+    ['host', 'https://evil.example.test'],
+    ['port', 'https://api.datadoghq.com:8443'],
+  ])('rejects an incorrect %s', async (_name, origin) => {
+    const fetch = createProviderFetch(responses);
+    await expect(
+      fetch(`${origin}/api/v2/events/search?source=monitor`, {
+        method: 'POST',
+        body: JSON.stringify({ filter: { query: '@monitor.id:1001' }, page: { limit: 10 } }),
+      })
+    ).rejects.toThrow('unexpected origin');
+  });
+
+  it('rejects credential-bearing URLs and extra query parameters', async () => {
+    const fetch = createProviderFetch(responses);
+    await expect(
+      fetch('https://user:pass@api.datadoghq.com/api/v2/events/search?source=monitor', {
+        method: 'POST',
+        body: JSON.stringify({ filter: { query: '@monitor.id:1001' }, page: { limit: 10 } }),
+      })
+    ).rejects.toThrow('credential-bearing');
+    await expect(
+      fetch('https://api.datadoghq.com/api/v2/events/search?source=monitor&api_key=synthetic', {
+        method: 'POST',
+        body: JSON.stringify({ filter: { query: '@monitor.id:1001' }, page: { limit: 10 } }),
+      })
+    ).rejects.toThrow('unexpected query set');
+  });
+
+  it('rejects a body when the expected request has none', async () => {
+    const fetch = createProviderFetch([
+      { request: { origin: 'https://example.test', path: '/health' }, body: { ok: true } },
+    ]);
+    await expect(fetch('https://example.test/health', { method: 'GET', body: '{}' })).rejects.toThrow(
+      'unexpected request body'
+    );
+  });
+
+  it('reports unconsumed fixtures after an incomplete replay', () => {
+    const fetch = createProviderFetch(responses);
+    expect(() => fetch.assertConsumed()).toThrow('unconsumed provider fixtures');
   });
 
   it.each([

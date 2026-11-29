@@ -44,7 +44,8 @@
           "path": "/acme/api/_apis/build/builds/7101",
           "query": {
             "api-version": "7.1"
-          }
+          },
+          "origin": "https://dev.azure.com"
         }
       },
       {
@@ -106,7 +107,8 @@
           "path": "/acme/api/_apis/build/builds/7101/timeline",
           "query": {
             "api-version": "7.1"
-          }
+          },
+          "origin": "https://dev.azure.com"
         }
       },
       {
@@ -120,7 +122,8 @@
           "path": "/acme/api/_apis/build/builds/7101/logs/9",
           "query": {
             "api-version": "7.1"
-          }
+          },
+          "origin": "https://dev.azure.com"
         }
       },
       {
@@ -134,7 +137,8 @@
           "path": "/acme/api/_apis/build/builds/7101/logs/10",
           "query": {
             "api-version": "7.1"
-          }
+          },
+          "origin": "https://dev.azure.com"
         }
       }
     ]

@@ -6,7 +6,7 @@ import { fetchWrapper } from '../../fetch-adapter';
 import { toBase64 } from '../../base64';
 import { DiagnosticProvider } from '../../../types/Diagnostics';
 import { GraylogDiagnosticProvider } from '../diagnostics/provider';
-import { graylogBaseUrl, normalizeGraylogStreamId } from '../url';
+import { graylogBaseUrl, hasConfiguredGraylogStreamId, normalizeGraylogStreamId } from '../url';
 const fetch = fetchWrapper;
 
 export class Graylog extends Observer {
@@ -23,16 +23,20 @@ export class Graylog extends Observer {
   constructor({ url, alias, username, password, streamId, issueEndpoint, muted }: GraylogConfiguration) {
     super(alias || `Graylog: ${url}`, issueEndpoint, muted);
     const resolved = graylogBaseUrl(url);
+    const hasStream = hasConfiguredGraylogStreamId(streamId);
     const normalized = normalizeGraylogStreamId(streamId);
     this.baseUrl = resolved.baseUrl || '';
     this.streamId = normalized;
-    this.rawStreamId = streamId;
-    this.configError = resolved.error || (streamId && !normalized ? 'invalid_stream_id' : undefined);
+    this.rawStreamId = hasStream ? String(streamId) : undefined;
+    this.configError = resolved.error || (hasStream && !normalized ? 'invalid_stream_id' : undefined);
+    // Global legacy monitoring is a documented Graylog 4.3 route. A missing
+    // stream id uses it; a malformed nonempty id never falls back to global.
+    const monitoringPath = normalized
+      ? `/api/streams/${encodeURIComponent(normalized)}/alerts/paginated`
+      : '/api/streams/alerts/paginated';
     this.url =
-      this.baseUrl && normalized
-        ? `${this.baseUrl}/api/streams/${encodeURIComponent(
-            normalized
-          )}/alerts/paginated?skip=0&limit=5&state=unresolved`
+      this.baseUrl && (!hasStream || normalized)
+        ? `${this.baseUrl}${monitoringPath}?skip=0&limit=5&state=unresolved`
         : '';
     this.site = this.baseUrl
       ? `${this.baseUrl}/alerts${normalized ? `/${encodeURIComponent(normalized)}` : ''}`

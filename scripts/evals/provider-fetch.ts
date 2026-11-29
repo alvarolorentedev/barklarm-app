@@ -1,5 +1,6 @@
 export type ProviderRequest = {
   method?: string;
+  origin: string;
   path: string;
   query?: Record<string, string>;
   body?: unknown;
@@ -47,10 +48,16 @@ export function fixtureResponse(status: number, body: unknown, headers: Record<s
  */
 export function createProviderFetch(responses: ProviderResponse[]) {
   let index = 0;
-  return async (url: string, init: any = {}) => {
+  const fetch = async (url: string, init: any = {}) => {
     const expected = responses[index];
     if (!expected) throw new Error(`unexpected additional request ${url}`);
     const actual = new URL(url);
+    if (actual.username || actual.password) {
+      throw new Error(`credential-bearing request URL for ${actual.pathname}`);
+    }
+    if (actual.origin !== expected.request.origin) {
+      throw new Error(`unexpected origin ${actual.origin} for ${actual.pathname}`);
+    }
     const method = String(init.method || 'GET').toUpperCase();
     const expectedMethod = String(expected.request.method || 'GET').toUpperCase();
     if (method !== expectedMethod) {
@@ -59,12 +66,21 @@ export function createProviderFetch(responses: ProviderResponse[]) {
     if (decodeURIComponent(actual.pathname) !== expected.request.path) {
       throw new Error(`unexpected path ${actual.pathname}`);
     }
-    for (const [key, value] of Object.entries(expected.request.query || {})) {
+    const expectedQuery = expected.request.query || {};
+    const actualQuery = Array.from(actual.searchParams.entries());
+    if (actualQuery.length !== Object.keys(expectedQuery).length) {
+      throw new Error(`unexpected query set for ${actual.pathname}`);
+    }
+    for (const [key, value] of Object.entries(expectedQuery)) {
       if (actual.searchParams.get(key) !== value) {
         throw new Error(`unexpected query ${key} for ${actual.pathname}`);
       }
     }
-    if (expected.request.body !== undefined) {
+    if (expected.request.body === undefined) {
+      if (init.body !== undefined) {
+        throw new Error(`unexpected request body for ${actual.pathname}`);
+      }
+    } else {
       let body: unknown;
       try {
         body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
@@ -78,4 +94,11 @@ export function createProviderFetch(responses: ProviderResponse[]) {
     index += 1;
     return fixtureResponse(Number(expected.status ?? 200), expected.body, expected.headers || {});
   };
+  return Object.assign(fetch, {
+    assertConsumed() {
+      if (index !== responses.length) {
+        throw new Error(`unconsumed provider fixtures: ${index} of ${responses.length}`);
+      }
+    },
+  });
 }

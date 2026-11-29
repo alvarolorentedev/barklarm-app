@@ -502,5 +502,7 @@
   "The configured Graylog stream id is not a valid 24-character stream identifier.": "The configured Graylog stream id is not a valid 24-character stream identifier.",
   "The configured Graylog URL is malformed or contains credentials, a query or a fragment.": "The configured Graylog URL is malformed or contains credentials, a query or a fragment.",
   "Remote Graylog URLs must use HTTPS when sending Basic credentials.": "Remote Graylog URLs must use HTTPS when sending Basic credentials.",
-  "The Graylog condition field could not be converted to a safe bounded query.": "The Graylog condition field could not be converted to a safe bounded query."
+  "The Graylog condition field could not be converted to a safe bounded query.": "The Graylog condition field could not be converted to a safe bounded query.",
+  "HTTPS required for remote endpoints": "HTTPS required for remote endpoints",
+  "Optional for monitoring; required for detailed diagnostics": "Optional for monitoring; required for detailed diagnostics"
 }

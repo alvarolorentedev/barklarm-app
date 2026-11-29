@@ -33,15 +33,16 @@ describe('Graylog Monitor', () => {
       />
     );
   });
-  it('marks the stream id as required and explains the legacy requirement', () => {
-    const textfield = screen.getByTestId('textField-Stream ID (required)');
-    expect(textfield).toBeRequired();
-    expect(textfield).toHaveAttribute('placeholder', 'Required for Graylog 4.x legacy alerts');
+  it('explains that the stream id is optional for monitoring and required for diagnostics', () => {
+    const textfield = screen.getByTestId('textField-Stream ID');
+    expect(textfield).not.toBeRequired();
+    expect(textfield).toHaveAttribute('placeholder', 'Optional for monitoring; required for detailed diagnostics');
+    expect(screen.getByTestId('textField-URL')).toHaveAttribute('placeholder', 'HTTPS required for remote endpoints');
   });
 
   describe.each([
     ['URL', 'url', undefined],
-    ['Stream ID (required)', 'streamId', undefined],
+    ['Stream ID', 'streamId', undefined],
     ['Username', 'username', undefined],
     ['Password', 'password', 'password'],
   ])('%s', (label: string, value: string, type: string) => {

@@ -50,7 +50,8 @@
             "skip": "0",
             "limit": "5",
             "state": "unresolved"
-          }
+          },
+          "origin": "https://graylog.example.test"
         }
       },
       {
@@ -88,7 +89,8 @@
             "filter": "streams:5f0f0f0f0f0f0f0f0f0f0f0f",
             "sort": "timestamp:asc",
             "decorate": "false"
-          }
+          },
+          "origin": "https://graylog.example.test"
         }
       }
     ]

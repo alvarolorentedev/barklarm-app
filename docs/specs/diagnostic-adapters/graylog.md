@@ -6,14 +6,15 @@ identity without changing monitoring semantics. Live API validation: not perform
 
 ## 1. Current observer behavior
 
-`src/extensions/graylog/observer/index.ts` calls
-`GET {url}/api/streams[/{streamId}]/alerts/paginated?skip=0&limit=5&state=unresolved` with HTTP Basic auth. It treats
-`total > 0` as `FAILURE` and uses the first unresolved alert: failure id `alerts[0].id` (legacy alert id, not an event
-id), description `alerts[0].description`, link `{url}/alerts[/{streamId}]`, and `NA` on transport or HTTP failure. The
-no-`streamId` form builds `/api/streams/alerts/paginated`, which is not a route of the legacy resource; that resource
-requires `/api/streams/{streamId}/alerts`. The observer exposes a diagnostic provider and scope
-`graylog:<url>/<streamId>` when a stream is configured. The provider performs the bounded message search; event search and
-event definitions remain deferred.
+`src/extensions/graylog/observer/index.ts` calls the verified Graylog 4.3 global route
+`GET {url}/api/streams/alerts/paginated?skip=0&limit=5&state=unresolved` when no stream ID is configured, and
+`GET {url}/api/streams/{streamId}/alerts/paginated?skip=0&limit=5&state=unresolved` for a valid 24-character stream ID.
+A malformed nonempty stream ID fails closed and never falls back to global monitoring. It treats `total > 0` as `FAILURE`
+and uses the first unresolved alert: failure id `alerts[0].id` (legacy alert id, not an event id), description
+`alerts[0].description`, link `{url}/alerts[/{streamId}]`, and `NA` on transport or HTTP failure. Basic monitoring does
+not require a stream ID. Detailed diagnostics require a valid stream ID and otherwise return `stream_required` before any
+log retrieval. The observer exposes a diagnostic provider and scope `graylog:<url>[/{streamId}]`; event search and event
+definitions remain deferred.
 
 ## 2. Supported API versions
 
@@ -23,9 +24,10 @@ is performed.
 
 Two modes were researched: legacy 4.x (`GET /api/streams/{streamId}/alerts/paginated`) and events 5.x+
 (`POST /api/events/search`, `GET /api/events/definitions/{id}`). The legacy path is absent from 5.0+ source trees
-(source-tree observation, not a rendered deprecation notice; `documentation unverified`). The observer is correct only
-for 4.x with `streamId`. Graylog 5.x+ events are individual occurrences; OSS `EventDto` has no unresolved/resolved
-field, so event mode is evidence-only and 4.1.2 does not change status semantics.
+(source-tree observation, not a rendered deprecation notice; `documentation unverified`). Graylog 4.3 monitoring supports
+the verified global and stream-scoped legacy routes; detailed diagnostics remain stream-scoped. Graylog 5.x+ events are
+individual occurrences; OSS `EventDto` has no unresolved/resolved field, so event mode is evidence-only and 4.1.2 does not
+change status semantics.
 
 Version detection uses `GET /api/cluster` (documented example returns `version`), then capability probes for
 `/api/events/definitions/paginated` and `/api/streams/{streamId}/alerts/paginated`. If the version probe is forbidden
@@ -85,10 +87,13 @@ poll timestamps are never identity and ids are opaque strings. A resolution betw
 Legacy mode, stream required:
 1. `GET {url}/api/streams/{streamId}/alerts/paginated?skip=0&limit=5&state=unresolved` — find the alert whose `id`
    equals the failure id; require `triggered_at`, reject a non-null `resolved_at`.
-2. Build the condition query as `<validated-field>:"<literal value>"` or `*`; the value is a quoted literal, so Boolean
-   operators, brackets, wildcards, quotes and backslashes cannot broaden the search. Only a bounded `[A-Za-z0-9_.@-]` field
-   name is accepted; an invalid field/value produces `query_invalid` and no search. The full query is capped at 500
-   characters. Then `GET {url}/api/search/universal/absolute` with `query`, `from`, `to`, `limit=10`, `offset=0`,
+2. Build the condition query as `<validated-field>:"<literal value>"`; the value is a quoted literal, so Boolean operators,
+   brackets, wildcards, quotes and backslashes cannot broaden the search. Only a bounded
+   `[A-Za-z0-9_.@][A-Za-z0-9_.@-]*` field name and a nonempty string value are accepted; leading `-` and reserved boolean
+   fields (`AND`, `OR`, `NOT`, `TO`) are rejected. Missing fields/values, invalid types, unsupported condition types and queries over
+   500 characters produce `query_invalid` and no search; values are never silently truncated. Wildcard `*` is allowed only
+   for explicit `message_count` conditions. Then `GET {url}/api/search/universal/absolute` with `query`, `from`, `to`,
+   `limit=10`, `offset=0`,
    `fields=timestamp,source,message,streams`, `filter=streams:{validated stream id}`, `sort=timestamp:asc`, `decorate=false`.
    `from = triggered_at - min(condition.time ?? 5m, 10m)`, `to = min(now, triggered_at + 10m)`; add `log_window_clamped`.
 
@@ -191,13 +196,13 @@ Every fixture includes an identity-mismatch or missing-primary case and a partia
 
 ## 15. Regression tests
 
-- Unit and fixtures: mode selection, probes, legacy lookup, resolved-alert rejection, event search body, event id
-  validation, definition parsing, query escaping, window clamping, stream truncation, field allowlist, metric validation,
-  budgets, retry classification and partial/unavailable codes; normalize with a fixed `now`.
-- Observer, mock and Playwright: `streamId` required for legacy, URL includes the stream, failure id is the alert id,
-  `getDiagnosticProvider().sourceType === 'graylog'`, `NA` on transport failure; add `diagnostics-graylog-alert` to
-  `src/mainview/runtime/mock.ts`/`mock.test.ts` and assert `Alert`, `Condition`, bounded `Log excerpt`, safe source action
-  and no token/email/IP strings in `e2e/diagnostics.spec.ts`.
+- Unit and fixtures: global and stream-scoped legacy monitoring, malformed stream IDs, literal query quoting, reserved
+  fields, malformed/unsupported/oversized conditions, message-count wildcard search, window clamping, budgets, retries and
+  partial/unavailable codes; normalize with a fixed `now`.
+- Observer, mock and Playwright: global monitoring without `streamId`, detailed diagnostics returning `stream_required`,
+  valid stream URL, failure id equality, `getDiagnosticProvider().sourceType === 'graylog'`, HTTPS/loopback guidance and
+  `NA` on transport failure; add `diagnostics-graylog-alert` to `src/mainview/runtime/mock.ts`/`mock.test.ts` and assert
+  `Alert`, `Condition`, bounded `Log excerpt`, safe source action and no token/email/IP strings in `e2e/diagnostics.spec.ts`.
 - Evaluation: add the `graylog` group to `scripts/evals/run.ts`; deterministic mock evaluations only.
 
 ## 16. Real API validation prerequisites
@@ -212,9 +217,10 @@ role mappings, read-only token behavior, rate limits, retention deletion and lar
 
 ## 17. Known limitations
 
-- Legacy alerts were removed in 5.0 (source-tree observation, no rendered deprecation notice); the observer supports 4.x
-  only, and the stream ID is required. Existing configurations without one fail closed with `stream_required`; invalid
-  IDs fail with `invalid_stream_id`.
+- Legacy alerts were removed in 5.0 (source-tree observation, no rendered deprecation notice); the observer supports 4.x.
+  Monitoring works globally without a stream ID through the verified `/api/streams/alerts/paginated` route. Detailed
+  diagnostics require a valid 24-character stream ID and otherwise return `stream_required`; malformed nonempty IDs fail
+  with `invalid_stream_id` and never fall back to global monitoring.
 - Remote Graylog over plain HTTP is rejected with `insecure_transport`; loopback HTTP remains available for local
   deployments. A base path is preserved, but URL credentials, query strings and fragments are rejected.
 - Graylog 5.x+ `EventDto` has no unresolved/resolved field; event mode is evidence-only and needs a future observer and

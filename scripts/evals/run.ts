@@ -128,9 +128,7 @@ function fixtureFetch(input: any) {
   };
 }
 
-function providerFor(input: any) {
-  const responses = Array.isArray(input.api?.responses) ? input.api.responses : [];
-  const fetchImpl = createProviderFetch(responses) as any;
+function providerFor(input: any, fetchImpl: any) {
   const observer = input.observer || {};
   switch (input.provider) {
     case 'azure-devops':
@@ -196,7 +194,9 @@ function providerFor(input: any) {
 
 async function evidenceFor(input: any): Promise<DiagnosticEvidence> {
   if (input.provider) {
-    const draft = await providerFor(input).collectEvidence(
+    const responses = Array.isArray(input.api?.responses) ? input.api.responses : [];
+    const fetchImpl = createProviderFetch(responses);
+    const draft = await providerFor(input, fetchImpl).collectEvidence(
       {
         observerId: input.observer.id,
         sourceType: input.observer.type,
@@ -205,6 +205,7 @@ async function evidenceFor(input: any): Promise<DiagnosticEvidence> {
       },
       { signal: new AbortController().signal, limits: DIAGNOSTIC_LIMITS }
     );
+    fetchImpl.assertConsumed();
     return normalizeEvidence(draft, {
       observerId: input.observer.id,
       failureId: input.failure.failureId,

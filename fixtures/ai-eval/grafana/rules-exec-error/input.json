@@ -74,7 +74,8 @@
         },
         "request": {
           "method": "GET",
-          "path": "/api/prometheus/grafana/api/v1/rules"
+          "path": "/api/prometheus/grafana/api/v1/rules",
+          "origin": "https://grafana.example.test"
         }
       }
     ]

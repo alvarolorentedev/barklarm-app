@@ -5,6 +5,10 @@ export type GraylogUrlResult = {
 
 const STREAM_ID = /^[0-9a-f]{24}$/i;
 
+export function hasConfiguredGraylogStreamId(value: unknown): boolean {
+  return value !== undefined && value !== null && value !== '';
+}
+
 export function normalizeGraylogStreamId(value: unknown): string | undefined {
   const stream = typeof value === 'string' ? value.trim() : '';
   return STREAM_ID.test(stream) ? stream : undefined;

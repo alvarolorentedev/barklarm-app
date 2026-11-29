@@ -89,10 +89,12 @@ operational data for the exact failed event while the app is running.
   never becomes diagnostic evidence. Opsgenie uses only documented `open` and `closed` examples; an unverified `acked`
   status is `NA` in monitoring and `status_unverified` in diagnostics, never a claimed success or failure.
 - CCTray monitoring reads at most 2,000,000 response bytes and 5,000 projects, rejects DOCTYPE/ENTITY and malformed XML,
-  and fails closed instead of silently dropping a possible failure. Graylog requires a 24-character stream ID, rejects
-  URL credentials/query strings/fragments, permits HTTP Basic only over HTTPS or explicit loopback HTTP, does not follow
-  redirects, and treats condition values as quoted literal phrases. Graylog 5.x event mode is deliberately not wired; New
-  Relic diagnostics remain blocked and its legacy REST observer is retained.
+  and fails closed instead of silently dropping a possible failure. Graylog global monitoring uses the verified
+  `/api/streams/alerts/paginated` route when no stream ID is configured; detailed diagnostics require a valid 24-character
+  stream ID and malformed IDs never fall back to global. Graylog rejects URL credentials/query strings/fragments, permits
+  HTTP Basic only over HTTPS or explicit loopback HTTP, does not follow redirects, treats condition values as quoted
+  literal phrases, and rejects malformed/unsupported/oversized conditions with `query_invalid`. Graylog 5.x event mode is
+  deliberately not wired; New Relic diagnostics remain blocked and its legacy REST observer is retained.
 - A seen marker prevents cache eviction from re-triggering collection on every poll. NA/CHECKING do not clear evidence;
   only SUCCESS, a new failure or the bounded evolving refresh changes it.
 

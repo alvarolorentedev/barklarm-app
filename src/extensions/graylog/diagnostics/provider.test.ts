@@ -151,11 +151,11 @@ describe('GraylogDiagnosticProvider', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it.each(['stream-1', '../stream', '5f0f0f0f0f0f0f0f0f0f0f0', '5f0f0f0f0f0f0f0f0f0f0f0f0'])(
+  it.each(['stream-1', '../stream', 0, false, '5f0f0f0f0f0f0f0f0f0f0', '5f0f0f0f0f0f0f0f0f0f0f0f0'])(
     'rejects invalid stream id %s before any request',
     async (streamId) => {
       const fetchMock = vi.fn();
-      const draft = await provider(fetchMock, { streamId }).collectEvidence(failure(), options());
+      const draft = await provider(fetchMock, { streamId: streamId as any }).collectEvidence(failure(), options());
       expect(draft.completeness).toBe('unavailable');
       expect(draft.limitations).toContain('invalid_stream_id');
       expect(fetchMock).not.toHaveBeenCalled();
@@ -248,15 +248,30 @@ describe('GraylogDiagnosticProvider', () => {
     expect(fetchMock.mock.calls.map((call) => String(call[0])).some((url) => url.includes('/search/'))).toBe(false);
   });
 
-  it('keeps a long literal query within the configured bound', async () => {
+  it('skips log retrieval for an excessively long literal value', async () => {
     const fetchMock = completeFetch({
-      alert: alert({ condition_parameters: { type: 'field_value', field: 'status', value: 'x'.repeat(400) } }),
+      alert: alert({ condition_parameters: { type: 'field_value', field: 'status', value: 'x'.repeat(600) } }),
     });
-    await provider(fetchMock).collectEvidence(failure(), options());
-    const searchUrl = fetchMock.mock.calls.map((call) => String(call[0])).find((url) => url.includes('/search/'));
-    const query = new URL(searchUrl || '').searchParams.get('query') || '';
-    expect(query.length).toBeLessThanOrEqual(500);
-    expect(query.startsWith('status:"')).toBe(true);
+    const draft = await provider(fetchMock).collectEvidence(failure(), options());
+    expect(draft.limitations).toContain('query_invalid');
+    expect(fetchMock.mock.calls.map((call) => String(call[0])).some((url) => url.includes('/search/'))).toBe(false);
+  });
+
+  it.each([
+    ['missing field', { type: 'field_value', value: 'x' }],
+    ['missing value', { type: 'field_value', field: 'status' }],
+    ['numeric value', { type: 'field_value', field: 'status', value: 500 }],
+    ['unsupported type', { type: 'unknown', field: 'status', value: 'x' }],
+    ['invalid field', { type: 'field_content', field: 'status:500 OR *', value: 'x' }],
+    ['prohibited field', { type: 'field_value', field: '-status', value: 'x' }],
+    ['AND field', { type: 'field_value', field: 'AND', value: 'x' }],
+    ['OR field', { type: 'field_value', field: 'OR', value: 'x' }],
+    ['NOT field', { type: 'field_value', field: 'NOT', value: 'x' }],
+  ])('skips log retrieval for a malformed condition: %s', async (_name, parameters) => {
+    const fetchMock = completeFetch({ alert: alert({ condition_parameters: parameters }) });
+    const draft = await provider(fetchMock).collectEvidence(failure(), options());
+    expect(draft.limitations).toContain('query_invalid');
+    expect(fetchMock.mock.calls.map((call) => String(call[0])).some((url) => url.includes('/search/'))).toBe(false);
   });
 
   it('reports an alert identity mismatch as not found', async () => {
@@ -327,14 +342,16 @@ describe('GraylogDiagnosticProvider', () => {
     expect(draft.limitations).toContain('invalid_response');
   });
 
-  it('handles an alert without condition parameters and with an empty message list', async () => {
+  it('does not broaden a search when condition parameters are missing', async () => {
     const fetchMock = completeFetch({
       alert: { id: ALERT, triggered_at: '2026-01-15T10:00:00Z', resolved_at: null, condition_parameters: null },
       messages: [],
     });
     const draft = await provider(fetchMock).collectEvidence(failure(), options());
-    expect(draft.completeness).toBe('complete');
+    expect(draft.completeness).toBe('partial');
+    expect(draft.limitations).toContain('query_invalid');
     expect(draft.items.map((item) => item.id)).toEqual([`alert:${ALERT}`]);
+    expect(fetchMock.mock.calls.map((call) => String(call[0])).some((url) => url.includes('/search/'))).toBe(false);
   });
 
   it('handles missing message ids, sources and timestamps', async () => {

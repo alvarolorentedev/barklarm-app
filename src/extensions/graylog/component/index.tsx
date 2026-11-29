@@ -6,15 +6,15 @@ export const Graylog = ({ observable, index, updateFieldWithValue, translate }: 
     <TextField
       label={translate('URL')}
       variant="standard"
+      placeholder={translate('HTTPS required for remote endpoints')}
       value={observable.url}
       onChange={(event: React.ChangeEvent<HTMLInputElement>) => updateFieldWithValue('url', index, event.target.value)}
     />
     <TextField
-      label={translate('Stream ID (required)')}
+      label={translate('Stream ID')}
       variant="standard"
+      placeholder={translate('Optional for monitoring; required for detailed diagnostics')}
       value={observable.streamId}
-      placeholder={translate('Required for Graylog 4.x legacy alerts')}
-      isRequired
       onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
         updateFieldWithValue('streamId', index, event.target.value)
       }

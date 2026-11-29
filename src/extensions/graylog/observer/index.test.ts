@@ -37,15 +37,32 @@ describe('Graylog', () => {
     fetchMock.mockClear();
   });
 
-  it('requires a stream id before making a request', async () => {
+  it('uses the global legacy endpoint for monitoring when no stream id is configured', async () => {
+    fetchMock.mockResolvedValue(reply({ total: 0, alerts: [] }));
     const observer = new Graylog(config({ streamId: undefined }));
     const result = await observer.getState();
-    expect(result.status).toBe(Status.NA);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.status).toBe(Status.SUCCESS);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${URL}/api/streams/alerts/paginated?skip=0&limit=5&state=unresolved`,
+      expect.objectContaining({ method: 'GET', redirect: 'manual' })
+    );
   });
 
-  it('rejects malformed stream ids before making a request', async () => {
-    const observer = new Graylog(config({ streamId: 'stream-1' }));
+  it('reports a global failed alert', async () => {
+    fetchMock.mockResolvedValue(reply({ total: 1, alerts: [{ id: 'global-alert', description: 'HTTP 500 rate' }] }));
+    const result = await new Graylog(config({ streamId: undefined })).getState();
+    expect(result.status).toBe(Status.FAILURE);
+    expect(result.error?.id).toBe('global-alert');
+  });
+
+  it('reports global monitoring unavailable responses as NA', async () => {
+    fetchMock.mockResolvedValue(reply({}, false));
+    const result = await new Graylog(config({ streamId: undefined })).getState();
+    expect(result.status).toBe(Status.NA);
+  });
+
+  it.each(['stream-1', 0, false])('rejects malformed stream id %s before making a request', async (streamId) => {
+    const observer = new Graylog(config({ streamId: streamId as any }));
     const result = await observer.getState();
     expect(result.status).toBe(Status.NA);
     expect(fetchMock).not.toHaveBeenCalled();

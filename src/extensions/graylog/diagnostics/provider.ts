@@ -17,7 +17,7 @@ import {
   statusOf,
 } from '../../../core/diagnostics/collection';
 import { toBase64 } from '../../base64';
-import { graylogBaseUrl, normalizeGraylogStreamId } from '../url';
+import { graylogBaseUrl, hasConfiguredGraylogStreamId, normalizeGraylogStreamId } from '../url';
 
 const MAX_LOGS = 10;
 const MAX_QUERY = 500;
@@ -37,7 +37,12 @@ function asNumber(value: unknown): number | undefined {
   return Number.isFinite(number) ? number : undefined;
 }
 
-const FIELD = /^[A-Za-z0-9_.@-]{1,100}$/;
+const FIELD = /^[A-Za-z0-9_.@][A-Za-z0-9_.@-]{0,99}$/;
+const RESERVED_FIELDS = new Set(['and', 'or', 'not', 'to']);
+
+function validField(value: string): boolean {
+  return FIELD.test(value) && !RESERVED_FIELDS.has(value.toLowerCase());
+}
 
 function lucenePhrase(value: string): string {
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
@@ -48,16 +53,17 @@ function lucenePhrase(value: string): string {
  * wildcards, quotes and backslashes inside the value cannot change the query.
  */
 function queryFor(parameters: Record<string, unknown> | undefined): { query: string; valid: boolean } {
-  if (!parameters) return { query: '*', valid: true };
+  if (!parameters) return { query: '*', valid: false };
   const type = asString(parameters.type);
+  if (type === 'message_count') return { query: '*', valid: true };
+  if (type !== 'field_value' && type !== 'field_content') return { query: '*', valid: false };
   const field = asString(parameters.field);
-  const value = asString(parameters.value);
-  if ((type === 'field_value' || type === 'field_content') && field && value) {
-    if (!FIELD.test(field)) return { query: '*', valid: false };
-    const query = `${field}:${lucenePhrase(value.slice(0, 300))}`;
-    return query.length <= MAX_QUERY ? { query, valid: true } : { query: '*', valid: false };
+  const value = typeof parameters.value === 'string' ? parameters.value : undefined;
+  if (!field || !validField(field) || value === undefined || !value.trim()) {
+    return { query: '*', valid: false };
   }
-  return { query: '*', valid: true };
+  const query = `${field}:${lucenePhrase(value)}`;
+  return query.length <= MAX_QUERY ? { query, valid: true } : { query: '*', valid: false };
 }
 
 function isIp(value: string): boolean {
@@ -94,7 +100,7 @@ export class GraylogDiagnosticProvider implements DiagnosticProvider {
 
   async collectEvidence(failure: FailureReference, options: EvidenceCollectionOptions): Promise<EvidenceDraft> {
     if (this.configError) return unavailable(this.configError);
-    if (!this.options.streamId) return unavailable('stream_required');
+    if (!hasConfiguredGraylogStreamId(this.options.streamId)) return unavailable('stream_required');
     const streamId = normalizeGraylogStreamId(this.options.streamId);
     if (!streamId) return unavailable('invalid_stream_id');
     const alertId = String(failure.failureId ?? '').trim();
