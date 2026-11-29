@@ -1,8 +1,9 @@
 # Opsgenie diagnostic adapter
 
-Status: maintenance-only specification for 4.1.3. Owns `src/extensions/opsgenie/**`, this spec and
-`fixtures/ai-eval/opsgenie/**`. Refresh policy: `evolving`. The adapter is deliberately minimal: one read-only alert
-request, no write actions, no new product surface, and a removal plan for the Opsgenie shutdown.
+Status: implemented on `main` for Phase 4.1.3; the static capability marker remains off pending live validation. Owns
+`src/extensions/opsgenie/**`, this spec and `fixtures/ai-eval/opsgenie/**`. Refresh policy: `evolving`. The adapter is
+deliberately minimal: one read-only alert request, no write actions, no new product surface, and a removal plan for the
+Opsgenie shutdown.
 
 ## 1. Current observer behavior
 
@@ -22,8 +23,9 @@ An acknowledged (`acked`) alert is still unresolved, but the observer maps it to
 - The current Alert API page documents no activity-log endpoint; only alert fields are activity signals (section 7).
   `GET /v2/alerts/{identifier}/logs` is documentation unverified and must not be called.
 - Product lifecycle gate: Atlassian announced end of sale on 2025-06-04 and end of support on 2027-04-05; access is shut
-  off and unmigrated data deleted on that date. Today is 2026-11-29, so this is maintenance-only; after 2027-04-05 the
-  provider returns `product_unavailable` and must not be presented as working. No Jira Service Management migration here.
+  off and unmigrated data deleted on that date. Today is 2026-11-29, so this is maintenance-only. The provider has no
+  client-side date gate: the API's own availability and a `410` response produce `product_unavailable`. No Jira Service
+  Management migration here.
 
 ## 3. Official documentation references and verification date
 
@@ -56,9 +58,10 @@ is not required and should not be used for the diagnostic key.
 The configured `identifier` is an alert ID and is checked against `data.id`; `tinyId` and `alias` are display or
 deduplication keys, never failure identity.
 
-- `open` and `acked` are unresolved and produce `FAILURE`; `closed` produces `SUCCESS`; an unknown status is
-  `NA`. The JSON status enum beyond `open`/`closed` is documentation unverified; live validation must confirm `acked`
-  and any other value.
+- The official Alert API examples document `open` and `closed`. `open` produces `FAILURE` and `closed` produces
+  `SUCCESS`; the `acknowledged` boolean never changes an open alert to success. If a deployment returns `acked`, it is
+  treated conservatively as unresolved. Any other status is `NA`, never a false success; live validation must confirm the
+  exact values.
 - De-duplication by `alias` increments `count` and updates `lastOccurredAt` on the same alert ID. Repeated polls keep the
   id; notification deduplication works.
 - Closing the alert produces `SUCCESS` and clears evidence. A new alert with the same alias after closure gets a new

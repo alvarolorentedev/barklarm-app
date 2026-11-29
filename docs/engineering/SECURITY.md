@@ -76,6 +76,17 @@ operational data for the exact failed event while the app is running.
   must be HTTP(S). Streamed provider responses are bounded while reading; the text fallback is truncated immediately
   after reading. Source URLs with embedded credentials are rejected.
 - GitHub failure identity is `<run_id>:<run_attempt>`, so a rerun cannot reuse another attempt's evidence.
+- Phase 4.1 adapters use source-specific read-only allowlists: Azure excludes PATs, variables, agent identity and issue
+  `data`; Bitbucket excludes tokens, variables, creator and command bodies; Sentry excludes user, request, breadcrumbs,
+  frame variables and extra data; Graylog excludes IP sources, full messages and arbitrary fields; Datadog excludes monitor
+  messages, creator data, host tags and event messages; Grafana excludes active alert instances and notification settings;
+  Opsgenie excludes description, details, responders, owner and unapproved tags; CCTray reads only six XML attributes and
+  rejects DTD/entity declarations before parsing.
+- Datadog identity is the monitor id plus the sorted failing-group set. `last_triggered_ts` is evidence, never occurrence
+  identity. Grafana uses runtime `health=error` and a runtime probe; the provisioning fallback is monitoring-only and never
+  becomes diagnostic evidence. Opsgenie `open` and `acked` remain unresolved regardless of the acknowledged boolean.
+- Graylog 5.x event mode is deliberately not wired: the observer cannot supply a compatible event identity without
+  changing monitoring semantics. New Relic diagnostics remain blocked; its legacy REST observer is retained.
 - A seen marker prevents cache eviction from re-triggering collection on every poll. NA/CHECKING do not clear evidence;
   only SUCCESS, a new failure or the bounded evolving refresh changes it.
 

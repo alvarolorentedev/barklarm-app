@@ -1,7 +1,7 @@
 # Diagnostic adapter: Bitbucket Pipelines
 
-Status: implementation-ready specification. No adapter code is merged.
-Foundation contract: [TEMPLATE.md](TEMPLATE.md) and [0005-universal-diagnostics-foundation.md](../0005-universal-diagnostics-foundation.md). Live API validation: not performed.
+Status: implemented on `main` for Phase 4.1.1. Live API validation: not performed; synthetic fixtures and browser journeys only.
+Foundation contract: [TEMPLATE.md](TEMPLATE.md) and [0005-universal-diagnostics-foundation.md](../0005-universal-diagnostics-foundation.md).
 
 ## 1. Current observer behavior
 

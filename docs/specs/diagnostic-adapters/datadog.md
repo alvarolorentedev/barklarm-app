@@ -1,7 +1,8 @@
 # Datadog diagnostic adapter
 
-Status: implementation-ready for 4.1.3. Owns `src/extensions/datadog/**`, this spec and `fixtures/ai-eval/datadog/**`.
-Refresh policy: `evolving`. The adapter never changes operational status, notifications, the issue webhook or `State`.
+Status: implemented on `main` for Phase 4.1.3; the static capability marker remains off pending live-instance validation.
+Owns `src/extensions/datadog/**`, this spec and `fixtures/ai-eval/datadog/**`. Refresh policy: `evolving`. The adapter never
+changes operational status, notifications, the issue webhook or `State`.
 
 ## 1. Current observer behavior
 

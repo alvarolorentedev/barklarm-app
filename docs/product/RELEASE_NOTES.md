@@ -145,7 +145,10 @@ overlay.
 
 ## Known limitations
 
-- Detailed diagnostic evidence and agent handoff currently require GitHub Actions. A cancelled or skipped workflow can
+- Detailed diagnostic evidence is implemented for GitHub Actions, Azure DevOps, Bitbucket Pipelines, Sentry, Graylog 4.x
+  legacy alerts, Datadog, Grafana and Opsgenie. CCTray is identity-only. Datadog, Grafana and Opsgenie are not advertised
+  with the detailed badge until live validation. New Relic diagnostics remain blocked, and Graylog 5.x event mode is
+  deferred. A cancelled or skipped workflow can
   still show a failed status without usable evidence.
 - Built-in local AI is implemented for the published desktop targets but has recorded native inference qualification
   only on macOS arm64.

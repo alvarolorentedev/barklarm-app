@@ -1,8 +1,9 @@
 # New Relic diagnostic adapter
 
-Status: gated design for 4.1.3. Owns `src/extensions/newRelic/**`, this spec and `fixtures/ai-eval/new-relic/**`.
-Refresh policy: `evolving`. Do not ship until the gates in sections 2, 6 and 17 close; the legacy observer stays until
-then and diagnostics remain `unsupported`.
+Status: blocked in Phase 4.1.3 by NR-G1 through NR-G5. The legacy observer and monitoring are retained; diagnostics remain
+`unsupported` and no REST v2 fallback is implemented. Owns `src/extensions/newRelic/**`, this spec and
+`fixtures/ai-eval/new-relic/**`. Refresh policy: `evolving` when the gates close. Do not ship until the gates in sections 2,
+6 and 17 close.
 
 ## 1. Current observer behavior
 
@@ -13,6 +14,11 @@ ID, issue/condition identity, entity or state distinction beyond "some violation
 moves the observer to NerdGraph issue identity in the same release, or evidence cannot match `State.error.id`.
 
 ## 2. Supported API versions and ship gates
+
+**Implementation decision (Phase 4.1.3):** deferred. NR-G1 has no backward-compatible account ID source; NR-G2 depends on
+an experimental schema; NR-G3 would migrate the observer and notification identity; NR-G4's filtered-query window is not
+documented; NR-G5 has no authorized sandbox account. The existing REST observer remains untouched and diagnostics stay
+`unsupported`. No REST v2 diagnostic fallback was added.
 
 - REST v2 Alerts (`/v2/alerts_violations.json`) is legacy. New Relic's API Explorer tags it "Deprecation Notice - Alerts
   Violations" and says it will be deprecated after 2024/01; it is still present on 2026-11-29. REST API keys stopped

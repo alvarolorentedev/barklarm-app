@@ -1,8 +1,10 @@
 # Grafana diagnostic adapter
 
-Status: implementation-ready for 4.1.3. Owns `src/extensions/grafana/**`, this spec and `fixtures/ai-eval/grafana/**`.
-Refresh policy: `evolving`. The adapter preserves the existing alert-rule execution-error scope; it does not add general
-alert-state monitoring.
+Status: implemented on `main` for Phase 4.1.3; the static capability marker remains off pending live-instance validation.
+The observer probes runtime health first and falls back to the existing provisioning path only when the runtime route is
+absent (404/405); authentication failures and malformed responses fail closed. Owns `src/extensions/grafana/**`, this spec
+and `fixtures/ai-eval/grafana/**`. Refresh policy: `evolving`. The adapter preserves the alert-rule execution-error scope;
+it does not add general alert-state monitoring.
 
 ## 1. Current observer behavior
 
@@ -20,7 +22,9 @@ configured with `execErrState: 'Error'` reports `FAILURE` today, and a failing r
   route is registered in Grafana source and returns `ok`, `error` or `nodata` (section 3). The oldest Grafana version is
   not stated in public docs; live validation must confirm it. This is unresolved, not an assumption.
 - The legacy Alerting Provisioning API is partially replaced and deprecated; its alert-rule endpoints will be removed in
-  a future release. It is not used because it has no runtime health and its read permission is broader than rule read.
+  a future release. It is not used for evidence because it has no runtime health. The observer may still use it as a
+  monitoring-only fallback when the runtime route returns 404/405; authentication failures and malformed runtime responses
+  fail closed and never fall back.
 - The new Alert rules HTTP API (`/apis/rules.alerting.grafana.app/v1beta1/namespaces/{namespace}/alertrules`) is
   Grafana 13.3+ beta with `status.health`, `status.lastError` and `status.lastEvaluationTime`. It is the long-term
   successor, not the 4.1.3 primary because it needs namespace resolution. Grafana 13 deprecates `/api` in favour of

@@ -1,7 +1,8 @@
 # Work package 4.1.1: Azure DevOps, Bitbucket Pipelines and CCTray
 
-Status: implementation-ready. Depends on the Phase 4.1.0 foundation merge. No adapter code is merged.
-Live API validation: not performed for any provider.
+Status: implemented on `main`. Azure DevOps, Bitbucket Pipelines and CCTray have unit, synthetic fixture, evaluation and
+browser coverage. Live API validation: not performed for any provider; CCTray was exercised only through synthetic protocol
+responses.
 
 ## 1. Scope
 

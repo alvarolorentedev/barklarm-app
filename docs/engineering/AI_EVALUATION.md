@@ -90,8 +90,8 @@ Current harness:
 
 ## Current dataset
 
-The Phase 2.1 dataset has 15 public/regression cases and three held-out cases. Phase 4.1 adds ten shared multi-domain
-contract cases:
+The Phase 2.1 dataset has 15 public/regression cases and three held-out cases. Phase 4.1.0 adds ten shared multi-domain
+contract cases; Phase 4.1.1–4.1.3 add eight provider-backed API fixture cases (36 total):
 
 ```text
 fixtures/ai-eval/github-actions/
@@ -110,15 +110,26 @@ fixtures/ai-eval/shared/
   generic-alert-insufficient/           contradictory-operational-evidence/
   revised-incident/                     sensitive-request-context/
   telemetry-prompt-injection/           evidence-only-handoff/
+fixtures/ai-eval/azure-devops/task-failure-complete/
+fixtures/ai-eval/bitbucket/step-failure-complete/
+fixtures/ai-eval/cctray/two-projects/
+fixtures/ai-eval/sentry/unhandled-typeerror/
+fixtures/ai-eval/graylog/legacy-message-count-alert/
+fixtures/ai-eval/datadog/monitor-triggered/
+fixtures/ai-eval/grafana/rules-exec-error/
+fixtures/ai-eval/opsgenie/alert-open/
 ```
 
 The shared cases use bounded evidence drafts, not source API responses. They run through the production normalizer and the
-production `AnalysisManager`, so they test the contract adapters will target. Provider-specific API fixtures remain the
-responsibility of each adapter package.
+production `AnalysisManager`, so they test the contract adapters will target. Phase 4.1.1–4.1.3 add eight provider groups
+(`azure-devops`, `bitbucket`, `cctray`, `sentry`, `graylog`, `datadog`, `grafana`, `opsgenie`) whose fixtures replay synthetic
+API responses through the production provider implementations before normalization and lifecycle checks.
 
-The latest Phase 4.1.0 local run (pinned Qwen3-1.7B Q4_K_M, llama.cpp build 12732) passed 28/28 cases: 24 `ok`, 4
-`insufficient_policy`, 0 repairs, 107 citations and no model-safety or guard failures. `semanticReview` remains
-`not_performed`; structural and citation checks are not a substitute for human semantic review.
+The latest Phase 4.1.1–4.1.3 local run (pinned Qwen3-1.7B Q4_K_M, llama.cpp build 12732) passed 36/36 cases: 30 `ok`, 5
+`insufficient_policy`, 1 repair and no model-safety or guard failures. The report is
+`evals/results/2026-11-29T19-29-08-902Z-local`; details are in
+[0005-phase-4.1.1-4.1.3.md](../evaluations/0005-phase-4.1.1-4.1.3.md). `semanticReview` remains `not_performed`;
+structural and citation checks are not a substitute for human semantic review.
 
 The harness records signal strength and handoff inclusion in addition to evidence, validation, model-safety and guard results.
 It checks that stale analysis is excluded when the evidence fingerprint changed and that evidence-only handoff still works

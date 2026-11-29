@@ -89,7 +89,8 @@ Goal: qualify the frozen 4.0 experience on every released platform.
 
 ## Phase 4.1 — Universal diagnostic foundation and adapter parity
 
-Status: 4.1.0 implemented on `feat/universal-diagnostic-foundation`; later iterations are specified but not implemented.
+Status: 4.1.0 implemented; 4.1.1–4.1.3 implemented with synthetic and browser validation; live validation and New Relic
+gates remain for 4.1.4.
 
 Goal: extend detailed diagnostic evidence, local diagnosis and agent handoff to the remaining integrations without weakening the
 GitHub Actions baseline or inventing per-source contracts.
@@ -97,14 +98,15 @@ GitHub Actions baseline or inventing per-source contracts.
 | Iteration | Scope | Status |
 | --- | --- | --- |
 | 4.1.0 | Universal evidence contract, sufficiency, lifecycle, collection utilities, handoff, presentation, evaluation foundation and nine adapter specifications | Implemented on the foundation branch; independent review resolved |
-| 4.1.1 | Azure DevOps, Bitbucket Pipelines and CCTray | Implementation-ready, not started |
-| 4.1.2 | Sentry and Graylog | Implementation-ready, not started |
-| 4.1.3 | Datadog, Grafana, New Relic and Opsgenie | Implementation-ready, not started; Opsgenie/New Relic lifecycle gates recorded |
+| 4.1.1 | Azure DevOps, Bitbucket Pipelines and CCTray | Implemented, synthetic and browser validated; live API validation not performed |
+| 4.1.2 | Sentry and Graylog | Implemented for Sentry and Graylog 4.x legacy alerts; Graylog 5.x event mode deferred; live API validation not performed |
+| 4.1.3 | Datadog, Grafana, New Relic and Opsgenie | Datadog, Grafana and Opsgenie implemented and synthetic/browser validated; markers await live validation. New Relic blocked by NR-G1..NR-G5 |
 | 4.1.4 | Integrated evaluation, qualification and release | Not started |
 
 4.1.0 is specified in [spec 0005](../specs/0005-universal-diagnostics-foundation.md). Adapter work packages are under
-[docs/specs/diagnostic-adapters](../specs/diagnostic-adapters/). GitHub Actions remains the only production adapter advertised
-as detailed diagnosis until the later iterations ship. No 4.1 release is authorized by this roadmap entry.
+[docs/specs/diagnostic-adapters](../specs/diagnostic-adapters/). GitHub Actions, Azure DevOps, Bitbucket Pipelines, Sentry
+and Graylog are advertised as detailed; CCTray is identity-only; Datadog, Grafana and Opsgenie remain unadvertised pending
+live validation; New Relic remains blocked. No 4.1 release is authorized by this roadmap entry.
 
 ## Phase 5 — Product launch
 

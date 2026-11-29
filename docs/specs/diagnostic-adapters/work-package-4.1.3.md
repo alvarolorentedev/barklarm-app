@@ -1,7 +1,10 @@
 # Work package 4.1.3: Datadog, Grafana, New Relic and Opsgenie
 
-Status: implementation-ready for Datadog, Grafana and Opsgenie; New Relic is gated. Depends on the Phase 4.1.0
-foundation merge. No adapter code is merged. Live API validation: not performed for any provider.
+Status: Datadog, Grafana and Opsgenie implemented on `main` with unit, synthetic fixture, evaluation and browser coverage;
+their static capability markers remain off pending live validation. Grafana probes the runtime rules endpoint first and
+falls back to the existing provisioning monitoring path only on 404/405; authentication failures and malformed responses
+fail closed. Permanent migration to runtime health remains a Phase 4.1.4 live-validation decision. New Relic is blocked by
+NR-G1..NR-G5 and its legacy observer is retained. Live API validation: not performed for any provider.
 
 ## 1. Scope
 

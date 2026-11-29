@@ -1,7 +1,8 @@
 # Work package 4.1.2 — Sentry and Graylog diagnostic adapters
 
-Status: specification for implementation after the Phase 4.1.0 foundation merges. No adapter code exists under this
-package yet. Live API validation: not performed; the provider specs record documentation research only.
+Status: implemented on `main` for Sentry and Graylog 4.x legacy alerts. Graylog 5.x event mode is deferred because the
+observer cannot supply a compatible event identity without changing monitoring semantics. Live API validation: not performed;
+the provider specs record documentation research and synthetic validation only.
 
 ## Scope
 

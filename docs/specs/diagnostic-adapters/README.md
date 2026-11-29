@@ -1,13 +1,17 @@
 # Diagnostic adapter workstreams
 
-This directory contains implementation-ready specifications for the integrations that gain detailed diagnostic evidence after
-Phase 4.1.0. The foundation is specified in
+This directory contains the implementation specifications and support matrix for the integrations that gain diagnostic
+evidence after Phase 4.1.0. The foundation is specified in
 [0005-universal-diagnostics-foundation.md](../0005-universal-diagnostics-foundation.md); the failure identity matrix is in
 [failure-identity-matrix.md](failure-identity-matrix.md); the adapter security checklist is in
 [security-checklist.md](security-checklist.md).
 
 These specifications are documentation research, not live API validation. Each records its verification date, unresolved
 points and the prerequisites for a future live run.
+
+## Implementation status
+
+See [support-matrix.md](support-matrix.md) for implemented, tested, live-validated and gated capabilities.
 
 ## Packages
 
@@ -29,7 +33,7 @@ The foundation owns the shared contracts. Adapter packages must not change them 
 | Handoff and presentation | `src/core/handoff.ts`, `src/core/presentation/radiator.ts`, `src/mainview/components/Diagnostics/**` | Foundation-owned. Adapters add labels only when a new category is approved. |
 | Source extension | `src/extensions/<source>/**` | Owned by exactly one adapter package. |
 | Registration maps | `src/extensions/observerBuiderMap.ts`, `observersComponentBuilderMap.tsx`, `observersTitleBuilderMap.ts`, `observersfromLinkParser.ts` | One entry per adapter. Rebase before review; do not reformat the file. |
-| Capability marker | `src/mainview/components/radiator/integration.ts` | Add one `CAPABILITIES` entry (`identity` or `detailed`). `detailed` is required for the "Detailed diagnosis" badge; GitHub remains the only detailed entry until an adapter ships. |
+| Capability marker | `src/mainview/components/radiator/integration.ts` | Add one `CAPABILITIES` entry (`identity` or `detailed`). `detailed` is required for the "Detailed diagnosis" badge; 4.1.3 providers stay off until live validation. |
 | Mock runtime | `src/mainview/runtime/mock.ts`, `mock.test.ts`, `e2e/**` | Add scenarios; do not reorder existing scenarios. |
 | Translations | `src/assets/translations/en.json`, `es.json` | Add keys to both files in the same commit. |
 | Evaluation fixtures | `fixtures/ai-eval/**`, `scripts/evals/run.ts` | Provider-specific fixtures in a new group; shared contract fixtures stay shared. |

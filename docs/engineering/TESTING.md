@@ -10,7 +10,7 @@ compiles; it is complete when the relevant checks prove the required behavior.
 | Core unit                 | `src/core/*.test.ts`                         | Vitest + jsdom               |
 | Core diagnostics          | `src/core/diagnostics/*.test.ts`             | Vitest + jsdom               |
 | Extension observers       | `src/extensions/<name>/observer/*.test.ts`   | Vitest, mocked fetch adapter |
-| Extension diagnostics     | `src/extensions/github/diagnostics/*.test.ts`| Vitest, deterministic fetch  |
+| Extension diagnostics     | `src/extensions/*/diagnostics/*.test.ts`      | Vitest, deterministic fetch  |
 | Extension components      | `src/extensions/<name>/component/*.test.tsx` | Testing Library              |
 | Mainview pages/components | `src/mainview/**/*.test.tsx`                 | Testing Library              |
 | Browser acceptance        | `e2e/*.spec.ts`                              | Playwright + mock runtime    |
@@ -45,14 +45,18 @@ functions overall. Phase 3: 87.48% lines/statements, 86.05% branches, 80.59% fun
 87.02% lines/statements, 86.19% branches, 80.53% functions overall. Two-window revision: 86.90% lines/statements,
 86.28% branches, 81.79% functions overall; `src/core/**` is 95.47% lines/statements, 89.50% branches and 95.00%
 functions. Phase 4.1.0: 87.52% lines/statements, 87.04% branches, 82.26% functions overall; `src/core/**` is 94.59%
-lines/statements, 88.83% branches and 95.12% functions. All gates pass. The new code is covered by focused projection,
+lines/statements, 88.83% branches and 95.12% functions. Phase 4.1.1–4.1.3: 89.80% lines/statements, 86.66% branches and
+84.23% functions overall; `src/core/**` is 95.53% lines/statements, 89.90% branches and 95.12% functions. All gates pass. The new code is covered by focused projection,
 summary, observer list, drag-and-drop, tray-shell, tray RPC bridge/client, component, route, metadata, collection,
 lifecycle and handoff tests, not exclusions. Gates in `vitest.config.ts`:
 
 - overall: 78% lines, statements and functions; 86% branches;
 - `src/core/**`: 90% lines, statements and functions; 85% branches.
 
-These are regression floors, not targets. The desktop shell is thin and 0% covered in jsdom because it requires Tauri;
+Phase 4.1.1–4.1.3 validation: `bun run check` passed with 36/36 deterministic evaluations; `bun run test:e2e` passed 48
+browser tests; `bun run audit` found no high or critical production advisories; the opt-in local run passed 36/36 with the
+pinned model/runtime. Provider unit tests cover identity mismatch, partial/unavailable responses, caps, cancellation,
+sanitization and privacy exclusions. These are regression floors, not targets. The desktop shell is thin and 0% covered in jsdom because it requires Tauri;
 it is validated through type checking, native checks and manual/release smoke tests. Do not exclude real logic from
 coverage to raise the number. Add behavior-focused tests or document the gap.
 

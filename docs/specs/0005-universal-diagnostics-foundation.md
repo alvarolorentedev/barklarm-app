@@ -2,8 +2,10 @@
 
 ## Status
 
-Implemented on `feat/universal-diagnostic-foundation` for Phase 4.1.0. The nine production adapters are specified but not
-implemented. Native interactive qualification and live provider API validation remain out of scope.
+Implemented on `main` for Phase 4.1.0. Phase 4.1.1, 4.1.2 and 4.1.3 adapters are implemented for Azure DevOps,
+Bitbucket Pipelines, CCTray, Sentry, Graylog 4.x legacy alerts, Datadog, Grafana and Opsgenie. New Relic remains blocked by
+NR-G1..NR-G5 and Graylog 5.x event mode is deferred. Native interactive qualification and live provider API validation
+remain out of scope; see [the support matrix](diagnostic-adapters/support-matrix.md).
 
 ## Problem
 
@@ -131,21 +133,22 @@ A rich provider can return partial or unavailable evidence for one occurrence; d
 Production integrations without a provider continue to report `unsupported`.
 
 Presentation uses a static capability marker, `DiagnosticCapability = 'none' | 'identity' | 'detailed'`. `detailed` is the
-only level that displays the "Detailed diagnosis" badge. GitHub Actions is the only detailed entry in 4.1.0; a future
-adapter with execution-only evidence can be `identity` without advertising analysis.
+only level that displays the "Detailed diagnosis" badge. 4.1.0 shipped GitHub Actions as the only detailed entry; 4.1.1
+and 4.1.2 add Azure DevOps, Bitbucket, Sentry and Graylog, CCTray is identity-only, and the 4.1.3 markers remain off until
+their live-validation gates close.
 
 | Source | Monitoring | Registered provider (4.1.0) | Potential depth | Intelligence | Handoff |
 | --- | --- | --- | --- | --- | --- |
 | GitHub Actions | Yes | Yes, detailed | Execution, job, step, error, log | Eligible when a collected signal survives assembly | Yes |
-| Azure DevOps | Yes | No | Execution, job, step, error, log (specified) | Not until 4.1.1 | Not until 4.1.1 |
-| Bitbucket Pipelines | Yes | No | Execution, step, error, log (specified) | Not until 4.1.1 | Not until 4.1.1 |
-| CCTray | Yes | No | Execution identity only (specified) | Not planned: no diagnostic signal | Evidence-only after 4.1.1 |
-| Datadog | Yes | No | Alert, condition, event, resource; evaluated value unavailable in the monitor response (specified) | Not until 4.1.3 | Not until 4.1.3 |
-| Sentry | Yes | No | Exception, stack, event, resource (specified) | Not until 4.1.2 | Not until 4.1.2 |
-| Graylog | Yes | No | Alert, bounded log (specified) | Not until 4.1.2 | Not until 4.1.2 |
-| New Relic | Yes | No | Alert/issue, entity/activity; condition context unresolved (specified) | Not until 4.1.3 | Not until 4.1.3 |
-| Opsgenie | Yes | No | Alert, event/activity, resource (specified) | Not until 4.1.3 | Not until 4.1.3 |
-| Grafana | Yes | No | Alert, condition, error, event within execution-error scope (specified) | Not until 4.1.3 | Not until 4.1.3 |
+| Azure DevOps | Yes | Yes, detailed | Execution, job, step, error, log | Eligible with a task issue or error excerpt | Yes |
+| Bitbucket Pipelines | Yes | Yes, detailed | Execution, step, error, log | Eligible with a state error or error log excerpt | Yes |
+| CCTray | Yes | Yes, identity-only | Execution identity only | No: no diagnostic signal | Evidence-only |
+| Datadog | Yes | Yes, detailed (marker off pending live validation) | Alert, condition, event, resource; evaluated value unavailable | Eligible from a condition or event context | Yes |
+| Sentry | Yes | Yes, detailed | Exception, stack, event, resource | Eligible with an exception or stack | Yes |
+| Graylog | Yes | Yes, detailed for 4.x legacy alerts | Alert, condition, bounded log | Eligible with a condition or log excerpt | Yes |
+| New Relic | Yes | No, blocked | Alert/issue, entity/activity; condition context unresolved | No | No |
+| Opsgenie | Yes | Yes, limited (marker off pending live validation) | Alert, event/activity, resource | Eligible as limited alert context | Yes |
+| Grafana | Yes | Yes, detailed (marker off pending live validation) | Alert, condition, error, resource within execution-error scope | Eligible with a runtime `lastError` | Yes |
 
 "Potential depth" is an adapter target, not a promise: permissions, retention and source data can reduce it to partial or
 unavailable for a particular occurrence.
@@ -261,7 +264,8 @@ Two deterministic mock scenarios exercise heterogeneous evidence through the sam
 - `diagnostics-application-exception`: Sentry-style exception, stack, event and resource, with no jobs or logs.
 - `diagnostics-metric-alert`: Datadog-style alert, condition, metric, resource and event, with no jobs or steps.
 
-GitHub Actions remains the only production adapter advertised as detailed diagnosis until the later packages ship.
+GitHub Actions, Azure DevOps, Bitbucket Pipelines, Sentry and Graylog are advertised as detailed; CCTray is identity-only.
+Datadog, Grafana and Opsgenie remain implemented but unadvertised until their live-validation gates close.
 
 ## Evaluation
 
@@ -297,6 +301,7 @@ validation.
 ## Adapter readiness
 
 - [Adapter workstream index](diagnostic-adapters/README.md)
+- [Adapter support matrix](diagnostic-adapters/support-matrix.md)
 - [Adapter specification template](diagnostic-adapters/TEMPLATE.md)
 - [Failure identity matrix](diagnostic-adapters/failure-identity-matrix.md)
 - [Security and privacy checklist](diagnostic-adapters/security-checklist.md)

@@ -1,7 +1,6 @@
 # Sentry diagnostic adapter
 
-Status: implementation-ready specification for work package 4.1.2. The adapter is not implemented by this document.
-Live API validation: not performed. Documentation research is not live validation.
+Status: implemented on `main` for Phase 4.1.2. Live API validation: not performed. Documentation research is not live validation.
 
 ## 1. Current observer behavior
 

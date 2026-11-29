@@ -167,6 +167,23 @@ Status: implementation complete; final validation and independent review recorde
 - [x] Opsgenie minimal-sustainable and New Relic NerdGraph decisions recorded as gates.
 - [x] No adapter implemented in this phase.
 
+## Phase 4.1.1–4.1.3 implementation
+
+- [x] Azure DevOps, Bitbucket Pipelines, CCTray, Sentry, Graylog 4.x legacy alerts, Datadog, Grafana and Opsgenie providers implemented.
+- [x] Provider-local identity, bounded collection, privacy allowlists and evolving/immutable refresh policies.
+- [x] Synthetic API fixtures, evaluation groups, mock scenarios and browser journeys added.
+- [x] CCTray identity-only behavior preserved; no synthetic error item.
+- [x] Grafana runtime probe with route-absent fallback and fail-closed auth/malformed handling.
+- [x] Graylog 5.x event mode deferred; legacy 4.x path supported.
+- [x] Opsgenie open/acked unresolved and closed resolved; no date-based client shutdown.
+- [x] New Relic blocked by NR-G1..NR-G5; legacy monitoring retained.
+- [x] 4.1.3 capability markers remain off pending live validation.
+- [x] `bun run check` passed with 36/36 deterministic evaluations and coverage gates.
+- [x] `bun run test:e2e` passed 48 browser tests.
+- [x] `bun run audit` found no high or critical production dependency advisories.
+- [x] Local real-model run passed 36/36 with the pinned model/runtime (`evals/results/2026-11-29T19-29-08-902Z-local`).
+- [ ] Live API validation for all providers remains a Phase 4.1.4 qualification task.
+
 ## Release hygiene
 
 - [x] No release, tag or repository setting changed.

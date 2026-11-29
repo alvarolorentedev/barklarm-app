@@ -1,7 +1,7 @@
 # Graylog diagnostic adapter
 
-Status: implementation-ready specification for work package 4.1.2. The adapter is not implemented by this document.
-Live API validation: not performed. Documentation research is not live validation.
+Status: legacy 4.x alert adapter implemented on `main` for Phase 4.1.2. Event mode is deferred because the observer cannot
+supply a compatible event identity without changing monitoring semantics. Live API validation: not performed.
 
 ## 1. Current observer behavior
 
@@ -14,7 +14,11 @@ requires `/api/streams/{streamId}/alerts`. No event definition, event search or 
 
 ## 2. Supported API versions
 
-Two modes: legacy 4.x (`GET /api/streams/{streamId}/alerts/paginated`) and events 5.x+
+**4.1.2 implementation:** only the legacy 4.x alert path is wired. Event mode remains a documented target but is deferred:
+the observer cannot supply a compatible event id without changing monitoring semantics. No version probe or mode migration
+is performed.
+
+Two modes were researched: legacy 4.x (`GET /api/streams/{streamId}/alerts/paginated`) and events 5.x+
 (`POST /api/events/search`, `GET /api/events/definitions/{id}`). The legacy path is absent from 5.0+ source trees
 (source-tree observation, not a rendered deprecation notice; `documentation unverified`). The observer is correct only
 for 4.x with `streamId`. Graylog 5.x+ events are individual occurrences; OSS `EventDto` has no unresolved/resolved
