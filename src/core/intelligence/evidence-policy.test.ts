@@ -106,6 +106,102 @@ describe('evidence policy', () => {
     expect(assessment.signalItemIds).toEqual(['log:1']);
   });
 
+  it('respects observed=false while preserving absent-flag compatibility', () => {
+    const unobserved = item({
+      id: 'error:unobserved',
+      category: 'error',
+      content: 'error TS2322: a concrete failure',
+      metadata: { observed: false },
+    });
+    const observed = item({
+      id: 'error:observed',
+      category: 'error',
+      content: 'authentication failed',
+      metadata: { observed: true },
+    });
+    const absent = item({
+      id: 'error:absent',
+      category: 'error',
+      content: 'authentication failed',
+    });
+
+    const unobservedResult = assessEvidence(evidence({ items: [unobserved] }));
+    expect(unobservedResult.strength).toBe('none');
+    expect(unobservedResult.reasons).toContain('unobserved');
+
+    expect(assessEvidence(evidence({ items: [observed] })).strength).toBe('limited');
+    expect(assessEvidence(evidence({ items: [absent] })).strength).toBe('limited');
+
+    const mixed = assessEvidence(evidence({ items: [unobserved, observed] }));
+    expect(mixed.strength).toBe('limited');
+    expect(mixed.signalItemIds).toEqual(['error:observed']);
+
+    const assembled = assessAssembledContext(
+      [
+        {
+          id: 'error:unobserved',
+          category: 'error',
+          content: 'error TS2322: a concrete failure',
+          metadata: { observed: false },
+        },
+        { id: 'error:observed', category: 'error', content: 'authentication failed', metadata: { observed: true } },
+      ],
+      evidence({ items: [unobserved, observed] })
+    );
+    expect(assembled.strength).toBe('limited');
+    expect(assembled.signalItemIds).toEqual(['error:observed']);
+  });
+
+  it('rejects an invalid observation flag instead of treating it as absent', () => {
+    const invalid = item({
+      id: 'error:invalid-observed',
+      category: 'error',
+      content: 'error TS2322: a concrete failure',
+      metadata: { observed: 'false' as never },
+    });
+    const assessment = assessEvidence(evidence({ items: [invalid] }));
+    expect(assessment.strength).toBe('none');
+    expect(assessment.reasons).toContain('invalid_metadata');
+  });
+
+  it('does not let observed=false bypass malformed structured metadata', () => {
+    const malformed = item({
+      id: 'metric:unobserved-malformed',
+      category: 'metric',
+      content: 'p95 latency 1840 ms',
+      metadata: {
+        metric: 'http.server.duration',
+        value: '1840' as never,
+        threshold: 1000,
+        comparison: 'gt',
+        observed: false,
+      },
+    });
+    const assessment = assessEvidence(evidence({ items: [malformed] }));
+    expect(assessment.strength).toBe('none');
+    expect(assessment.reasons).toContain('invalid_structured_metadata');
+  });
+
+  it('allows a derived observation even when explicitly not directly observed', () => {
+    const derived = item({
+      id: 'metric:derived',
+      category: 'metric',
+      content: 'p95 latency 1840 ms; threshold 1000 ms',
+      metadata: {
+        metric: 'http.server.duration',
+        value: 1840,
+        unit: 'ms',
+        threshold: 1000,
+        comparison: 'gt',
+        observed: false,
+        derived: true,
+      },
+    });
+    const assessment = assessEvidence(evidence({ items: [derived] }));
+    expect(assessment.strength).toBe('rich');
+    expect(assessment.signalItemIds).toEqual(['metric:derived']);
+  });
+
   it('promotes a concrete failure marker to rich, not a healthy status', () => {
     const healthy = item({
       id: 'log:healthy',

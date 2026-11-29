@@ -110,6 +110,12 @@ visible for inspection. Valid metadata survives normalization, the context metad
 Structured condition metadata is metric-centric: include `metric`, `value`, `threshold` and `comparison`, or keep the
 threshold comparison in content-only form.
 
+`observed: false` marks contextual information. It cannot independently authorize inference or be counted as an observed
+diagnostic signal, but it remains available to the model as context when another item authorizes analysis. `derived: true`
+marks a calculation from actual observations and remains eligible even when `observed: false`; a derivation is not the same
+as an unobserved claim. An absent `observed` flag preserves compatibility with GitHub evidence. The same rule runs before
+and after context assembly.
+
 ## Capability model
 
 No registry or marketplace is introduced. The six capability dimensions are derived:
@@ -153,6 +159,8 @@ The policy does not count categories or items. It evaluates each item's content,
 - An alert with unresolved `{{...}}` template placeholders is not an observed event, even when the record has a
   timestamp; a metric, event or rendered message must carry the observation.
 - A metric or condition with malformed structured metadata is not a signal.
+- An item explicitly marked `observed: false` is context only and does not count as a signal; a `derived: true`
+  calculation from actual observations remains eligible.
 - A failed execution, job or step is context, not a cause.
 - An alert or metric is a symptom, not a proven cause.
 - An exception with a stack trace identifies a location, not necessarily the cause.
@@ -280,7 +288,8 @@ model run remains opt-in, and `semanticReview` remains `not_performed` unless a 
 | Run | Cases | Result |
 | --- | --- | --- |
 | Pre-change deterministic mock | 18 | 18/18 pass; report `evals/results/2026-11-29T16-11-09-293Z-mock` |
-| Post-change deterministic mock | 28 | 28/28 pass; report `evals/results/2026-11-29T17-23-57-524Z-mock` |
+| Post-change deterministic mock | 28 | 28/28 pass; report `evals/results/2026-11-29T17-44-47-640Z-mock` |
+| Post-change real model, local | 28 | 28/28 pass; report `evals/results/2026-11-29T17-38-23-043Z-local`; 24 `ok`, 4 `insufficient_policy`; 0 repairs; 107 citations; semantic review not performed |
 
 Final command results are recorded in the checklist and pull request. Provider documentation research is not live API
 validation.

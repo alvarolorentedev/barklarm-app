@@ -25,7 +25,7 @@ explicit approval.
 | 18  | Managed runtime start/stop is serialized; a stale marker alone never authorizes signalling a process.                                           | Rust lifecycle/identity tests; native smoke |
 | 19  | Model activation requires a manifest-bound record and a full SHA-256; lightweight status checks do not hash every refresh.                     | Rust verification tests; native smoke |
 | 20  | Evidence expiry/eviction/recollection or a changed evidence fingerprint invalidates analysis; handoff never includes analysis for another revision. Retention is pruned independently of UI reads. | Evidence/analysis/handoff tests |
-| 21  | Evidence sufficiency is content- and provenance-aware and is rechecked on the final assembled context; category counts alone never authorize inference. | Evidence-policy and analysis-manager tests |
+| 21  | Evidence sufficiency is content- and provenance-aware and is rechecked on the final assembled context; category counts alone never authorize inference, `observed: false` is contextual, and `derived: true` calculations remain eligible. | Evidence-policy and analysis-manager tests |
 
 ## State boundaries
 

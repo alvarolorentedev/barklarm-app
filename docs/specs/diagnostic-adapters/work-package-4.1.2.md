@@ -43,7 +43,7 @@ provider across a schema change is more expensive than waiting.
 | Area | File | Rule |
 | --- | --- | --- |
 | Evidence envelope | `src/types/Diagnostics.ts` | Schema 2, categories, `FailureReference`, `refreshPolicy`; no field additions |
-| Metadata validation | `src/core/diagnostics/metadata.ts` | Metric `value`/`threshold` are finite numbers; comparison enum only |
+| Metadata validation | `src/core/diagnostics/metadata.ts` | Metric `value`/`threshold` are finite numbers; comparison enum only; `observed: false` is contextual and `derived: true` calculations remain eligible |
 | Normalization | `src/core/diagnostics/normalize.ts` | Adapter returns `EvidenceDraft`; core sanitizes, dedupes and truncates |
 | Collection utilities | `src/core/diagnostics/collection.ts` | Bounded reads, deadlines, safe URLs, retryable status classification |
 | Lifecycle | `src/core/diagnostics/evidence-manager.ts` | Manager schedules, retries, cancels, evicts and rejects stale results |

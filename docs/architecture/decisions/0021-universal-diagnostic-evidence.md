@@ -38,6 +38,8 @@ incident would stay permanently stale because the failure id did not change.
   restart and are re-collected.
 - A malformed metric lowers completeness and cannot trigger inference on its own. Valid metric metadata survives normalization,
   context assembly and handoff.
+- `observed: false` is contextual and cannot independently authorize inference; `derived: true` calculations from actual
+  observations remain eligible. The same rule runs before and after assembly.
 - A revised evidence fingerprint hides stale analysis but does not block evidence-only handoff.
 - Adapters must declare their refresh policy and occurrence identity; they cannot rely on poll timestamps or array position.
 - The sanitizer remains a safety net, not a proof. Absolute privacy claims are not supported.

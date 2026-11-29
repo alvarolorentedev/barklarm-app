@@ -176,6 +176,77 @@ describe('context assembler', () => {
     expect(assembled.assessment.strength).toBe('rich');
   });
 
+  it('rechecks observed=false after assembly and keeps it as context', () => {
+    const unobservedOnly: DiagnosticEvidence = {
+      ...evidence,
+      items: [
+        {
+          id: 'metric:unobserved',
+          category: 'metric',
+          title: 'Unobserved metric',
+          content: 'p95 latency 1840 ms; threshold 1000 ms',
+          source: testSource,
+          metadata: {
+            metric: 'http.server.duration',
+            value: 1840,
+            threshold: 1000,
+            comparison: 'gt',
+            observed: false,
+          },
+        },
+      ],
+    };
+    const onlyAssembled = assembleContext(unobservedOnly, { promptVersion: PROMPT_VERSION });
+    expect(onlyAssembled.payload.items).toHaveLength(1);
+    expect(onlyAssembled.payload.items[0].metadata?.observed).toBe(false);
+    expect(onlyAssembled.assessment.strength).toBe('none');
+
+    const mixed: DiagnosticEvidence = {
+      ...evidence,
+      items: [
+        ...unobservedOnly.items,
+        {
+          id: 'error:observed',
+          category: 'error',
+          title: 'Observed error',
+          content: 'authentication failed',
+          source: testSource,
+          metadata: { observed: true },
+        },
+      ],
+    };
+    const assembled = assembleContext(mixed, { promptVersion: PROMPT_VERSION });
+    expect(assembled.assessment.strength).toBe('limited');
+    expect(assembled.assessment.signalItemIds).toEqual(['error:observed']);
+    expect(assembled.payload.items.find((item) => item.id === 'metric:unobserved')?.metadata?.observed).toBe(false);
+  });
+
+  it('keeps observed=false when truncation happens and still excludes it', () => {
+    const unobserved: DiagnosticEvidence = {
+      ...evidence,
+      items: [
+        {
+          id: 'metric:unobserved-long',
+          category: 'metric',
+          title: 'Unobserved long metric',
+          content: `p95 latency 1840 ms; threshold 1000 ms\n${'x'.repeat(300)}`,
+          source: testSource,
+          metadata: {
+            metric: 'http.server.duration',
+            value: 1840,
+            threshold: 1000,
+            comparison: 'gt',
+            observed: false,
+          },
+        },
+      ],
+    };
+    const assembled = assembleContext(unobserved, { promptVersion: PROMPT_VERSION, maxItemChars: 200 });
+    expect(assembled.payload.items[0].truncated).toBe(true);
+    expect(assembled.payload.items[0].metadata?.observed).toBe(false);
+    expect(assembled.assessment.strength).toBe('none');
+  });
+
   it('reports no signal when redaction leaves only a placeholder', () => {
     const dangerous: DiagnosticEvidence = {
       ...evidence,

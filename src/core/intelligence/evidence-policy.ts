@@ -1,5 +1,5 @@
 import { DiagnosticEvidence, EvidenceCategory, EvidenceItem, EvidenceMetadataValue } from '../../types/Diagnostics';
-import { structuredObservation, validateDiagnosticMetadata } from '../diagnostics/metadata';
+import { isUnobserved, structuredObservation, validateDiagnosticMetadata } from '../diagnostics/metadata';
 
 export type EvidenceStrength = 'none' | 'limited' | 'rich';
 
@@ -99,8 +99,17 @@ function evaluateItem(item: PolicyItem, provenance: boolean): ItemEvaluation {
     return { signal: false, specific: false, reason: 'unobserved_alert_template' };
   }
   const metadataValidation = validateDiagnosticMetadata(item.metadata);
-  if (metadataValidation.structured && !metadataValidation.valid) {
-    return { signal: false, specific: false, reason: 'invalid_structured_metadata' };
+  if (!metadataValidation.valid) {
+    return {
+      signal: false,
+      specific: false,
+      reason: metadataValidation.structured ? 'invalid_structured_metadata' : 'invalid_metadata',
+    };
+  }
+  if (isUnobserved(item.metadata)) {
+    // Contextual only. A derived calculation can still be evidence, which is
+    // why the helper exempts `derived: true`.
+    return { signal: false, specific: false, reason: 'unobserved' };
   }
   if (!provenance) {
     return { signal: false, specific: false, reason: 'missing_provenance' };

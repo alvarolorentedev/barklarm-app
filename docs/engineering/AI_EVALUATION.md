@@ -116,6 +116,10 @@ The shared cases use bounded evidence drafts, not source API responses. They run
 production `AnalysisManager`, so they test the contract adapters will target. Provider-specific API fixtures remain the
 responsibility of each adapter package.
 
+The latest Phase 4.1.0 local run (pinned Qwen3-1.7B Q4_K_M, llama.cpp build 12732) passed 28/28 cases: 24 `ok`, 4
+`insufficient_policy`, 0 repairs, 107 citations and no model-safety or guard failures. `semanticReview` remains
+`not_performed`; structural and citation checks are not a substitute for human semantic review.
+
 The harness records signal strength and handoff inclusion in addition to evidence, validation, model-safety and guard results.
 It checks that stale analysis is excluded when the evidence fingerprint changed and that evidence-only handoff still works
 without inference.

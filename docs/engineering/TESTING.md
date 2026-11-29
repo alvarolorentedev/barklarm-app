@@ -44,7 +44,7 @@ lines/statements, 86.05% branches, 87.09% functions overall. Phase 2.1: 86.83% l
 functions overall. Phase 3: 87.48% lines/statements, 86.05% branches, 80.59% functions overall. Overview revision:
 87.02% lines/statements, 86.19% branches, 80.53% functions overall. Two-window revision: 86.90% lines/statements,
 86.28% branches, 81.79% functions overall; `src/core/**` is 95.47% lines/statements, 89.50% branches and 95.00%
-functions. Phase 4.1.0: 87.50% lines/statements, 86.92% branches, 82.24% functions overall; `src/core/**` is 94.59%
+functions. Phase 4.1.0: 87.52% lines/statements, 87.04% branches, 82.26% functions overall; `src/core/**` is 94.59%
 lines/statements, 88.83% branches and 95.12% functions. All gates pass. The new code is covered by focused projection,
 summary, observer list, drag-and-drop, tray-shell, tray RPC bridge/client, component, route, metadata, collection,
 lifecycle and handoff tests, not exclusions. Gates in `vitest.config.ts`:
