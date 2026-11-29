@@ -1,0 +1,74 @@
+{
+  "synthetic": true,
+  "category": "operational-alert",
+  "sourceType": "graylog",
+  "provider": "graylog",
+  "observer": {
+    "id": "fixture-graylog",
+    "type": "graylog",
+    "alias": "API logs",
+    "url": "https://graylog.example.test",
+    "username": "SYNTHETIC_GRAYLOG_TOKEN",
+    "password": "token",
+    "streamId": "stream-1"
+  },
+  "failure": {
+    "failureId": "alert-1",
+    "link": "https://graylog.example.test/alerts/stream-1"
+  },
+  "api": {
+    "responses": [
+      {
+        "match": "/alerts/paginated",
+        "status": 200,
+        "body": {
+          "total": 1,
+          "alerts": [
+            {
+              "id": "alert-1",
+              "description": "HTTP 5xx rate above threshold",
+              "stream_id": "stream-1",
+              "condition_id": "condition-1",
+              "triggered_at": "2026-01-15T10:00:00Z",
+              "resolved_at": null,
+              "is_interval": false,
+              "condition_parameters": {
+                "type": "field_value",
+                "field": "status",
+                "value": "500",
+                "threshold": 10,
+                "threshold_type": "more than",
+                "time": 300,
+                "backlog": 0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "match": "/api/search/universal/absolute",
+        "status": 200,
+        "body": {
+          "messages": [
+            {
+              "message": {
+                "_id": "message-1",
+                "timestamp": "2026-01-15T09:59:00Z",
+                "source": "checkout-api",
+                "message": "HTTP 500 from checkout"
+              }
+            },
+            {
+              "message": {
+                "_id": "message-2",
+                "timestamp": "2026-01-15T09:59:30Z",
+                "source": "203.0.113.9",
+                "message": "request failed for user@example.test"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

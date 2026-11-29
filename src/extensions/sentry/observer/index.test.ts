@@ -29,7 +29,7 @@ describe('Sentry', () => {
         authToken: faker.lorem.word(),
         alias: faker.lorem.word(),
       };
-      expectedUrl = `https://sentry.io/api/0/projects/${config.organization}/${config.project}/issues/`;
+      expectedUrl = `https://sentry.io/api/0/projects/${config.organization}/${config.project}/issues/?limit=1`;
       expectedSite = `https://sentry.io/organizations/${config.organization}/projects/${config.project}`;
       observer = new Sentry(config);
     });

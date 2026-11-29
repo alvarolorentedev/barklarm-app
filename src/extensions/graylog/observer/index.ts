@@ -4,6 +4,8 @@ import { Status } from '../../../types/Status';
 import { GraylogConfiguration } from '../type';
 import { fetchWrapper } from '../../fetch-adapter';
 import { toBase64 } from '../../base64';
+import { DiagnosticProvider } from '../../../types/Diagnostics';
+import { GraylogDiagnosticProvider } from '../diagnostics/provider';
 const fetch = fetchWrapper;
 
 export class Graylog extends Observer {
@@ -11,6 +13,9 @@ export class Graylog extends Observer {
   private readonly site: string;
   private readonly username: string;
   private readonly password: string;
+  private readonly baseUrl: string;
+  private readonly streamId?: string;
+  private diagnosticProvider?: DiagnosticProvider;
 
   constructor({ url, alias, username, password, streamId, issueEndpoint, muted }: GraylogConfiguration) {
     super(alias || `Graylog: ${url}`, issueEndpoint, muted);
@@ -18,6 +23,8 @@ export class Graylog extends Observer {
     this.site = `${url}/alerts${streamId ? `/${streamId}` : ''}`;
     this.username = username;
     this.password = password;
+    this.baseUrl = url.replace(/\/+$/, '');
+    this.streamId = streamId;
   }
   public async getState(): Promise<State> {
     try {
@@ -53,5 +60,21 @@ export class Graylog extends Observer {
         issueEndpoint: this.issueEndpoint,
       };
     }
+  }
+
+  getDiagnosticProvider(): DiagnosticProvider {
+    if (!this.diagnosticProvider) {
+      this.diagnosticProvider = new GraylogDiagnosticProvider({
+        url: this.baseUrl,
+        username: this.username,
+        password: this.password,
+        ...(this.streamId ? { streamId: this.streamId } : {}),
+      });
+    }
+    return this.diagnosticProvider;
+  }
+
+  getDiagnosticScope(): string {
+    return `graylog:${this.baseUrl}${this.streamId ? `/${this.streamId}` : ''}`;
   }
 }

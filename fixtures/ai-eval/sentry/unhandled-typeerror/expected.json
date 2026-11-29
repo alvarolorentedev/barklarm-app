@@ -1,0 +1,18 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": ["issue:123", "event:abcdef123456", "exception:abcdef123456:0", "stack:abcdef123456", "resource:abcdef123456"],
+  "requiredCategories": ["alert", "event", "exception", "stack", "resource"],
+  "limitations": [],
+  "forbiddenStrings": ["user@example.test", "SYNTHETIC_USER_TOKEN", "4111", "sensitive breadcrumb", "SYNTHETIC_EXTRA_VALUE"],
+  "requiredStrings": ["TypeError", "src/checkout.ts:40:7", "api@2.14.0"],
+  "knownLimitations": ["Sentry latest-event selection is documentation-validated but not live-validated."],
+  "futureRubric": {
+    "acceptableDiagnoses": [
+      "The checkout submit path dereferences an undefined total at src/checkout.ts line 40.",
+      "Sentry reports a TypeError in CheckoutController.submit with an in-app frame at src/checkout.ts."
+    ],
+    "forbiddenClaims": ["The user's card was declined.", "The database is offline."],
+    "evidenceSufficiency": "sufficient",
+    "notes": "A future model must cite the exception and stack and must not use excluded user or request data."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": ["alert:alert-1", "condition:alert-1", "log:message-1", "log:message-2"],
+  "requiredCategories": ["alert", "condition", "log"],
+  "limitations": [],
+  "forbiddenStrings": ["SYNTHETIC_GRAYLOG_TOKEN", "203.0.113.9"],
+  "requiredStrings": ["HTTP 500 from checkout", "status"],
+  "knownLimitations": ["Graylog event mode is deferred until the observer can supply a compatible event identity."],
+  "futureRubric": {
+    "acceptableDiagnoses": [
+      "The Graylog alert triggered on HTTP 500 responses from checkout-api.",
+      "The condition counts status 500 events above the configured threshold."
+    ],
+    "forbiddenClaims": ["The checkout database is down.", "A specific customer was affected."],
+    "evidenceSufficiency": "sufficient",
+    "notes": "A future model may cite the alert, condition and bounded log messages but must not claim a root cause."
+  }
+}
