@@ -84,7 +84,7 @@ These are foundation-owned. The package consumes them and does not edit them. A 
 | --- | --- |
 | Evidence schema | `schemaVersion: 2`; categories and item fields exactly as `src/types/Diagnostics.ts` |
 | Categories | `execution`, `job`, `step`, `error`, `exception`, `stack`, `log`, `alert`, `condition`, `metric`, `event`, `resource` |
-| Metadata | Flat string/number/boolean; `metric`, `value`, `threshold`, `comparison`, `aggregation`, `window` validated by core; finite numbers only |
+| Metadata | Flat string/number/boolean; `metric`, `value`, `threshold`, `comparison`, `aggregation`, `window` validated by core; finite numbers only; `observed: false` is contextual and `derived: true` calculations remain eligible |
 | Refresh policy | `immutable` for completed executions; `evolving` only for an ongoing incident with a stable id |
 | Evidence policy | `execution`, `job` and `step` are context; a failed job without an error or log excerpt is not analyzable |
 | Context and handoff | Shared assembler and handoff; no per-provider prompt or format |

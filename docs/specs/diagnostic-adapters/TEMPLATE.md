@@ -14,6 +14,9 @@ say so explicitly.
 - Metric/condition metadata keys: `metric`, `value` (number), `unit`, `threshold` (number), `comparison`
   (`gt|gte|lt|lte|eq|neq|>|>=|<|<=|==|!=`), `aggregation`, `window`, `resource`, `observed`, `derived`. `value` and
   `threshold` must be finite JSON numbers, never numeric strings.
+- `observed: false` means the item is contextual and cannot independently authorize inference or be promoted to an
+  observed signal. `derived: true` marks a calculation from actual observations and remains eligible. An absent
+  `observed` flag preserves compatibility with sources such as GitHub.
 - `refreshPolicy: 'immutable'` for completed executions. `refreshPolicy: 'evolving'` only for an ongoing incident whose
   evidence materially changes under a stable occurrence id. Evolving providers refresh at most every
   `DiagnosticLimits.evolvingRefreshMs` (default two minutes) while the failure id stays stable.

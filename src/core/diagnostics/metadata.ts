@@ -77,10 +77,15 @@ export function validateDiagnosticMetadata(metadata: Metadata): DiagnosticMetada
     return { valid: false, structured: false, issues: ['metadata_not_object'] };
   }
 
-  const structured = Object.keys(metadata).some((key) => STRUCTURED_KEYS.has(key));
-  if (!structured) return { valid: true, structured: false, issues: [] };
-
   const issues: DiagnosticMetadataIssue[] = [];
+  const observed = metadata.observed;
+  const derived = metadata.derived;
+  if (observed !== undefined && typeof observed !== 'boolean') issues.push('observed_invalid');
+  if (derived !== undefined && typeof derived !== 'boolean') issues.push('derived_invalid');
+
+  const structured = Object.keys(metadata).some((key) => STRUCTURED_KEYS.has(key));
+  if (!structured) return { valid: issues.length === 0, structured: false, issues };
+
   const metric = metadata.metric;
   const value = metadata.value;
   const threshold = metadata.threshold;
@@ -104,10 +109,17 @@ export function validateDiagnosticMetadata(metadata: Metadata): DiagnosticMetada
   }
   if (metadata.window !== undefined && !nonEmptyString(metadata.window, 32)) issues.push('window_invalid');
   if (metadata.resource !== undefined && !nonEmptyString(metadata.resource, 200)) issues.push('resource_invalid');
-  if (metadata.observed !== undefined && typeof metadata.observed !== 'boolean') issues.push('observed_invalid');
-  if (metadata.derived !== undefined && typeof metadata.derived !== 'boolean') issues.push('derived_invalid');
 
   return { valid: issues.length === 0, structured: true, issues };
+}
+
+/**
+ * `observed: false` marks contextual information unless the item is explicitly
+ * derived from actual observations. Absence of the flag preserves compatibility
+ * with sources such as GitHub that predate it.
+ */
+export function isUnobserved(metadata: Metadata): boolean {
+  return metadata?.observed === false && metadata.derived !== true;
 }
 
 /**

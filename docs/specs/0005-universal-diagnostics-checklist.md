@@ -38,6 +38,10 @@ Status: implementation complete; final validation and independent review recorde
 - [x] Invalid structured metadata adds a limitation and downgrades completeness without dropping fields.
 - [x] Valid metric metadata survives normalization, context assembly and handoff.
 - [x] Content, provenance and relevance checks replace category/count-only eligibility.
+- [x] `observed: false` is contextual and cannot independently authorize inference.
+- [x] `derived: true` calculations from actual observations remain eligible.
+- [x] An absent `observed` flag preserves GitHub compatibility.
+- [x] The observed/derived rule applies before and after context assembly.
 - [x] Unresolved alert templates without an observed event are not signals.
 - [x] Failed executions, jobs and steps are context, not a cause.
 - [x] Eligibility is rechecked on the final assembled context after sanitization, deduplication and truncation.
@@ -135,19 +139,19 @@ Status: implementation complete; final validation and independent review recorde
 - [x] Deterministic mock mode remains the standard CI path.
 - [x] Real-model mode remains opt-in.
 - [x] Post-change deterministic evaluation: 28/28 pass.
-- [ ] Real-model regression comparison: not run unless the pinned runtime is available; record exact blocker.
+- [x] Real-model regression comparison: 28/28 pass; 18/18 GitHub cases and 10/10 shared cases; semantic review not performed.
 
 ## Validation
 
-- [x] `bun run check` — format, lint, types, 640 unit/component tests with coverage, renderer build, mock isolation and 28
+- [x] `bun run check` — format, lint, types, 646 unit/component tests with coverage, renderer build, mock isolation and 28
       deterministic evaluations passed.
-- [x] Coverage gates: overall 87.50% lines/statements, 86.92% branches, 82.24% functions; `src/core/**` 94.59%
+- [x] Coverage gates: overall 87.52% lines/statements, 87.04% branches, 82.26% functions; `src/core/**` 94.59%
       lines/statements, 88.83% branches, 95.12% functions.
 - [x] `bun run test:e2e` — 39 Playwright tests passed, including the two heterogeneous-evidence journeys.
 - [x] `bun run audit` — no high or critical production dependency advisories.
 - [x] `bun run test:evals:mock` — 28/28 cases passed.
-- [ ] `bun run test:evals:local` — blocked: no OpenAI-compatible endpoint at the default `http://127.0.0.1:8080/v1`;
-      pinned runtime/model not started. Exact command recorded in `docs/evaluations/0004-phase-4.1-foundation.md`.
+- [x] `bun run test:evals:local` — 28/28 cases passed with the pinned model/runtime; report
+      `evals/results/2026-11-29T17-38-23-043Z-local`; 24 `ok`, 4 `insufficient_policy`, 0 repairs, 107 citations.
 - [x] Native checks not applicable: no Rust or native capability changed.
 - [x] Independent review completed; confirmed major findings resolved.
 
@@ -222,6 +226,20 @@ reported the following issues. All confirmed major issues are resolved.
 | Grafana could emit an unbounded failing-rule description. | Titles are capped at five plus a count. |
 | Bitbucket completed-but-unknown results were untested. | Added a `COMPLETED` + `RUNNING`/missing-result regression test. |
 
-Residual risks: no live provider API validation; the pinned local model runtime was unavailable, so no real-model run; the
-`EvidenceManager` to `AnalysisManager` event wiring is covered by unit tests on both sides rather than one integration test.
-Structured condition metadata is metric-centric; adapters must include `metric`/`value` or keep the comparison in content.
+Residual risks: no live provider API validation; real-model semantic correctness and actionability are not human-reviewed
+(`semanticReview: not_performed`); the `EvidenceManager` to `AnalysisManager` event wiring is covered by unit tests on both
+sides rather than one integration test. Structured condition metadata is metric-centric; adapters must include
+`metric`/`value` or keep the comparison in content.
+
+## Final foundation corrections
+
+- [x] `observed: false` is contextual only; `derived: true` calculations from actual observations remain eligible.
+- [x] Absent `observed` flags preserve GitHub compatibility.
+- [x] The same eligibility rule runs before and after context assembly.
+- [x] Regression tests cover observed=false, observed=true, absent flags, derived observations, invalid flag types and
+      mixed evidence.
+- [x] Datadog documentation uses monitor identity plus sorted failing-group set; trigger timestamps are evidence revisions.
+- [x] Sentry documentation uses stable issue identity with the latest event as evidence revision; resolution clears context.
+- [x] No Datadog or Sentry observer was changed in this correction.
+- [x] Real-model evaluation: 28/28 pass, 0 repairs, 107 citations; report
+      `evals/results/2026-11-29T17-38-23-043Z-local`; semantic review remains a Phase 4.1.4 gate.

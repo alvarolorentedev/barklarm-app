@@ -13,7 +13,9 @@ issue webhook.
 
 Prompt v2 covers CI executions, application exceptions and operational alerts. Evidence eligibility is content- and
 provenance-aware and is rechecked on the assembled context; a failed execution, alert or metric is a symptom, not a proven
-cause. The output schema, citation validation, secret handling and non-execution rules are unchanged.
+cause. Items marked `observed: false` are contextual and cannot authorize inference on their own; `derived: true`
+calculations from actual observations remain eligible. The output schema, citation validation, secret handling and
+non-execution rules are unchanged.
 
 ## Modes
 

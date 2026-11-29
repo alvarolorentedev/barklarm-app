@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { structuredObservation, validateDiagnosticMetadata } from './metadata';
+import { isUnobserved, structuredObservation, validateDiagnosticMetadata } from './metadata';
 
 describe('diagnostic metadata validation', () => {
+  it('distinguishes unobserved context from derived evidence', () => {
+    expect(isUnobserved({ observed: false })).toBe(true);
+    expect(isUnobserved({ observed: false, derived: false })).toBe(true);
+    expect(isUnobserved({ observed: false, derived: true })).toBe(false);
+    expect(isUnobserved({ observed: true })).toBe(false);
+    expect(isUnobserved(undefined)).toBe(false);
+  });
+
+  it('validates observation flags even without structured keys', () => {
+    expect(validateDiagnosticMetadata({ observed: 'false' as never }).issues).toContain('observed_invalid');
+    expect(validateDiagnosticMetadata({ derived: 'yes' as never }).issues).toContain('derived_invalid');
+    expect(validateDiagnosticMetadata({ observed: false }).valid).toBe(true);
+  });
+
   it('accepts a complete metric observation', () => {
     const metadata = {
       metric: 'http.server.duration',
