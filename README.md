@@ -1,104 +1,33 @@
-<p align="center">
-  <img src="docs/media/hero.jpg" alt="Barklarm — build and observability radiator for your menu bar" width="100%" />
-</p>
-
-<h1 align="center">One glance. Every build. Every alert.</h1>
+<h1 align="center">Barklarm — The radiator for the AI age</h1>
 
 <p align="center">
-  <strong>Barklarm is a native build & observability radiator.</strong><br />
-  It puts the status of your pipelines, monitors and alerts in your menu bar, so you can stop
-  tab-hopping and see what broke from across the room.
+  <strong>Know what broke. Understand why. Know what to do next.</strong><br />
+  Barklarm is a free, open-source desktop app that turns builds and operational systems into one glanceable
+  Radiator — then uses optional local AI to explain supported failures and prepare a coding-agent handoff.
 </p>
+
+<p align="center">
+  <img
+    src="docs/media/intelligence-complete.png"
+    alt="Barklarm AI analysis of a failed build with cited findings, a supported likely cause, recommended next steps and evidence sufficiency"
+    width="654"
+  />
+</p>
+
+<p align="center"><sub>Barklarm diagnosis with synthetic demo data.</sub></p>
 
 <p align="center">
   <a href="https://github.com/alvarolorentedev/barklarm-app/releases/latest"><img alt="Download Barklarm" src="https://img.shields.io/badge/Download-latest%20release-0a84ff?style=for-the-badge" /></a>
   <a href="https://www.barklarm.com/"><img alt="Website" src="https://img.shields.io/badge/Website-barklarm.com-19b8c9?style=for-the-badge" /></a>
   <a href="https://www.barklarm.com/docs/intro"><img alt="Documentation" src="https://img.shields.io/badge/Docs-read%20the%20guide-6e7681?style=for-the-badge" /></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" /></a>
 </p>
-
-<p align="center">
-  <a href="https://github.com/alvarolorentedev/barklarm-app/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/alvarolorentedev/barklarm-app/actions/workflows/ci.yml/badge.svg" /></a>
-  <a href="https://github.com/alvarolorentedev/barklarm-app/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/alvarolorentedev/barklarm-app?sort=semver" /></a>
-  <a href="https://github.com/alvarolorentedev/barklarm-app/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/alvarolorentedev/barklarm-app/total" /></a>
-  <a href="https://github.com/alvarolorentedev/barklarm-app/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/alvarolorentedev/barklarm-app?style=social" /></a>
-  <img alt="Platforms" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" />
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue" />
-</p>
-
-<p align="center">
-  <a href="docs/media/barklarm-promo.mp4">
-    <img src="docs/media/demo.gif" alt="Barklarm in action — observers list, integrations, tray menu and notifications" width="860" />
-  </a>
-</p>
-
-<p align="center"><sub>▶ <a href="docs/media/barklarm-promo.mp4">Watch the 25-second tour</a></sub></p>
 
 ---
 
-## Why Barklarm?
-
-**Reduce cognitive load.** Your CI, monitors and logs already tell you what is happening — in ten different tabs. Barklarm brings them into one calm list and one menu bar icon.
-
-**Know before your users do.** Green means good. Red means act. Native notifications and a tray menu put the failure in front of you without another dashboard to watch.
-
-**Native, local, yours.** A Tauri app with a Rust shell and a TypeScript core. Your configuration stays on your machine. No account, no server, no notification plumbing to build.
-
-**Know what failed, and what to do next.** Opt in to diagnostic evidence for supported failures, inspect the failed
-GitHub Actions jobs, steps and bounded error excerpts, and ask Barklarm's built-in local model for a cited explanation.
-Inference is optional and can run entirely on your machine through a managed llama.cpp runtime, or through a provider
-you configure. Evidence is sanitized and bounded; nothing is sent anywhere unless you opt in and approve the destination.
-
-## How it works
-
-1. **Add your sources.** Pick an integration or drop in a link. Set an alias so `api — production` reads like a human wrote it.
-2. **Let it run.** Barklarm checks every source on your refresh interval and keeps the tray icon in sync.
-3. **Get on with your day.** Glance at the menu bar. Open the failing build. Barklarm can even open an issue for you.
-
-## Works with your stack
-
-| Build & CI | Monitoring & alerts |
-| --- | --- |
-| [GitHub Actions](https://www.barklarm.com/docs/configuration) | [Datadog](https://www.barklarm.com/docs/configuration) |
-| [Azure DevOps](https://www.barklarm.com/docs/configuration) | [Sentry](https://www.barklarm.com/docs/configuration) |
-| [Bitbucket Pipelines](https://www.barklarm.com/docs/configuration) | [New Relic](https://www.barklarm.com/docs/configuration) |
-| [CCTray](https://www.barklarm.com/docs/configuration) (Jenkins, TeamCity, …) | [Opsgenie](https://www.barklarm.com/docs/configuration) |
-| | [Grafana](https://www.barklarm.com/docs/configuration) (alpha) |
-| | [Graylog](https://www.barklarm.com/docs/configuration) |
-
-CCTray support covers any server that exposes a `cc.xml` feed, so tools like Jenkins, TeamCity and other CCTray-compatible servers work without a Barklarm-specific plugin. Leave the project empty to monitor every project in the feed, or use `*` to match several builds with one observer (`application / Test*`); the observer shows the worst status of the matched builds.
-
-## See it in action
-
-<p align="center">
-  <img src="docs/media/observers.png" alt="Barklarm observers window showing GitHub Actions, Sentry, Datadog, Azure DevOps and CCTray status" width="860" />
-</p>
-
-<details>
-  <summary><strong>More screenshots</strong> — configuration, diagnostics and settings</summary>
-  <br />
-  <p align="center">
-    <img src="docs/media/observers-config.png" alt="Configuring a GitHub Actions observer in Barklarm" width="720" />
-  </p>
-  <p align="center">
-    <img src="docs/media/general.png" alt="Barklarm general settings" width="720" />
-  </p>
-  <p align="center">
-    <img src="docs/media/diagnostics-complete.png" alt="Diagnostic evidence panel showing failed GitHub Actions jobs, steps and a sanitized error excerpt" width="860" />
-  </p>
-  <p align="center">
-    <img src="docs/media/diagnostics-partial.png" alt="Partial diagnostic evidence with limitations and access errors" width="860" />
-  </p>
-  <p align="center">
-    <img src="docs/media/intelligence-complete.png" alt="AI analysis with cited findings, likely causes, recommendations and uncertainty" width="720" />
-  </p>
-  <p align="center">
-    <img src="docs/media/intelligence-remote-consent.png" alt="Custom provider settings with explicit remote destination consent" width="720" />
-  </p>
-</details>
-
 ## Install
 
-**macOS (Homebrew)**
+Download the latest release for your platform, or use Homebrew on macOS:
 
 ```sh
 brew tap alvarolorentedev/tap
@@ -106,85 +35,159 @@ brew trust --tap alvarolorentedev/tap   # Homebrew 7+
 brew install --cask alvarolorentedev/tap/barklarm
 ```
 
-**Everyone else**
+| Platform    | Available installers                            |
+| ----------- | ----------------------------------------------- |
+| **macOS**   | Homebrew, or `.dmg` for Apple Silicon and Intel |
+| **Windows** | `.exe` installer or `.msi`                      |
+| **Linux**   | `.deb`, `.rpm` or `.AppImage` for x64 and arm64 |
 
-Download the installer for your platform from the [latest release](https://github.com/alvarolorentedev/barklarm-app/releases/latest):
+Barklarm starts in the system tray. On macOS and Windows, click the tray or menu-bar icon to open the compact Radiator;
+Linux uses a native tray menu. Closing a window hides it while Barklarm keeps monitoring.
 
-- **macOS** — `.dmg` (Apple Silicon or Intel)
-- **Windows** — `.exe` installer or `.msi`
-- **Linux** — `.deb`, `.rpm` or `.AppImage`
+Windows and Linux packages are currently unsigned. There is no in-app updater, so install the new release over the
+previous version. [Barklarm 4 release notes](docs/product/RELEASE_NOTES.md) cover upgrades and known limitations.
 
-Barklarm starts in the system tray. Choose **Configure** from the tray menu to open the settings window; closing it leaves Barklarm running in the background.
+## What it does
 
-## Pricing
+- **See the whole board.** Healthy, failed, checking and unavailable sources collapse into one calm Radiator and one
+  tray icon.
+- **Open the failure, not ten tabs.** For GitHub Actions, opt in to collect the failed run attempt, jobs, steps and
+  bounded log excerpts.
+- **Understand the likely cause.** Ask Barklarm's built-in local AI, or a compatible provider, for findings, hypotheses,
+  recommendations and explicit uncertainty — each tied to the collected evidence.
+- **Move the investigation forward.** Preview and copy a deterministic coding-agent prompt built from the failure,
+  evidence and validated analysis.
 
-**Free. Not “free tier” free. Free.**
-
-Unlimited observers, unlimited integrations, no account and no upsell. Barklarm is open source and built in the open.
-
-If it saves you a bad morning, you can [sponsor the project](https://github.com/sponsors/alvarolorentedev) or leave a star.
-
-## Loved by developers
-
-> Want to stay ahead of the curve? @BarkLarm keeps me informed about system issues before they become major headaches.
->
-> — **Abel Fernandez** ([@daferpi](https://twitter.com/daferpi))
-
-> Want to know the secret to reducing mean time to detect and mean time to resolve? It starts with having a clear view of your system's alarms!
->
-> — **Cris Moreiras** ([@CrisMoreiras](https://twitter.com/CrisMoreiras))
-
-> @BarkLarm supports multiple data sources and integrations. Whether it's logs, metrics, or builds — I can connect them all in one place.
->
-> — **Kevin Mas Ruiz** ([@kmruiz](https://twitter.com/kmruiz))
-
-## Development
-
-Barklarm uses [Tauri](https://tauri.app) as a thin native shell and keeps the observers, polling and state management in a platform-neutral TypeScript core. The core lives in `src/core` and `src/extensions`; it has no Tauri or Electron imports, so the same code can be reused by future clients. The desktop UI is React, and the Rust shell only handles the window, app lifecycle and config storage.
-
-You need [Bun](https://bun.sh) 1.4+ and the [Rust toolchain](https://rustup.rs).
-
-```sh
-bun install
-bun run dev        # native Tauri app; opens the settings window
-bun run dev:mock   # real React app in a browser with deterministic data
-bun run check      # format, lint, types, tests, coverage, renderer build
-bun run test:e2e   # Playwright acceptance tests against the mock runtime
-bun run build      # Tauri app and dmg, output in src-tauri/target/release/bundle/
-```
-
-Browser development needs no credentials, native dependencies or external services. Mock scenarios are selected with `?scenario=empty|healthy|failed-builds|running-builds|unavailable|multiple-failures|persistence|diagnostics-complete|diagnostics-partial|diagnostics-unavailable|diagnostics-multiple|diagnostics-unsupported|diagnostics-disabled|diagnostics-collecting|diagnostics-secrets`.
-
-Development and production builds both start hidden in the tray. Click the Barklarm menu-bar icon to open the overlay; use `Open Barklarm` to open the main window.
-
-See [AGENTS.md](AGENTS.md) for the repository guide, [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution flow and [docs/engineering/DEVELOPMENT.md](docs/engineering/DEVELOPMENT.md) for detailed commands.
-
-The promo video is a separate Remotion project:
-
-```sh
-cd promo
-bun install
-bun run studio    # preview scenes
-bun run check     # verify promo assets
-bun run render    # render out/barklarm-promo.mp4
-```
-
-## Support the project
-
-<p>
-  <a href="https://www.producthunt.com/posts/barklarm"><img alt="Product Hunt" src="https://img.shields.io/badge/Product%20Hunt-like-blue?style=for-the-badge" /></a>
-  <a href="https://alternativeto.net/software/barklarm/about/"><img alt="AlternativeTo" src="https://img.shields.io/badge/alternativeto.net-like-blue?style=for-the-badge" /></a>
-  <a href="https://github.com/sponsors/alvarolorentedev"><img alt="Sponsor" src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?style=for-the-badge" /></a>
+<p align="center">
+  <img
+    src="docs/media/phase3/radiator-light-860.png"
+    alt="Barklarm 4 Radiator showing health counts and observers across CI and monitoring sources"
+    width="860"
+  />
 </p>
 
-- Website: [barklarm.com](https://www.barklarm.com/)
-- Docs: [barklarm.com/docs/intro](https://www.barklarm.com/docs/intro)
-- Issues and ideas: [GitHub Issues](https://github.com/alvarolorentedev/barklarm-app/issues)
-- Follow along: [@barklarm](https://twitter.com/barklarm)
+## How it works
 
-## Contributors ✨
+1. **Connect your sources.** Add builds, pipelines, monitors and alerts, then give each one a human-readable alias.
+2. **Watch the Radiator.** Barklarm checks each source on your refresh interval and keeps the tray, notifications and
+   failure list in sync.
+3. **Investigate a supported failure.** Enable diagnostic evidence to see what failed and which log excerpts matter.
+   Enable local AI when you want an evidence-grounded explanation.
+4. **Hand off the next step.** Review the cited analysis, copy the prepared prompt and continue in the coding agent you
+   already use.
 
-Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/docs/en/emoji-key)):
+## Built-in local AI, or a provider you choose
+
+Intelligence is optional and disabled by default. Diagnostic collection is a separate opt-in, so enabling AI never
+silently starts collecting evidence.
+
+- **Built-in local AI** runs through a Barklarm-managed llama.cpp runtime. Barklarm downloads the pinned model only
+  after you ask, verifies it before activation and keeps inference on a local loopback service. The model is roughly 1.1
+  GB and needs at least 8 GB RAM; 16 GB is recommended.
+- **Custom provider** connects one OpenAI-compatible endpoint at a time, local or remote. llama.cpp is tested; LM Studio
+  and similar servers are expected to work but are not universally qualified. Private and remote destinations require
+  explicit consent, and API keys use the OS credential store.
+
+Barklarm validates the response schema, citations, secrets and unsafe output before displaying an analysis. The model
+can still be incomplete or wrong: citations show what evidence was supplied, not that the conclusion is true.
+
+Technical details: [intelligence engineering](docs/engineering/INTELLIGENCE.md) and the
+[runtime/platform matrix](docs/evaluations/0002-runtime-platform-matrix.md).
+
+## Hand it to your coding agent
+
+For a supported GitHub Actions failure, Barklarm composes a local, model-free prompt from the failure, sanitized
+evidence and current validated analysis. It separates trusted instructions from untrusted evidence, excludes
+configuration and credentials, and shows the exact text before copying.
+
+Nothing is sent automatically, no agent is launched and the clipboard is write-only. Handoff also works with evidence
+alone when AI is disabled or unavailable.
+
+<p align="center">
+  <img
+    src="docs/media/phase3/tray-handoff-dark-380.png"
+    alt="Barklarm coding-agent handoff preview showing trusted instructions, untrusted failure evidence and an explicit Copy prompt action"
+    width="380"
+  />
+</p>
+
+<p align="center"><sub>Handoff preview with synthetic demo data.</sub></p>
+
+## Supported integrations
+
+Barklarm monitors ten sources. Detailed diagnostic evidence is currently available for **GitHub Actions only**; other
+integrations still report operational status and their source failure message.
+
+| Source                  | What Barklarm watches       | Detailed diagnosis                  |
+| ----------------------- | --------------------------- | ----------------------------------- |
+| **GitHub Actions**      | Workflow runs               | **Yes** — jobs, steps, bounded logs |
+| **Azure DevOps**        | Pipeline runs               | —                                   |
+| **Bitbucket Pipelines** | Pipeline runs               | —                                   |
+| **CCTray**              | Compatible `cc.xml` feeds   | —                                   |
+| **Datadog**             | Monitors                    | —                                   |
+| **Sentry**              | Project issues              | —                                   |
+| **New Relic**           | Alert violations            | —                                   |
+| **Opsgenie**            | Alerts by identifier        | —                                   |
+| **Grafana (alpha)**     | Alert-rule execution errors | —                                   |
+| **Graylog**             | Alerts                      | —                                   |
+
+CCTray can monitor every project in a feed, or match several with a wildcard such as `application / Test*`; the observer
+shows the worst matched status. Grafana support remains alpha and is narrower than general firing-alert monitoring. See
+the [configuration guide](https://www.barklarm.com/docs/configuration).
+
+## Privacy and security
+
+- Barklarm has no account, hosted backend, telemetry, analytics or required cloud service. Monitoring contacts the
+  integrations you configure.
+- Configuration stays on your machine. Integration tokens are stored in the local config — mode `0600` on Unix — and are
+  not encrypted at rest. Explicit configuration exports include those tokens.
+- Diagnostic evidence is opt-in, bounded and memory-only. It is never added to operational state, notifications or the
+  issue webhook. Pattern-based redaction is a safety net, not a guarantee that every secret or personal detail is
+  removed.
+- Built-in inference is local to the Barklarm-managed runtime. A custom provider receives evidence only after you enable
+  and authorize that destination. Barklarm cannot guarantee an external provider's privacy; even a localhost provider
+  can forward data.
+- Agent handoff writes to the clipboard only after an explicit action. No clipboard read permission is granted.
+
+Read the [security policy](SECURITY.md) and [engineering security boundaries](docs/engineering/SECURITY.md) for the full
+model.
+
+## Part of the Iterchange ecosystem
+
+Barklarm is part of the Iterchange ecosystem: separate tools with complementary jobs.
+
+- **Barklarm** observes systems, explains supported failures and prepares the investigation.
+- **[FlowGraph](https://github.com/alvarolorentedev/opencode-flowgraph)** orchestrates agent workflows.
+- **[Iterchange](https://github.com/alvarolorentedev/opencode-cloud-link-releases)** turns client feedback into
+  reviewable changes.
+
+They do not currently exchange operational information automatically, and neither FlowGraph nor Iterchange is required
+to use Barklarm.
+
+## Development, contributing and license
+
+Barklarm uses a Tauri/Rust shell, a React presentation layer and a platform-neutral TypeScript core. Browser
+development, unit tests and end-to-end tests need no credentials or external services.
+
+Requires [Bun](https://bun.sh) 1.4.5. Native development also needs [Rust](https://rustup.rs) 1.90+ and the platform
+Tauri dependencies.
+
+```sh
+bun install --frozen-lockfile
+bun run dev:mock   # real UI in a browser with deterministic data
+bun run check      # format, lint, types, tests, coverage and renderer build
+bun run test:e2e   # Playwright acceptance tests
+```
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution flow, [AGENTS.md](AGENTS.md) for the repository guide and
+[docs/engineering/DEVELOPMENT.md](docs/engineering/DEVELOPMENT.md) for all commands.
+
+Barklarm is [MIT licensed](LICENSE). If it saves you a bad morning, you can
+[sponsor the project](https://github.com/sponsors/alvarolorentedev) or leave a star.
+
+<details>
+  <summary><strong>Contributors</strong></summary>
+  <br />
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
 <!-- prettier-ignore-start -->
@@ -205,8 +208,4 @@ Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/d
 
 <!-- ALL-CONTRIBUTORS-LIST:END -->
 
-This project follows the [all-contributors](https://github.com/all-contributors/all-contributors) specification. Contributions of any kind are welcome!
-
-## License
-
-[MIT](https://opensource.org/licenses/MIT)
+</details>

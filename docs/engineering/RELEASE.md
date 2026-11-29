@@ -27,7 +27,9 @@ The release workflow triggers on tags matching `v*`.
 6. The release job downloads bundles and creates a **draft** GitHub release with generated notes. A human reviews the
    draft, the native smoke evidence and the Phase 4 qualification checklist before publishing. Bundles include only the
    runtime binary, shared libraries and upstream license files; model weights are never bundled and are downloaded by
-   the user on demand.
+   the user on demand. The public description is maintained in
+   [RELEASE_NOTES.md](../product/RELEASE_NOTES.md); editing an already published release requires explicit owner
+   approval.
 7. Before a tag, run the manual `Release candidate validation` workflow. It builds and uploads the five target bundles
    without creating a release and without downloading a model. Compilation/packaging is not runtime qualification.
 

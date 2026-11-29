@@ -168,12 +168,14 @@ Residual risks:
 
 ## Tray overlay
 
-- The overlay is the existing hidden main window in a borderless tray mode. It uses existing observer/evidence/analysis
-  owners; it does not create a second runtime.
+- The tray is a dedicated borderless webview. The decorated main window owns polling, evidence, analysis,
+  notifications and the tray icon; the tray never creates a second runtime or manager.
+- Tray requests travel over an allowlisted, correlation-id local bridge to the main owner. External links, issue actions
+  and clipboard writes execute in the main client so the existing URL, payload and browser policies remain in force.
 - The native window commands only change size, decorations, focus, always-on-top and taskbar visibility. They add no
   filesystem, network or credential capability.
-- Linux does not emit Tauri tray click events; a minimal native menu is the documented fallback. The overlay is not
-  claimed to work there.
+- Linux does not emit Tauri tray click events; a minimal native menu is the documented fallback. The click-to-open tray
+  window is not claimed to work there.
 
 ## Content security policy
 

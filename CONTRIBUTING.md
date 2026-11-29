@@ -26,9 +26,9 @@ bun run check      # the full local quality gate
 bun run test:e2e   # Playwright acceptance tests against the mock runtime
 ```
 
-Mock scenarios are selected with
-`?scenario=empty|healthy|failed-builds|running-builds|unavailable|multiple-failures|persistence`. `bun run dev:mock`
-requires no credentials, accounts or external services.
+Mock scenarios are selected with `?scenario=<name>`; the current list and scenario URLs are in
+[docs/engineering/DEVELOPMENT.md](docs/engineering/DEVELOPMENT.md#mock-runtime). `bun run dev:mock` requires no
+credentials, accounts or external services.
 
 ## Make a change
 
