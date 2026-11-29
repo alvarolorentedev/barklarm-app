@@ -107,6 +107,8 @@ Flat metadata is kept for compatibility and bounded size. The core validates the
 Numeric strings are not coerced. A structured item with an invalid value, threshold, operator or missing counterpart is marked
 `invalid_diagnostic_metadata`, downgrades the envelope to `partial`, and cannot count as a diagnostic signal. The fields remain
 visible for inspection. Valid metadata survives normalization, the context metadata allowlist and the handoff observation line.
+Structured condition metadata is metric-centric: include `metric`, `value`, `threshold` and `comparison`, or keep the
+threshold comparison in content-only form.
 
 ## Capability model
 

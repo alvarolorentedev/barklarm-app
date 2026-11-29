@@ -224,3 +224,4 @@ reported the following issues. All confirmed major issues are resolved.
 
 Residual risks: no live provider API validation; the pinned local model runtime was unavailable, so no real-model run; the
 `EvidenceManager` to `AnalysisManager` event wiring is covered by unit tests on both sides rather than one integration test.
+Structured condition metadata is metric-centric; adapters must include `metric`/`value` or keep the comparison in content.
