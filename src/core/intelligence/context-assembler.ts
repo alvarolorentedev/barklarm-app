@@ -155,8 +155,14 @@ export function effectiveBudget(
 function metadataFor(item: EvidenceItem): Record<string, string | number | boolean> | undefined {
   if (!item.metadata) return undefined;
   const output: Record<string, string | number | boolean> = {};
+  const priority = (key: string): number => {
+    const index = (DIAGNOSTIC_METADATA_KEYS as readonly string[]).indexOf(key);
+    return index === -1 ? DIAGNOSTIC_METADATA_KEYS.length : index;
+  };
   let count = 0;
-  for (const key of Object.keys(item.metadata).sort()) {
+  for (const key of Object.keys(item.metadata).sort(
+    (left, right) => priority(left) - priority(right) || left.localeCompare(right)
+  )) {
     if (!METADATA_KEYS.has(key) || count >= 20) continue;
     const value = item.metadata[key];
     if (typeof value === 'string') {

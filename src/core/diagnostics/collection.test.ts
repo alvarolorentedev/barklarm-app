@@ -74,6 +74,8 @@ describe('collection helpers', () => {
     expect(safeHttpUrl('https://example.test/path')).toBe('https://example.test/path');
     expect(safeHttpUrl('ftp://example.test/path')).toBeUndefined();
     expect(safeHttpUrl('https://user:pass@example.test/path')).toBeUndefined();
+    expect(safeHttpUrl('https://example.test/path?token=synthetic')).toBeUndefined();
+    expect(safeHttpUrl('https://example.test/path?page=1')).toBe('https://example.test/path?page=1');
     expect(safeHttpUrl('https://example.test/' + 'x'.repeat(3000))).toBeUndefined();
     expect(safeHttpUrl(42)).toBeUndefined();
   });

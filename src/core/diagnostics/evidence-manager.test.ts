@@ -165,6 +165,40 @@ describe('EvidenceManager', () => {
     manager.shutdown();
   });
 
+  it('keeps the last evolving evidence when a refresh returns unavailable', async () => {
+    let now = new Date('2026-01-15T12:00:00.000Z');
+    const collect = vi
+      .fn()
+      .mockResolvedValueOnce(draft('first observation'))
+      .mockResolvedValueOnce({
+        completeness: 'unavailable' as const,
+        summary: 'temporarily unavailable',
+        items: [],
+        limitations: [],
+      });
+    const provider: DiagnosticProvider = {
+      sourceType: 'datadogMonitor',
+      refreshPolicy: 'evolving',
+      collectEvidence: collect,
+    };
+    const manager = new EvidenceManager({
+      enabled: true,
+      limits: { ...limits, cacheTtlMs: 120_000, evolvingRefreshMs: 30_000 },
+      now: () => now,
+    });
+    manager.setObservers([source('a', provider, 'datadog:1234')]);
+    manager.observe([failure('a', 'alert-1')]);
+    await manager.waitForIdle();
+    expect(manager.getSnapshot('a')).toMatchObject({ status: 'available', evidence: { summary: 'first observation' } });
+
+    now = new Date('2026-01-15T12:00:31.000Z');
+    manager.observe([failure('a', 'alert-1')]);
+    await manager.waitForIdle();
+    expect(collect).toHaveBeenCalledTimes(2);
+    expect(manager.getSnapshot('a')).toMatchObject({ status: 'available', evidence: { summary: 'first observation' } });
+    manager.shutdown();
+  });
+
   it('keeps the last evolving evidence when a refresh fails and retries later', async () => {
     let now = new Date('2026-01-15T12:00:00.000Z');
     const provider = providerFor(async () => draft('first observation'));

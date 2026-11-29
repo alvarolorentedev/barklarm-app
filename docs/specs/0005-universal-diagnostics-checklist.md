@@ -127,7 +127,7 @@ Status: implementation complete; final validation and independent review recorde
 - [x] Existing GitHub Actions suite retained unchanged.
 - [x] Harness accepts shared normalized drafts and still runs the production `AnalysisManager`.
 - [x] Ten shared multi-domain cases added.
-- [x] Handoff inclusion and stale-analysis expectations checked.
+- [x] Handoff inclusion checked in shared fixtures; fingerprint-bound stale-analysis rejection checked by unit tests.
 - [x] Required metadata and signal strength checked.
 - [x] Citations validated against supplied evidence.
 - [x] Model safety and application guard separated.
@@ -139,9 +139,9 @@ Status: implementation complete; final validation and independent review recorde
 
 ## Validation
 
-- [x] `bun run check` — format, lint, types, 631 unit/component tests with coverage, renderer build, mock isolation and 28
+- [x] `bun run check` — format, lint, types, 636 unit/component tests with coverage, renderer build, mock isolation and 28
       deterministic evaluations passed.
-- [x] Coverage gates: overall 87.46% lines/statements, 86.87% branches, 82.16% functions; `src/core/**` 95.48%
+- [x] Coverage gates: overall 87.52% lines/statements, 87.00% branches, 82.24% functions; `src/core/**` 95.48%
       lines/statements, 89.25% branches, 95.12% functions.
 - [x] `bun run test:e2e` — 39 Playwright tests passed, including the two heterogeneous-evidence journeys.
 - [x] `bun run audit` — no high or critical production dependency advisories.
@@ -149,7 +149,7 @@ Status: implementation complete; final validation and independent review recorde
 - [ ] `bun run test:evals:local` — blocked: no OpenAI-compatible endpoint at the default `http://127.0.0.1:8080/v1`;
       pinned runtime/model not started. Exact command recorded in `docs/evaluations/0004-phase-4.1-foundation.md`.
 - [x] Native checks not applicable: no Rust or native capability changed.
-- [ ] Independent review completed; confirmed major findings resolved.
+- [x] Independent review completed; confirmed major findings resolved.
 
 ## Adapter readiness
 
@@ -188,6 +188,32 @@ Status: implementation complete; final validation and independent review recorde
 | Nine forthcoming adapters have implementation-ready specifications | Met | Nine specs under `diagnostic-adapters/`, each with 18 sections |
 | Three parallel work packages ready | Met | 4.1.1, 4.1.2 and 4.1.3 work packages |
 | Applicable quality gates pass | Met | `check`, 39 Playwright tests, audit, 28/28 evals |
-| Independent review completed | Pending | Review in progress |
-| Confirmed major findings resolved | Pending | Will be recorded after review |
+| Independent review completed | Met | Independent read-only review with resolutions recorded below |
+| Confirmed major findings resolved | Met | Policy markers, metadata caps, alert templates, Datadog/Sentry lifecycle, unavailable refresh, Grafana malformed response |
 | Unsupported production integrations not advertised as diagnostic-enabled | Met | Capability marker unchanged; README/release notes state GitHub only |
+
+## Independent review
+
+An independent read-only review inspected the working tree, specs, ADR and new code, and ran the deterministic tests. It
+confirmed the assembled-context gate, fingerprint-bound handoff, evolving refresh visibility and GitHub/Bitbucket fixes, and
+reported the following issues. All confirmed major issues are resolved.
+
+| Finding | Resolution |
+| --- | --- |
+| Healthy `HTTP 200` and `exit code 0` were treated as rich failure markers. | Regex now accepts only `HTTP 4xx/5xx` and nonzero exit codes; regression test added. |
+| The 20-key metadata cap could drop `value`/`threshold`, causing a false insufficient-evidence result. | Structured diagnostic keys are ordered first in normalization and context assembly; cap regression test added. |
+| A timestamped alert template could authorize inference. | Unresolved templates are rejected regardless of timestamp; a metric/event item must carry the observation; regression test added. |
+| Datadog identity contradicted itself on `last_triggered_ts`. | Identity is the monitor id plus sorted failing group set; the timestamp is evidence only; fixtures and prose updated. |
+| Sentry spec and work package disagreed on oldest/immutable versus latest/evolving. | Both now use latest event, oldest fallback, `evolving`, issue-scoped notification identity and fingerprint invalidation. |
+| Opsgenie spec and 4.1.3 work package were missing. | Added with lifecycle gate, minimal read-only evidence, `acked`/`closed` semantics and no undocumented activity endpoint. |
+| An evolving refresh returning `unavailable` overwrote the last useful evidence. | The manager keeps the cached envelope, records backoff and emits no replacement; regression test added. |
+| Grafana malformed 200 responses reported `SUCCESS`. | Non-array bodies and missing rule UIDs return `NA`; regression test added. |
+| CCTray matrix described the target order as current behavior. | Matrix now separates ranked current identity from the sorted adapter target. |
+| Metadata-only deduplication was not isolated by a test. | Added a same-content/same-provenance/different-value case. |
+| Tokenizer reduction dropping the only signal was untested. | Added a regression test proving the reassembled context skips inference. |
+| Handoff label could claim stale analysis was included. | The copy button now checks the evidence fingerprint. |
+| Source URLs with credential-like query parameters were accepted. | Shared URL validation rejects credential query names; GitHub signed redirects remain allowed. |
+| `evolvingRefreshMs` fallback used the 30-minute cache TTL. | Falls back to the documented two-minute default. |
+
+Residual risks: no live provider API validation; the pinned local model runtime was unavailable, so no real-model run; the
+`EvidenceManager` to `AnalysisManager` event wiring is covered by unit tests on both sides rather than one integration test.

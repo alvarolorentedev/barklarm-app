@@ -100,6 +100,33 @@ describe('context assembler', () => {
       resource: 'api',
     });
 
+    const sameProvenanceDifferentValue: DiagnosticEvidence = {
+      ...evidence,
+      items: [
+        {
+          id: 'metric:a',
+          category: 'metric',
+          title: 'Latency',
+          content: 'p95 latency above threshold',
+          source: testSource,
+          timestamp: '2026-01-15T12:00:00.000Z',
+          metadata: { metric: 'http.duration', value: 1840, threshold: 1000, comparison: 'gt' },
+        },
+        {
+          id: 'metric:b',
+          category: 'metric',
+          title: 'Latency',
+          content: 'p95 latency above threshold',
+          source: testSource,
+          timestamp: '2026-01-15T12:00:00.000Z',
+          metadata: { metric: 'http.duration', value: 4200, threshold: 1000, comparison: 'gt' },
+        },
+      ],
+    };
+    expect(assembleContext(sameProvenanceDifferentValue, { promptVersion: PROMPT_VERSION }).payload.items).toHaveLength(
+      2
+    );
+
     const identical: DiagnosticEvidence = {
       ...evidence,
       items: [
@@ -108,6 +135,36 @@ describe('context assembler', () => {
       ],
     };
     expect(assembleContext(identical, { promptVersion: PROMPT_VERSION }).payload.items).toHaveLength(1);
+  });
+
+  it('keeps structured metric metadata inside the metadata key cap', () => {
+    const metadata: Record<string, string | number> = {};
+    for (let index = 0; index < 22; index += 1) metadata[`context${index}`] = `value-${index}`;
+    metadata.metric = 'http.duration';
+    metadata.value = 1840;
+    metadata.threshold = 1000;
+    metadata.comparison = 'gt';
+    const metric: DiagnosticEvidence = {
+      ...evidence,
+      items: [
+        {
+          id: 'metric:1',
+          category: 'metric',
+          title: 'Latency',
+          content: 'p95 latency 1840 ms',
+          source: { url: 'https://monitor.example.test/1' },
+          metadata,
+        },
+      ],
+    };
+    const assembled = assembleContext(metric, { promptVersion: PROMPT_VERSION });
+    expect(assembled.payload.items[0].metadata).toMatchObject({
+      metric: 'http.duration',
+      value: 1840,
+      threshold: 1000,
+      comparison: 'gt',
+    });
+    expect(assembled.assessment.strength).toBe('rich');
   });
 
   it('reapplies sanitization before inference', () => {

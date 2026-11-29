@@ -96,7 +96,7 @@ GitHub Actions baseline or inventing per-source contracts.
 
 | Iteration | Scope | Status |
 | --- | --- | --- |
-| 4.1.0 | Universal evidence contract, sufficiency, lifecycle, collection utilities, handoff, presentation, evaluation foundation and nine adapter specifications | Implemented on the foundation branch; independent review pending |
+| 4.1.0 | Universal evidence contract, sufficiency, lifecycle, collection utilities, handoff, presentation, evaluation foundation and nine adapter specifications | Implemented on the foundation branch; independent review resolved |
 | 4.1.1 | Azure DevOps, Bitbucket Pipelines and CCTray | Implementation-ready, not started |
 | 4.1.2 | Sentry and Graylog | Implementation-ready, not started |
 | 4.1.3 | Datadog, Grafana, New Relic and Opsgenie | Implementation-ready, not started; Opsgenie/New Relic lifecycle gates recorded |

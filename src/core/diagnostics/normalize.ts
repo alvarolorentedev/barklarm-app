@@ -9,7 +9,8 @@ import {
   EvidenceTruncation,
 } from '../../types/Diagnostics';
 import { sanitizeText } from './sanitize';
-import { validateDiagnosticMetadata } from './metadata';
+import { DIAGNOSTIC_METADATA_KEYS, validateDiagnosticMetadata } from './metadata';
+import { safeHttpUrl } from './collection';
 
 export type NormalizeEvidenceOptions = {
   observerId: string;
@@ -38,19 +39,11 @@ const LIMITATION = /^[a-z0-9_:-]{1,64}$/;
 const EVIDENCE_ID = /^[A-Za-z0-9_.:-]{1,120}$/;
 const METADATA_KEY = /^[A-Za-z0-9_.-]{1,64}$/;
 const SECRET_KEY = /(token|secret|password|passwd|api[_-]?key|app[_-]?key|auth[_-]?key|access[_-]?key)/i;
-const MAX_SOURCE_URL = 2048;
 const MAX_LIMITATIONS = 50;
 const TRUNCATION_REASON = /^[a-z0-9_-]{1,64}$/i;
 
 function httpUrl(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  try {
-    const url = new URL(value);
-    if (url.username || url.password || url.href.length > MAX_SOURCE_URL) return undefined;
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
+  return safeHttpUrl(value);
 }
 
 function category(value: unknown): EvidenceCategory | undefined {
@@ -90,8 +83,17 @@ function metadata(
 ): Record<string, string | number | boolean> | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const output: Record<string, string | number | boolean> = {};
+  const priority = (key: string): number => {
+    const index = (DIAGNOSTIC_METADATA_KEYS as readonly string[]).indexOf(key);
+    return index === -1 ? DIAGNOSTIC_METADATA_KEYS.length : index;
+  };
+  // Structured observations must survive the key cap even when a provider
+  // supplies many context keys. Sort diagnostic keys first, then the rest.
+  const entries = Object.entries(value as Record<string, unknown>).sort(
+    ([left], [right]) => priority(left) - priority(right) || left.localeCompare(right)
+  );
   let keys = 0;
-  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+  for (const [key, child] of entries) {
     if (!METADATA_KEY.test(key)) continue;
     if (keys >= 20) {
       limitations.add('metadata_truncated');

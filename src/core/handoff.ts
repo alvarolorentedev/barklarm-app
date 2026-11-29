@@ -264,7 +264,7 @@ export function buildAgentHandoff(input: AgentHandoffInput): AgentHandoff | null
     ...(resources.length > 0 ? [`Affected resource: ${resources.join(', ')}`] : []),
     '',
     `Completeness: ${evidence.completeness}`,
-    `Evidence signal: ${signal}`,
+    `Envelope signal: ${signal}`,
     ...(evidenceSummary ? [`Summary: ${evidenceSummary}`] : []),
     '',
   ];

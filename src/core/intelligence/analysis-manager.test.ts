@@ -345,6 +345,33 @@ describe('analysis manager', () => {
     manager.shutdown();
   });
 
+  it('does not infer when tokenizer reduction drops the only signal', async () => {
+    const provider = new FakeProvider();
+    let tokenizeCalls = 0;
+    provider.tokenizeImpl = () => {
+      tokenizeCalls += 1;
+      return tokenizeCalls === 1 ? 5000 : 1000;
+    };
+    const manager = managerFor(provider);
+    manager.ingest(
+      evidence({
+        items: [
+          {
+            id: 'error:1',
+            category: 'error',
+            title: 'Error',
+            content: `${'.'.repeat(3000)} error TS2322: a late type error`,
+            source: { url: 'https://example.test/error/1' },
+          },
+        ],
+      })
+    );
+    await manager.waitForIdle();
+    expect(provider.calls).toBe(0);
+    expect(manager.getSnapshot('observer-1').status).toBe('insufficient_evidence');
+    manager.shutdown();
+  });
+
   it('rejects a prompt that cannot fit even after deterministic reduction', async () => {
     const provider = new FakeProvider();
     provider.tokenCount = 100000;

@@ -28,7 +28,7 @@
   "handoff": {
     "includesAnalysis": false,
     "requiredStrings": [
-      "Evidence signal: none",
+      "Envelope signal: none",
       "Alert template"
     ],
     "forbiddenStrings": [

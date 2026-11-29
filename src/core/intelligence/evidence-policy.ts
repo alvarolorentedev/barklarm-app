@@ -33,8 +33,8 @@ const SIGNAL_CATEGORIES = new Set<EvidenceCategory>([
 const SPECIFIC_ERROR_MARKERS = [
   /(?:^|\n)\s*at\s+[\w.$<>]+\([^)]*:\d+\)/,
   /\b[A-Z][A-Za-z0-9_.]*(?:Exception|Error)\b/,
-  /\bexit(?:ed)?\s+(?:code|status)\s+-?\d+/i,
-  /\bHTTP\s+\d{3}\b/i,
+  /\bexit(?:ed)?\s+(?:code|status)\s+-?[1-9]\d*\b/i,
+  /\bHTTP\s+[45]\d{2}\b/i,
   /\b(?:TS|CS|E|GO|C)\d{3,}\b/,
   /\b(?:OOMKilled|OutOfMemoryError|SegmentationFault|panic:)\b/i,
 ];
@@ -91,8 +91,10 @@ function evaluateItem(item: PolicyItem, provenance: boolean): ItemEvaluation {
   if (!meaningfulContent(item.content)) {
     return { signal: false, specific: false, reason: 'content_not_meaningful' };
   }
-  if (item.category === 'alert' && /\{\{[^}]+\}\}/.test(item.content) && !item.timestamp) {
-    // An unresolved template has no observed event behind it.
+  if (item.category === 'alert' && /\{\{[^}]+\}\}/.test(item.content)) {
+    // An unresolved template is not an observed event even when the source
+    // also returned a record timestamp. A metric/event item must carry the
+    // observation.
     return { signal: false, specific: false, reason: 'unobserved_alert_template' };
   }
   const metadataValidation = validateDiagnosticMetadata(item.metadata);

@@ -104,12 +104,22 @@ export function isRetryableStatus(status: number): boolean {
   return status === 408 || status === 429 || (status >= 500 && status <= 599);
 }
 
+const CREDENTIAL_QUERY =
+  /^(?:token|access[_-]?token|api[_-]?key|apikey|key|secret|password|passwd|auth|authorization|credential|credentials|signature|sig|x-amz-signature|x-amz-credential|x-amz-security-token)$/i;
+
+function hasCredentialQuery(url: URL): boolean {
+  for (const name of url.searchParams.keys()) {
+    if (CREDENTIAL_QUERY.test(name)) return true;
+  }
+  return false;
+}
+
 /** Accepts only credential-free HTTP(S) URLs within the provider's size limit. */
 export function safeHttpUrl(value: unknown, maxLength = MAX_SOURCE_URL): string | undefined {
   if (typeof value !== 'string') return undefined;
   try {
     const url = new URL(value);
-    if (url.username || url.password || url.href.length > maxLength) return undefined;
+    if (url.username || url.password || url.href.length > maxLength || hasCredentialQuery(url)) return undefined;
     return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
   } catch {
     return undefined;

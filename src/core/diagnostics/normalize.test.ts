@@ -405,4 +405,34 @@ describe('normalizeEvidence', () => {
       resource: 'checkout-api',
     });
   });
+
+  it('keeps structured metadata inside the 20-key cap', () => {
+    const metadata: Record<string, string | number> = {};
+    for (let index = 0; index < 22; index += 1) metadata[`context${index}`] = `value-${index}`;
+    metadata.metric = 'http.duration';
+    metadata.value = 1840;
+    metadata.threshold = 1000;
+    metadata.comparison = 'gt';
+    const evidence = normalize({
+      completeness: 'complete',
+      summary: 'metric',
+      items: [
+        {
+          id: 'metric:1',
+          category: 'metric',
+          title: 'Latency',
+          content: 'p95 latency 1840 ms',
+          metadata,
+        },
+      ],
+      limitations: [],
+    });
+    expect(evidence.items[0].metadata).toMatchObject({
+      metric: 'http.duration',
+      value: 1840,
+      threshold: 1000,
+      comparison: 'gt',
+    });
+    expect(evidence.limitations).toContain('metadata_truncated');
+  });
 });

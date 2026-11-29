@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Clipboard, Eye, EyeOff } from 'lucide-react';
 import { buildAgentHandoff } from '../../../core/handoff';
+import { evidenceFingerprint } from '../../../core/intelligence/fingerprint';
 import { AnalysisSnapshot } from '../../../types/Intelligence';
 import { DiagnosticSnapshot } from '../../../types/Diagnostics';
 import { State } from '../../../types/State';
@@ -34,6 +35,14 @@ export const HandoffCopyButton = ({
 }: HandoffInput & { label?: string; className?: string }) => {
   const [status, setStatus] = useState<CopyState>('idle');
   const evidenceReady = Boolean(evidence?.evidence?.items.length);
+  const analysisCurrent = Boolean(
+    analysis?.status === 'available' &&
+      analysis.analysis &&
+      evidence?.evidence &&
+      analysis.analysis.observerId === state.id &&
+      analysis.analysis.failureId === state.error?.id &&
+      analysis.analysis.evidenceFingerprint === evidenceFingerprint(evidence.evidence)
+  );
 
   const copy = async () => {
     if (!evidenceReady) return;
@@ -60,7 +69,7 @@ export const HandoffCopyButton = ({
         disabled={!evidenceReady || status === 'copying'}
         aria-label={
           evidenceReady
-            ? `${label || translate('Copy agent prompt')}${analysis?.status === 'available' ? ` (${translate('includes AI interpretation')})` : ''}`
+            ? `${label || translate('Copy agent prompt')}${analysisCurrent ? ` (${translate('includes AI interpretation')})` : ''}`
             : `${label || translate('Copy agent prompt')} (${translate('waiting for evidence')})`
         }
       >

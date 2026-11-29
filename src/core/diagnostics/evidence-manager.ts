@@ -86,7 +86,7 @@ export class EvidenceManager {
   constructor(options: EvidenceManagerOptions = {}) {
     this.enabled = options.enabled ?? false;
     this.limits = options.limits ?? DIAGNOSTIC_LIMITS;
-    this.evolvingRefreshMs = Math.max(30_000, this.limits.evolvingRefreshMs ?? this.limits.cacheTtlMs);
+    this.evolvingRefreshMs = Math.max(30_000, this.limits.evolvingRefreshMs ?? DIAGNOSTIC_LIMITS.evolvingRefreshMs);
     this.now = options.now ?? (() => new Date());
     this.onEvent = options.onEvent;
   }
@@ -415,6 +415,17 @@ export class EvidenceManager {
         knownSecrets: collectKnownSecrets(source.config),
       });
       if (!this.isCurrent(item, pending)) return;
+      const previous = this.cache.get(source.id);
+      if (
+        source.provider?.refreshPolicy === 'evolving' &&
+        evidence.completeness === 'unavailable' &&
+        previous?.key === item.key
+      ) {
+        // A transient source failure during a bounded refresh must not erase
+        // the last useful evidence under the same evolving occurrence.
+        this.failed.set(source.id, { key: item.key, at: this.now().getTime() });
+        return;
+      }
       const collectedAt = this.now().getTime();
       this.cache.set(source.id, { key: item.key, evidence, collectedAt });
       this.seen.set(source.id, { key: item.key, at: collectedAt });

@@ -73,7 +73,7 @@ describe('evidence policy', () => {
     expect(assessment.strength).toBe('limited');
   });
 
-  it('rejects an uninterpolated alert template without an observed event', () => {
+  it('rejects an uninterpolated alert template even when it has a timestamp', () => {
     const assessment = assessEvidence(
       evidence({
         items: [
@@ -81,12 +81,29 @@ describe('evidence policy', () => {
             id: 'alert:template',
             category: 'alert',
             content: '{{value}} exceeded {{threshold}} for {{service.name}}',
+            timestamp: '2026-01-15T11:58:00.000Z',
           }),
         ],
       })
     );
     expect(assessment.strength).toBe('none');
     expect(assessment.reasons).toContain('unobserved_alert_template');
+  });
+
+  it('promotes a concrete failure marker to rich, not a healthy status', () => {
+    const healthy = item({
+      id: 'log:healthy',
+      category: 'log',
+      content: 'GET /health HTTP 200\nProcess completed with exit code 0',
+    });
+    expect(assessEvidence(evidence({ items: [healthy] })).strength).toBe('limited');
+
+    const unhealthy = item({
+      id: 'log:unhealthy',
+      category: 'log',
+      content: 'GET /health HTTP 503\nProcess completed with exit code 1',
+    });
+    expect(assessEvidence(evidence({ items: [unhealthy] })).strength).toBe('rich');
   });
 
   it('promotes an exception with a stack trace to rich evidence', () => {
