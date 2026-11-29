@@ -1,6 +1,6 @@
 # 0004 — Intelligent radiator implementation checklist
 
-Status: in progress. Every item is verified before the Phase 3 report is written.
+Status: implemented; native interactive qualification remains partial.
 
 ## Structure
 
@@ -75,12 +75,12 @@ Status: in progress. Every item is verified before the Phase 3 report is written
 
 ## Validation
 
-- [x] `bun run check` — 564 unit/component tests, 87.48% lines/statements, 86.05% branches, 80.59% functions; renderer build and mock isolation pass
-- [x] `bun run test:e2e` — 36/36 Playwright tests pass
+- [x] `bun run check` — 583 unit/component tests, 86.90% lines/statements, 86.28% branches, 81.79% functions; renderer build and mock isolation pass
+- [x] `bun run test:e2e` — 37/37 Playwright tests pass
 - [x] `bun run audit` — no high/critical production advisories
 - [x] `bun run test:evals:mock` — 18/18 deterministic cases pass
-- [x] Rust checks — fmt, clippy and 27 tests pass; release bundle builds
-- [ ] Native interactive smoke — blocked: no display capture or tray click automation in this environment; release build launches hidden, Rust placement tests and native build pass
+- [x] Rust checks — fmt, clippy and 32 tests pass, 1 ignored; release bundle builds
+- [ ] Native interactive smoke — partial on macOS arm64: hidden startup, tray toggle, tray detail and tray-to-main navigation inspected. Clipboard, focus/blur, full-screen panel behaviour and other platforms remain unqualified.
 - [x] Independent review — completed; blocking findings fixed (tray icon CSP, delimiter spoofing, trusted failure metadata, tray focus race, CHECKING/NA resolution copy)
 - [x] Documentation updated
 - [x] Phase 4 carryover recorded

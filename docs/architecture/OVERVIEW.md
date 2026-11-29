@@ -1,6 +1,7 @@
 # Architecture overview
 
-Status: implemented behavior of Barklarm 4.0, including Phase 1 diagnostic evidence and Phase 2 local intelligence.
+Status: implemented behavior of Barklarm 4.0, including diagnostic evidence, local intelligence and the Phase 3
+radiator/tray experience.
 
 ## Runtime shapes
 
@@ -16,8 +17,8 @@ Native (bun run dev / packaged app)
                           -> AnalysisManager -> context/prompt/validator -> managed or custom provider
                              -> Tauri HTTP transport (inference TLS isolated from observer sslDisabled)
                           -> Tauri invoke -> serialized runtime lifecycle, verified model store, credentials
-  StrictMode + HashRouter; the tray overlay is the primary surface. The full window is a second mode of the same
-  renderer, so there is one ObserverManager, EvidenceManager and AnalysisManager.
+  StrictMode + HashRouter; the tray is the primary surface. The tray is a dedicated webview that reaches the main
+  window through an allowlisted local bridge, so there is one ObserverManager, EvidenceManager and AnalysisManager.
 
 Browser mock (bun run dev:mock)
   React (same components and pages)

@@ -76,10 +76,12 @@ See [spec 0004](../specs/0004-intelligent-radiator-experience.md).
 
 ## Phase 4 — Release qualification
 
+Status: v4.0.3 is published; native qualification is still incomplete.
+
 Goal: qualify the frozen 4.0 experience on every released platform.
 
-- Interactive native smoke on macOS, Windows and Linux; tray overlay, focus/blur, CSP, clipboard, citations,
-  intelligence disablement and runtime cleanup.
+- Interactive native smoke on macOS, Windows and Linux; tray window on macOS/Windows, native menu on Linux,
+  focus/blur, CSP, clipboard, citations, intelligence disablement and runtime cleanup.
 - Signed/notarized release candidates and the remaining platform matrix work.
 - Screen-reader, high-load and large-evidence checks.
 - Correct platform qualification claims and close accepted risks or document the residual.
@@ -89,9 +91,10 @@ Goal: qualify the frozen 4.0 experience on every released platform.
 
 Goal: publish the release and the public product story.
 
-- README, website, screenshots, marketing, SEO and launch materials.
-- Release notes and public communication.
-- Post-launch feedback and support.
+- [x] Repository README and Barklarm 4 release notes prepared for approval.
+- [ ] Website, final promotional screenshots, SEO and launch materials.
+- [ ] Publish the approved release description and public communication.
+- [ ] Post-launch feedback and support.
 
 Functional scope is frozen after Phase 3. Later phases qualify and launch the experience; they do not add features.
 

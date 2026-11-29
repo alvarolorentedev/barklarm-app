@@ -234,13 +234,14 @@ These are tracked, not silently ignored:
 - Managed runtime execution is verified locally on macOS arm64 only; other targets require native CI/human smoke tests.
 - Native notification click routing is unchanged. The tray overlay (macOS/Windows) and native menu fallback (Linux) are
   the supported paths to a failure detail; richer notification actions remain Phase 4 work.
-- The tray overlay's native focus/blur, full-app transition and clipboard write could not be exercised interactively in
-  the Phase 3 agent environment. They are implemented and covered by Rust placement tests and browser tests, but the
-  native interactions remain unverified until Phase 4.
+- Native macOS tray toggle, tray detail and tray-to-main navigation have been inspected, but clipboard write,
+  focus/blur, full-screen panel behaviour and other platforms remain unqualified. They are implemented and covered by
+  Rust placement tests and browser tests; do not cite the mock as proof of native behaviour.
 - The native build warns that the bundle identifier ends in `.app`; changing it would break update
   identity and needs a migration decision.
 - `.codeclimate.yml` still references an old renderer path and ESLint 6 and is not used by CI.
-- macOS release builds are signed and notarized in CI; Windows release builds remain unsigned and not notarized.
+- macOS release builds are signed and notarized in CI; Windows and Linux release builds remain unsigned. Windows builds
+  are also not notarized.
 
 ## Troubleshooting
 

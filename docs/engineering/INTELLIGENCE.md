@@ -44,8 +44,8 @@ The adapter implements the OpenAI chat-completions contract with `messages`, `ma
 `stream: false` and optional `response_format`. It falls back from `json_schema` to `json_object` to prompt-only JSON when
 a provider rejects structured output.
 
-Tested with llama.cpp `b12732`. Expected to work with OpenAI-compatible llama.cpp server, LM Studio and similar
-servers. Not claimed as universally compatible. Known limitations:
+Tested with llama.cpp `b12732`. LM Studio and similar OpenAI-compatible servers are expected targets, not a universal
+compatibility guarantee. Known limitations:
 
 - No streaming.
 - No tool calling or function calling.
@@ -120,7 +120,7 @@ Raw outputs go to `evals/results/` and remain uncommitted review artifacts.
 
 | Symptom | Cause / action |
 | --- | --- |
-| Built-in mode says model missing | Download the model from General → Intelligence |
+| Built-in mode says model missing | Download the model from Settings → Intelligence |
 | Model download fails checksum | Retry; if it persists, treat the distribution endpoint as suspect |
 | Runtime fails to start | Run `bun run sidecar:fetch`, confirm the binary and libraries are present, inspect the native log |
 | Remote provider certificate rejected | Correct the certificate or endpoint. `sslDisabled` is observer-only and cannot bypass inference TLS. |

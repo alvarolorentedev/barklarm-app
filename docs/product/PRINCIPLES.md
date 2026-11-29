@@ -4,9 +4,10 @@ These principles are specific to Barklarm. They resolve trade-offs; they are not
 
 ## Local-first, no hidden transmission
 
-Status, evidence, analysis and configuration stay on the machine unless the user opts into an external inference
-endpoint. Built-in inference is local. New fields are not transmitted by default; any outbound payload needs an allowlist,
-explicit consent where applicable and a test.
+Barklarm stores status, evidence, analysis and configuration locally. Monitoring necessarily contacts configured
+integrations. Diagnostic evidence leaves the device only when the user enables intelligence and authorizes the selected
+provider; issue webhooks and clipboard writes are explicit actions. Built-in inference is local. New fields are not
+transmitted by default; any outbound payload needs an allowlist, explicit consent where applicable and a test.
 
 ## Deterministic before clever
 

@@ -86,8 +86,9 @@ scripts/               Deterministic repository checks
 - **Intelligence** owns context assembly, prompts, provider execution and validated interpretation. It never changes
   operational status or evidence.
 - **React** owns presentation and interaction. Components do not import Tauri APIs.
-- **Radiator presentation** is a read-only projection of state, evidence and analysis. The tray overlay is the same
-  renderer/window in a compact mode; it never creates a second observer, evidence or analysis owner.
+- **Radiator presentation** is a read-only projection of state, evidence and analysis. The tray is a dedicated webview
+  that uses an allowlisted local bridge to the main window; it never creates a second observer, evidence or analysis
+  owner.
 - **Agent handoff** is deterministic and local. It separates trusted instructions from untrusted evidence and copies
   only on explicit user action through the runtime abstraction.
 - **Tauri/Rust** owns native capabilities, the config file, model files, credentials and runtime processes. Only

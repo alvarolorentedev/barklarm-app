@@ -27,14 +27,18 @@ third-party services.
 
 ## Security boundaries
 
-Barklarm is local-first. Configuration, tokens and observer state stay on the user's machine unless the user explicitly
-configures an issue endpoint. Integration responses are untrusted. External payloads are allowlisted. Details, accepted
-risks and dependency policy: [docs/engineering/SECURITY.md](docs/engineering/SECURITY.md).
+Barklarm is local-first. Configuration, tokens and observer state are stored on the user's machine. Monitoring
+necessarily contacts the integrations the user configures; diagnostic evidence reaches an inference provider only after
+the user enables intelligence and authorizes that destination. Issue webhooks and clipboard writes are explicit user
+actions. Integration responses are untrusted, and external payloads are allowlisted. Details, accepted risks and
+dependency policy: [docs/engineering/SECURITY.md](docs/engineering/SECURITY.md).
 
 Known accepted risks that are documented rather than silently changed:
 
-- integration tokens are stored in the local config file (mode `0600`) and included in explicit configuration exports;
-- the Tauri content security policy is currently unset;
+- integration tokens are stored in the local config file (mode `0600` on Unix, not encrypted) and included in explicit
+  configuration exports;
+- the Tauri content security policy is set, but full interactive webview validation on every release target remains
+  outstanding;
 - disabling SSL verification is available for self-signed endpoints and is opt-in;
 - dev-only Vite/Vitest advisories are tracked but not release blockers;
 - two moderate and one low production advisory require major-version upgrades and are tracked in the security

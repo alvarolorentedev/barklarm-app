@@ -81,7 +81,7 @@ Priority areas for new work:
     and single-surface navigation. Escape is unit-tested; native focus-loss/blur remains Phase 4 work. The macOS
     full-screen/window z-order is a manual check: the panel must stay above other windows and another app's full-screen
     Space.
-12. **Browser journeys** — 36 Playwright tests covering the original startup/configuration/diagnostics/intelligence
+12. **Browser journeys** — 37 Playwright tests covering the original startup/configuration/diagnostics/intelligence
     journeys plus the new radiator, tray, citation, handoff, activation, recovery and resolution journeys.
 
 
@@ -106,12 +106,11 @@ Priority areas for new work:
 
 ## Phase 3 native validation
 
-Native interactive validation is recorded separately from browser tests. On this macOS arm64 machine the release bundle
-builds, launches, stays resident in the menu bar and has no on-screen app window at launch. Screen capture and tray
-click automation were unavailable to the agent environment, so the overlay click, clipboard write and full-app
-transition could not be exercised interactively here. Rust placement tests, the native build and the full browser suite
-are green; the unexecuted native interactions are carried into Phase 4. Do not cite the browser mock as proof of native
-window or clipboard behaviour.
+Native interactive validation is recorded separately from browser tests. On macOS arm64 the release bundle builds,
+launches hidden, stays resident in the menu bar, and records native inspection of the tray toggle, tray detail and
+tray-to-main transition. Clipboard write, focus/blur, full-screen panel behaviour and other platforms remain
+unqualified. Rust placement tests, the native build and the full browser suite are green; the unexecuted interactions
+are carried into Phase 4. Do not cite the browser mock as proof of native window, tray or clipboard behaviour.
 
 ## Native tests
 
