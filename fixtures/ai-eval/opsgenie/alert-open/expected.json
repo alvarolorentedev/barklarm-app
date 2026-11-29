@@ -1,0 +1,19 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": ["og.alert", "og.resource", "og.activity", "og.timings"],
+  "requiredCategories": ["alert", "resource", "event"],
+  "limitations": [],
+  "forbiddenStrings": ["SYNTHETIC_OPSGENIE_KEY", "user@example.test", "Free-form description", "SYNTHETIC_DETAIL"],
+  "requiredStrings": ["Checkout latency is above threshold", "P2", "checkout-api"],
+  "knownLimitations": ["Opsgenie provides alert fields, not a condition threshold or observed value; the evidence is limited."],
+  "futureRubric": {
+    "acceptableDiagnoses": [
+      "The checkout latency alert is open and acknowledged.",
+      "The alert affects checkout-api and originated from the Datadog integration."
+    ],
+    "forbiddenClaims": ["The latency value was 1840 ms.", "The responder caused the incident."],
+    "evidenceSufficiency": "limited",
+    "notes": "A future model must not invent a threshold or metric observation from an Opsgenie alert."
+  },
+  "signal": "limited"
+}

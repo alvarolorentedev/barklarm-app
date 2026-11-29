@@ -1,0 +1,69 @@
+{
+  "synthetic": true,
+  "category": "operational-alert",
+  "sourceType": "datadogMonitor",
+  "provider": "datadog",
+  "observer": {
+    "id": "fixture-datadog",
+    "type": "datadogMonitor",
+    "alias": "Checkout latency",
+    "site": "datadoghq.com",
+    "apiKey": "SYNTHETIC_DD_API",
+    "appKey": "SYNTHETIC_DD_APP",
+    "monitorId": 1001
+  },
+  "failure": {
+    "failureId": "dd:1001:094c25e4dc818256",
+    "link": "https://app.datadoghq.com/monitors/1001"
+  },
+  "api": {
+    "responses": [
+      {
+        "match": "/api/v1/monitor/",
+        "status": 200,
+        "body": {
+          "id": 1001,
+          "name": "Checkout latency",
+          "overall_state": "Alert",
+          "type": "metric alert",
+          "query": "avg(last_5m):avg:http.request.duration{service:checkout} > 1000",
+          "priority": 2,
+          "modified": "2026-01-15T10:00:00Z",
+          "options": { "thresholds": { "critical": 1000, "warning": 800, "ok": 500 } },
+          "state": {
+            "groups": [
+              {
+                "group": "env:prod,service:checkout",
+                "status": "Alert",
+                "last_triggered_ts": 1768471200,
+                "last_notified_ts": 1768471260
+              }
+            ]
+          },
+          "tags": ["env:prod", "service:checkout", "team:payments"],
+          "message": "Synthetic free-form message with user@example.test",
+          "creator": { "email": "user@example.test", "handle": "user" }
+        }
+      },
+      {
+        "match": "/api/v2/events/search",
+        "status": 200,
+        "body": {
+          "data": [
+            {
+              "id": "event-1",
+              "attributes": {
+                "monitor_id": 1001,
+                "status": "Alert",
+                "timestamp": "2026-01-15T10:00:00Z",
+                "monitor_groups": ["env:prod,service:checkout"],
+                "message": "Synthetic event message",
+                "title": "Synthetic event title"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

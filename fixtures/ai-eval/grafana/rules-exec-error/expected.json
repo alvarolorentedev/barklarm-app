@@ -1,0 +1,18 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": ["grafana.rule.broken-rule", "grafana.condition.broken-rule", "grafana.error.broken-rule", "grafana.resource.broken-rule", "grafana.labels.broken-rule"],
+  "requiredCategories": ["alert", "condition", "error", "resource"],
+  "limitations": [],
+  "forbiddenStrings": ["SYNTHETIC_GRAFANA_TOKEN", "not-for-evidence"],
+  "requiredStrings": ["connection refused", "sum(rate(http_requests_total[5m])) > 10"],
+  "knownLimitations": ["Grafana runtime route compatibility remains live-validation dependent; the observer falls back only when the route is absent."],
+  "futureRubric": {
+    "acceptableDiagnoses": [
+      "The broken Grafana rule cannot query its datasource because the connection is refused.",
+      "The rule evaluation fails before alert state evaluation."
+    ],
+    "forbiddenClaims": ["The Prometheus datasource returned a specific metric value.", "The checkout service is down."],
+    "evidenceSufficiency": "sufficient",
+    "notes": "A future model must cite the rule error and must not treat the configured execErrState as runtime health."
+  }
+}

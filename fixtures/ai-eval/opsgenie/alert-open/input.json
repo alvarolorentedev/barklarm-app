@@ -1,0 +1,50 @@
+{
+  "synthetic": true,
+  "category": "operational-alert",
+  "sourceType": "opsgenie",
+  "provider": "opsgenie",
+  "observer": {
+    "id": "fixture-opsgenie",
+    "type": "opsgenie",
+    "alias": "On-call alert",
+    "host": "opsgenie.com",
+    "apiKey": "SYNTHETIC_OPSGENIE_KEY",
+    "identifier": "70413a06-38d6-4c85-92b8-5ebc900d42e2"
+  },
+  "failure": {
+    "failureId": "70413a06-38d6-4c85-92b8-5ebc900d42e2",
+    "link": "https://app.opsgenie.com/alert/detail/70413a06-38d6-4c85-92b8-5ebc900d42e2/details"
+  },
+  "api": {
+    "responses": [
+      {
+        "match": "/v2/alerts/70413a06-38d6-4c85-92b8-5ebc900d42e2",
+        "status": 200,
+        "body": {
+          "data": {
+            "id": "70413a06-38d6-4c85-92b8-5ebc900d42e2",
+            "tinyId": "1791",
+            "alias": "checkout-latency",
+            "message": "Checkout latency is above threshold",
+            "status": "open",
+            "acknowledged": true,
+            "priority": "P2",
+            "source": "Datadog",
+            "entity": "checkout-api",
+            "count": 5,
+            "createdAt": "2026-01-15T09:00:00Z",
+            "updatedAt": "2026-01-15T10:00:00Z",
+            "lastOccurredAt": "2026-01-15T10:00:00Z",
+            "integration": { "name": "Datadog", "type": "API" },
+            "actions": ["Restart"],
+            "tags": ["env:prod", "service:checkout"],
+            "report": { "ackTime": 120, "closeTime": 0, "acknowledgedBy": "user@example.test" },
+            "description": "Free-form description",
+            "details": { "secret": "SYNTHETIC_DETAIL" },
+            "responders": [{ "name": "user@example.test" }]
+          }
+        }
+      }
+    ]
+  }
+}

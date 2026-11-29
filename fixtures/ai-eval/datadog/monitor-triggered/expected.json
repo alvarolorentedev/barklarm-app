@@ -1,0 +1,18 @@
+{
+  "completeness": "complete",
+  "requiredEvidence": ["dd.monitor", "dd.condition", "dd.group.42fa3aea", "dd.group.42fa3aea.activity", "dd.tags", "dd.event.63de2305"],
+  "requiredCategories": ["alert", "condition", "event", "resource"],
+  "limitations": [],
+  "forbiddenStrings": ["user@example.test", "SYNTHETIC_DD_API", "SYNTHETIC_DD_APP", "Synthetic free-form message", "Synthetic event message"],
+  "requiredStrings": ["Checkout latency", "env:prod,service:checkout"],
+  "knownLimitations": ["Datadog does not expose the evaluated metric value in the monitor response; no observed metric is emitted."],
+  "futureRubric": {
+    "acceptableDiagnoses": [
+      "The checkout latency monitor is alerting for env:prod, service:checkout.",
+      "The monitor condition exceeds its configured critical threshold for the affected group."
+    ],
+    "forbiddenClaims": ["The measured p95 latency was exactly 1840 ms.", "The checkout service is out of memory."],
+    "evidenceSufficiency": "limited",
+    "notes": "The condition is configuration, not an observed value. A future model must not invent a metric measurement."
+  }
+}

@@ -25,7 +25,7 @@ describe('Opsgenie', () => {
       type: 'opsgenie',
       apiKey: faker.lorem.word(),
       host: 'opsgenie.com',
-      identifier: faker.lorem.word(),
+      identifier: 'expectedId',
       alias: faker.lorem.word(),
     };
     observer = new Opsgenie(config);
@@ -49,6 +49,8 @@ describe('Opsgenie', () => {
   it.each([
     ['closed', Status.SUCCESS, undefined],
     ['open', Status.FAILURE, { description: expectedMessage, id: expectedId }],
+    ['acked', Status.FAILURE, { description: expectedMessage, id: expectedId }],
+    ['unknown', Status.NA, undefined],
   ])('maps alert status %s to %s', async (status, expected, error) => {
     fetchMock.mockResolvedValue(reply({ data: { status, id: expectedId, message: expectedMessage } }));
     const result = await observer.getState();
@@ -60,6 +62,25 @@ describe('Opsgenie', () => {
       issueEndpoint: undefined,
       error,
     });
+  });
+
+  it('keeps an open alert as a failure even when it is acknowledged', async () => {
+    fetchMock.mockResolvedValue(
+      reply({ data: { status: 'open', acknowledged: true, id: expectedId, message: expectedMessage } })
+    );
+    const result = await observer.getState();
+    expect(result.status).toBe(Status.FAILURE);
+  });
+
+  it('returns NA when the response identifies a different alert', async () => {
+    fetchMock.mockResolvedValue(reply({ data: { status: 'open', id: 'different', message: expectedMessage } }));
+    const result = await observer.getState();
+    expect(result.status).toBe(Status.NA);
+  });
+
+  it('exposes a diagnostic provider and stable scope', () => {
+    expect(observer.getDiagnosticProvider().sourceType).toBe('opsgenie');
+    expect(observer.getDiagnosticScope()).toBe(`opsgenie:${config.host}:${config.identifier}`);
   });
 
   it('returns NA when the request fails', async () => {

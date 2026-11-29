@@ -3,6 +3,9 @@ import { Observer } from '../../../types/Observer';
 import { DetadogMonitorConfiguration } from '../type';
 import { Status } from '../../../types/Status';
 import { fetchWrapper } from '../../fetch-adapter';
+import { DiagnosticProvider } from '../../../types/Diagnostics';
+import { DatadogDiagnosticProvider } from '../diagnostics/provider';
+import { datadogFailureId, datadogMonitorLink, datadogSite, failingGroupKeys } from '../identity';
 
 const OVERALL_STATE_MAP: Record<string, Status> = {
   OK: Status.SUCCESS,
@@ -19,6 +22,7 @@ export class DatadogMonitor extends Observer {
   private readonly monitorId: number;
   private readonly apiKey: string;
   private readonly appKey: string;
+  private diagnosticProvider?: DiagnosticProvider;
 
   constructor({ alias, site, apiKey, appKey, monitorId, issueEndpoint, muted }: DetadogMonitorConfiguration) {
     super(alias || `Datadog: ${monitorId}`, issueEndpoint, muted);
@@ -29,17 +33,9 @@ export class DatadogMonitor extends Observer {
   }
 
   public async getState(): Promise<State> {
-    const link = `https://app.${this.site}/monitors/${this.monitorId}`;
+    const link = datadogMonitorLink(this.site, this.monitorId);
     try {
-      const response = await fetchWrapper(`https://api.${this.site}/api/v1/monitor/${this.monitorId}`, {
-        method: 'GET',
-        headers: {
-          'DD-API-KEY': this.apiKey,
-          'DD-APPLICATION-KEY': this.appKey,
-        },
-      });
-      if (!response.ok) throw new Error('response is invalid');
-      const data = await response.json();
+      const data = await this.monitorData('alert,warn');
       const state = String(data.overall_state);
       const status = OVERALL_STATE_MAP[state] ?? OVERALL_STATE_MAP[state.toUpperCase()] ?? Status.NA;
       return {
@@ -51,8 +47,8 @@ export class DatadogMonitor extends Observer {
         error:
           status === Status.FAILURE
             ? {
-                id: data.id.toString(),
-                description: data.message,
+                id: datadogFailureId(this.monitorId, failingGroupKeys(data).keys),
+                description: String(data.message ?? ''),
               }
             : undefined,
       };
@@ -66,5 +62,46 @@ export class DatadogMonitor extends Observer {
         issueEndpoint: this.issueEndpoint,
       };
     }
+  }
+
+  private async monitorData(groupStates: string): Promise<Record<string, any>> {
+    const config = datadogSite(this.site);
+    const apiHost = config?.apiHost || `api.${this.site}`;
+    const response = await fetchWrapper(
+      `https://${apiHost}/api/v1/monitor/${this.monitorId}?group_states=${groupStates}`,
+      {
+        method: 'GET',
+        headers: {
+          'DD-API-KEY': this.apiKey,
+          'DD-APPLICATION-KEY': this.appKey,
+        },
+      }
+    );
+    if (!response.ok) {
+      const status = Number(response.status);
+      if (status === 400 && groupStates !== 'all') return this.monitorData('all');
+      throw new Error('response is invalid');
+    }
+    const data = await response.json();
+    if (!data || typeof data !== 'object' || String(data.id) !== String(this.monitorId)) {
+      throw new Error('response is invalid');
+    }
+    return data;
+  }
+
+  getDiagnosticProvider(): DiagnosticProvider {
+    if (!this.diagnosticProvider) {
+      this.diagnosticProvider = new DatadogDiagnosticProvider({
+        site: this.site,
+        apiKey: this.apiKey,
+        appKey: this.appKey,
+        monitorId: this.monitorId,
+      });
+    }
+    return this.diagnosticProvider;
+  }
+
+  getDiagnosticScope(): string {
+    return `datadog:${this.site}:${this.monitorId}`;
   }
 }

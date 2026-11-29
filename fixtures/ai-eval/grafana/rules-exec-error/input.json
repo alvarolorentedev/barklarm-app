@@ -1,0 +1,63 @@
+{
+  "synthetic": true,
+  "category": "monitoring-rule-error",
+  "sourceType": "grafana",
+  "provider": "grafana",
+  "observer": {
+    "id": "fixture-grafana",
+    "type": "grafana",
+    "alias": "Grafana alerts",
+    "url": "https://grafana.example.test",
+    "authToken": "SYNTHETIC_GRAFANA_TOKEN"
+  },
+  "failure": {
+    "failureId": "broken-rule",
+    "link": "https://grafana.example.test/alerting"
+  },
+  "api": {
+    "responses": [
+      {
+        "match": "/api/prometheus/grafana/api/v1/rules",
+        "status": 200,
+        "body": {
+          "status": "success",
+          "data": {
+            "groups": [
+              {
+                "name": "checkout",
+                "file": "checkout",
+                "folderUid": "folder-1",
+                "interval": 60,
+                "rules": [
+                  {
+                    "uid": "healthy-rule",
+                    "name": "Healthy but configured Error",
+                    "health": "ok",
+                    "state": "inactive",
+                    "query": "up",
+                    "labels": { "severity": "warning" }
+                  },
+                  {
+                    "uid": "broken-rule",
+                    "name": "Broken rule",
+                    "health": "error",
+                    "state": "alerting",
+                    "lastError": "failed to query datasource: connection refused",
+                    "lastEvaluation": "2026-01-15T10:00:00Z",
+                    "query": "sum(rate(http_requests_total[5m])) > 10",
+                    "duration": 300,
+                    "keepFiringFor": 60,
+                    "labels": { "severity": "critical", "team": "payments", "service": "checkout", "env": "prod" },
+                    "annotations": { "summary": "Checkout errors are high" },
+                    "queriedDatasourceUIDs": ["prometheus-1"],
+                    "alerts": [{ "state": "alerting", "value": "not-for-evidence" }]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

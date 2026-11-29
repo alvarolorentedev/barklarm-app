@@ -3,11 +3,14 @@ import { State } from '../../../types/State';
 import { Status } from '../../../types/Status';
 import { OpsgenieConfiguration } from '../type';
 import { fetchWrapper } from '../../fetch-adapter';
+import { DiagnosticProvider } from '../../../types/Diagnostics';
+import { OpsgenieDiagnosticProvider } from '../diagnostics/provider';
 
 export class Opsgenie extends Observer {
   private host: string;
   private identifier: string;
   private apiKey: string;
+  private diagnosticProvider?: DiagnosticProvider;
 
   constructor({ apiKey, host, identifier, alias, issueEndpoint, muted }: OpsgenieConfiguration) {
     super(alias || `Opsgenie: ${host}/${identifier}`, issueEndpoint, muted);
@@ -31,7 +34,8 @@ export class Opsgenie extends Observer {
       if (!response.ok) throw new Error('response is invalid');
       const body = await response.json();
       const alert = body.data;
-      const status = alert.status === 'open' ? Status.FAILURE : Status.SUCCESS;
+      if (!alert || String(alert.id) !== String(this.identifier)) throw new Error('response is invalid');
+      const status = this.statusFor(alert.status);
       return {
         name: this.alias,
         status,
@@ -56,5 +60,26 @@ export class Opsgenie extends Observer {
         issueEndpoint: this.issueEndpoint,
       };
     }
+  }
+
+  private statusFor(status: unknown): Status {
+    if (status === 'open' || status === 'acked') return Status.FAILURE;
+    if (status === 'closed') return Status.SUCCESS;
+    return Status.NA;
+  }
+
+  getDiagnosticProvider(): DiagnosticProvider {
+    if (!this.diagnosticProvider) {
+      this.diagnosticProvider = new OpsgenieDiagnosticProvider({
+        host: this.host,
+        apiKey: this.apiKey,
+        identifier: this.identifier,
+      });
+    }
+    return this.diagnosticProvider;
+  }
+
+  getDiagnosticScope(): string {
+    return `opsgenie:${this.host}:${this.identifier}`;
   }
 }
