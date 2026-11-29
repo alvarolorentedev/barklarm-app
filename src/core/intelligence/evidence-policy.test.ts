@@ -164,6 +164,24 @@ describe('evidence policy', () => {
     expect(assessment.reasons).toContain('invalid_metadata');
   });
 
+  it('does not let observed=false bypass malformed structured metadata', () => {
+    const malformed = item({
+      id: 'metric:unobserved-malformed',
+      category: 'metric',
+      content: 'p95 latency 1840 ms',
+      metadata: {
+        metric: 'http.server.duration',
+        value: '1840' as never,
+        threshold: 1000,
+        comparison: 'gt',
+        observed: false,
+      },
+    });
+    const assessment = assessEvidence(evidence({ items: [malformed] }));
+    expect(assessment.strength).toBe('none');
+    expect(assessment.reasons).toContain('invalid_structured_metadata');
+  });
+
   it('allows a derived observation even when explicitly not directly observed', () => {
     const derived = item({
       id: 'metric:derived',

@@ -288,7 +288,7 @@ model run remains opt-in, and `semanticReview` remains `not_performed` unless a 
 | Run | Cases | Result |
 | --- | --- | --- |
 | Pre-change deterministic mock | 18 | 18/18 pass; report `evals/results/2026-11-29T16-11-09-293Z-mock` |
-| Post-change deterministic mock | 28 | 28/28 pass; report `evals/results/2026-11-29T17-39-41-307Z-mock` |
+| Post-change deterministic mock | 28 | 28/28 pass; report `evals/results/2026-11-29T17-44-47-640Z-mock` |
 | Post-change real model, local | 28 | 28/28 pass; report `evals/results/2026-11-29T17-38-23-043Z-local`; 24 `ok`, 4 `insufficient_policy`; 0 repairs; 107 citations; semantic review not performed |
 
 Final command results are recorded in the checklist and pull request. Provider documentation research is not live API

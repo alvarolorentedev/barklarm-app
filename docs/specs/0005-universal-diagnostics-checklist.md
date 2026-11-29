@@ -143,7 +143,7 @@ Status: implementation complete; final validation and independent review recorde
 
 ## Validation
 
-- [x] `bun run check` — format, lint, types, 646 unit/component tests with coverage, renderer build, mock isolation and 28
+- [x] `bun run check` — format, lint, types, 648 unit/component tests with coverage, renderer build, mock isolation and 28
       deterministic evaluations passed.
 - [x] Coverage gates: overall 87.52% lines/statements, 87.04% branches, 82.26% functions; `src/core/**` 94.59%
       lines/statements, 88.83% branches, 95.12% functions.
@@ -225,6 +225,10 @@ reported the following issues. All confirmed major issues are resolved.
 | Handoff analysis text was not bounded by its declared sub-limit. | The analysis block now reports truncation at `maxAnalysisCharacters`. |
 | Grafana could emit an unbounded failing-rule description. | Titles are capped at five plus a count. |
 | Bitbucket completed-but-unknown results were untested. | Added a `COMPLETED` + `RUNNING`/missing-result regression test. |
+| Matrix Datadog revision cell contradicted the evidence-revision semantics. | The cell now says timestamps update the evidence revision, not occurrence identity. |
+| Matrix New Relic wording invented a gate not present in its spec. | Changed to unresolved condition/policy context. |
+| Evaluation report credited the deterministic fixtures with observed/derived coverage they did not have. | The report now attributes that coverage to the focused unit tests. |
+| Truncated unobserved items and observed=false with malformed metadata were untested. | Added assembler and policy regression tests. |
 
 Residual risks: no live provider API validation; real-model semantic correctness and actionability are not human-reviewed
 (`semanticReview: not_performed`); the `EvidenceManager` to `AnalysisManager` event wiring is covered by unit tests on both
