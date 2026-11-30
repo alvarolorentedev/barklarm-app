@@ -22,14 +22,13 @@ describe('browser option labels', () => {
     expect(hasDuplicateName([{ id: 'firefox.desktop', name: 'Firefox' }], 'Firefox')).toBe(false);
   });
 
-  it('distinguishes duplicate names with their distinct executable paths', () => {
+  it('distinguishes duplicate names with a short path hint', () => {
     const browsers = [chromiumPortable, chromiumInstalled];
     const labels = browserLabels(browsers);
 
     expect(hasDuplicateName(browsers, 'Chromium')).toBe(true);
-    expect(labels.get(chromiumPortable.id)?.text).toContain('Chromium — ');
-    expect(labels.get(chromiumInstalled.id)?.text).toContain('Chromium — ');
-    expect(labels.get(chromiumPortable.id)?.text).not.toEqual(labels.get(chromiumInstalled.id)?.text);
+    expect(labels.get(chromiumPortable.id)?.text).toBe('Chromium — chromium-2026');
+    expect(labels.get(chromiumInstalled.id)?.text).toBe('Chromium — Program Files');
     expect(labels.get(chromiumPortable.id)?.title).toBe(`Chromium — ${chromiumPortable.path}`);
     expect(labels.get(chromiumInstalled.id)?.title).toBe(`Chromium — ${chromiumInstalled.path}`);
   });

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { Info, LogOut } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { SettingsGroup, SettingsRow } from '../../components/SettingsGroup';
 import Switch from '../../components/fields/Switch';
@@ -17,6 +17,7 @@ export const Settings = () => {
   const [browsers, setBrowsers] = useState<BrowserOption[]>([]);
   const [autostart, setAutostart] = useState(true);
   const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
+  const [browserPathsOpen, setBrowserPathsOpen] = useState(false);
   const dirty = useRef(false);
   const {
     getSslDisabled,
@@ -73,9 +74,7 @@ export const Settings = () => {
   };
 
   const labels = browserLabels(browsers);
-  const selectedBrowser = browsers.find((option) => option.id === browser);
-  const selectedDetail =
-    selectedBrowser && hasDuplicateName(browsers, selectedBrowser.name) ? browserDetail(selectedBrowser) : '';
+  const duplicateBrowsers = browsers.filter((option) => hasDuplicateName(browsers, option.name));
 
   return (
     <div className="page">
@@ -84,7 +83,7 @@ export const Settings = () => {
         description={translate('Configure monitoring, diagnosis, and application behavior.')}
       />
 
-      <SettingsGroup title={translate('Monitoring')}>
+      <SettingsGroup title={translate('Monitoring')} className="settings-group-overflow">
         <SettingsRow label={translate('Refresh interval')} description="How often observers are checked.">
           <div className="number-field">
             <input
@@ -120,33 +119,55 @@ export const Settings = () => {
           description="App used for project links. Keep the system default to use your default browser."
         >
           <div className="browser-field">
-            <select
-              className="input input-wide"
-              value={browser}
-              onChange={(event) => {
-                dirty.current = true;
-                saveBrowser(event.target.value);
-                setBrowser(event.target.value);
-              }}
-              aria-label={translate('Browser')}
-            >
-              <option value="">{translate('System default')}</option>
-              {browsers.map((option) => {
-                const label = labels.get(option.id);
-                return (
-                  <option key={option.id} value={option.id} title={label?.title ?? option.name}>
-                    {label?.text ?? option.name}
-                  </option>
-                );
-              })}
-              {browser && !browsers.some((option) => option.id === browser) ? (
-                <option value={browser}>{browser}</option>
+            <div className="browser-select">
+              <select
+                className="input input-wide"
+                value={browser}
+                onChange={(event) => {
+                  dirty.current = true;
+                  saveBrowser(event.target.value);
+                  setBrowser(event.target.value);
+                }}
+                aria-label={translate('Browser')}
+              >
+                <option value="">{translate('System default')}</option>
+                {browsers.map((option) => {
+                  const label = labels.get(option.id);
+                  return (
+                    <option key={option.id} value={option.id} title={label?.title ?? option.name}>
+                      {label?.text ?? option.name}
+                    </option>
+                  );
+                })}
+                {browser && !browsers.some((option) => option.id === browser) ? (
+                  <option value={browser}>{browser}</option>
+                ) : null}
+              </select>
+              {duplicateBrowsers.length > 0 ? (
+                <button
+                  type="button"
+                  className="browser-paths-trigger"
+                  aria-label={translate('Show executable paths')}
+                  aria-expanded={browserPathsOpen}
+                  aria-describedby={browserPathsOpen ? 'browser-paths' : undefined}
+                  onMouseEnter={() => setBrowserPathsOpen(true)}
+                  onMouseLeave={() => setBrowserPathsOpen(false)}
+                  onFocus={() => setBrowserPathsOpen(true)}
+                  onBlur={() => setBrowserPathsOpen(false)}
+                >
+                  <Info size={14} aria-hidden="true" />
+                </button>
               ) : null}
-            </select>
-            {selectedDetail ? (
-              <span className="browser-detail" title={selectedDetail}>
-                {selectedDetail}
-              </span>
+            </div>
+            {browserPathsOpen && duplicateBrowsers.length > 0 ? (
+              <div className="browser-paths-tooltip" id="browser-paths" role="tooltip">
+                {duplicateBrowsers.map((option) => (
+                  <span className="browser-paths-entry" key={option.id}>
+                    <span className="browser-paths-name">{option.name}</span>
+                    <span className="browser-paths-path">{browserDetail(option)}</span>
+                  </span>
+                ))}
+              </div>
             ) : null}
           </div>
         </SettingsRow>

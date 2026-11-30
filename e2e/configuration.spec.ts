@@ -289,13 +289,16 @@ test('distinguishes duplicate browser installations and persists the chosen exec
     nodes.map((node) => ({ text: node.textContent ?? '', value: (node as HTMLOptionElement).value }))
   );
   const [first, second] = options;
-  expect(first.text).not.toBe(second.text);
-  expect(first.text).toContain('Chromium — ');
+  expect(first.text).toBe('Chromium — Program Files');
+  expect(second.text).toBe('Chromium — chromium-2026');
   await expect(browser.locator('option', { hasText: 'Firefox' })).toHaveText('Firefox');
 
   await browser.selectOption(second.value);
   await expect(browser).toHaveValue(second.value);
-  await expect(page.getByText(second.value, { exact: true })).toBeVisible();
+  const paths = page.getByRole('button', { name: 'Show executable paths' });
+  await paths.focus();
+  await expect(page.getByRole('tooltip')).toContainText(first.value);
+  await expect(page.getByRole('tooltip')).toContainText(second.value);
   const layout = await page.evaluate(() => {
     const field = document.querySelector<HTMLElement>('.browser-field');
     const row = field?.closest<HTMLElement>('.settings-row');
@@ -316,7 +319,8 @@ test('distinguishes duplicate browser installations and persists the chosen exec
   await page.goto('/?scenario=browser-duplicates');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByLabel('Browser')).toHaveValue(second.value);
-  await expect(page.getByText(second.value, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Show executable paths' }).focus();
+  await expect(page.getByRole('tooltip')).toContainText(second.value);
 });
 
 test('adds an observer by dropping a workflow link', async ({ page }) => {
