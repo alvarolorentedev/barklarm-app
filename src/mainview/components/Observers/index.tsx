@@ -16,6 +16,7 @@ import TextField from '../fields/TextField';
 type ObserversProps = ObserversParams & {
   states?: State[];
   search?: string;
+  pendingMuteIds?: string[];
 };
 
 export const Observers = ({
@@ -26,6 +27,7 @@ export const Observers = ({
   translate,
   states = [],
   search = '',
+  pendingMuteIds = [],
 }: ObserversProps) => {
   const [expanded, setExpanded] = useState<number | null>(null);
 
@@ -207,6 +209,7 @@ export const Observers = ({
                       <Switch
                         label={translate('Muted')}
                         checked={!!observable.muted}
+                        isDisabled={!observable.id || pendingMuteIds.includes(observable.id)}
                         onChange={(event) => update('muted', index, event.target.checked)}
                       />
                     </div>

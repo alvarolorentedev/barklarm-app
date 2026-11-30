@@ -111,3 +111,30 @@ export function normalizeConfig(value: unknown): BarklarmConfig {
     intelligenceProvider: normalizeIntelligenceProvider(source.intelligenceProvider),
   };
 }
+
+/** Changes only the matching observer's mute flag; an unknown ID is never recreated. */
+export function withObserverMuted(
+  observables: ObserverConfiguration[],
+  observerId: string,
+  muted: boolean
+): ObserverConfiguration[] | undefined {
+  if (!observerId || !observables.some((observer) => observer.id === observerId)) return undefined;
+  return observables.map((observer) => (observer.id === observerId ? { ...observer, muted } : observer));
+}
+
+/**
+ * Mute is owned by the runtime mutation so a stale editor snapshot cannot
+ * overwrite a newer mute from another window.
+ */
+export function preserveObserverMuteState(
+  next: ObserverConfiguration[],
+  current: ObserverConfiguration[]
+): ObserverConfiguration[] {
+  const currentById = new Map(
+    current.filter((observer) => observer.id).map((observer) => [observer.id as string, observer])
+  );
+  return next.map((observer) => {
+    const existing = observer.id ? currentById.get(observer.id) : undefined;
+    return existing ? { ...observer, muted: existing.muted } : observer;
+  });
+}

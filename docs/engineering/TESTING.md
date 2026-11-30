@@ -87,8 +87,8 @@ Priority areas for new work:
     and single-surface navigation. Escape is unit-tested; native focus-loss/blur remains Phase 4 work. The macOS
     full-screen/window z-order is a manual check: the panel must stay above other windows and another app's full-screen
     Space.
-12. **Browser journeys** — 37 Playwright tests covering the original startup/configuration/diagnostics/intelligence
-    journeys plus the new radiator, tray, citation, handoff, activation, recovery and resolution journeys.
+12. **Browser journeys** — 53 Playwright tests covering the original startup/configuration/diagnostics/intelligence
+    journeys plus radiator, tray, citation, handoff, activation, recovery, resolution and mute synchronization.
 
 
 ## Unit conventions

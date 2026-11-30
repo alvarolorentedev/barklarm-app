@@ -62,7 +62,8 @@ public README/website/marketing overhaul (Phase 5). No changes to the issue webh
    distinct.
 3. Failures are ordered non-muted first, then configuration order; identities are stable observer IDs.
 4. The overview renders all four operational counts and one row per observer. Failed rows open the failure detail;
-   missing diagnosis never hides a failure.
+   every row with a stable configuration ID exposes an independent mute toggle. Muting changes only notification
+   suppression: status, visibility and muted-failure counts stay unchanged. Missing diagnosis never hides a failure.
 5. Failure detail shows observer, integration, status, failure description, source timestamp when structured evidence
    provides one, evidence/AI status, likely cause with certainty, and the first recommendation with citations. The
    overview does not show diagnosis or recommendations.

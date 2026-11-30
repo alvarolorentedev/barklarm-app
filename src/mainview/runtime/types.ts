@@ -9,9 +9,15 @@ import {
 } from '../../types/Intelligence';
 import { State } from '../../types/State';
 
+export type ObserverMuteResult =
+  | { status: 'updated'; muted: boolean; synchronized: boolean }
+  | { status: 'not_found' }
+  | { status: 'failed'; muted: boolean };
+
 export type AppRPCClient = {
   getStore(key: string): Promise<any>;
   setStore(key: string, value: any): Promise<void>;
+  setObserverMuted(observerId: string, muted: boolean): Promise<ObserverMuteResult>;
   refreshObservers(): Promise<void>;
   getObserverStates(): Promise<State[]>;
   getDiagnosticEvidence(observerId: string): Promise<DiagnosticSnapshot>;

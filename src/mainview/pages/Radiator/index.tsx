@@ -22,7 +22,7 @@ const FILTER_LABEL: Record<Filter, string> = {
 
 export const Radiator = () => {
   const { states, loading, refresh } = useStatus();
-  const observables = useObservables();
+  const { observables, setMuted, pendingMuteIds, muteFailure } = useObservables();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
@@ -131,6 +131,9 @@ export const Radiator = () => {
             ) : null}
             <AllObserversList
               observers={filteredObservers}
+              pendingMuteIds={pendingMuteIds}
+              muteFailure={muteFailure}
+              onToggleMute={(observerId, muted) => void setMuted(observerId, muted)}
               onOpenFailure={(observerId) => navigate(`/radiator/observer/${encodeURIComponent(observerId)}`)}
             />
           </section>

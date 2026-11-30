@@ -58,6 +58,24 @@ describe('NotificationManager', () => {
     expect(show).not.toHaveBeenCalled();
   });
 
+  it('does not notify when an observer is muted or unmuted', () => {
+    const show = vi.fn();
+    const notifications = new NotificationManager(show);
+    const failure = {
+      id: 'build',
+      name: 'build',
+      status: Status.FAILURE,
+      link: '',
+      muted: false,
+      error: { id: 'run-1', description: '' },
+    };
+
+    notifications.updateNotifications([failure], [{ ...failure, muted: true }]);
+    notifications.updateNotifications([{ ...failure, muted: true }], [{ ...failure, muted: false }]);
+
+    expect(show).not.toHaveBeenCalled();
+  });
+
   it('matches observers by ID rather than a duplicate alias', () => {
     const show = vi.fn();
     const notifications = new NotificationManager(show);

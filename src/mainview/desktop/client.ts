@@ -18,6 +18,7 @@ import {
   normalizeIntelligenceProvider,
   normalizeObservables,
   normalizeRefreshInterval,
+  preserveObserverMuteState,
 } from '../../core/config';
 import { EvidenceManager } from '../../core/diagnostics/evidence-manager';
 import { initialize as initializeI18n } from '../../core/i18n';
@@ -44,6 +45,7 @@ import {
 import { State } from '../../types/State';
 import type { BrowserOption } from '../../types/Browser';
 import type { AppRPCClient } from '../runtime/types';
+import { createConfigMutations } from './config-mutations';
 import { openExternal as openExternalUrl, openIssue, setupAppMenu, TrayPresenter } from './tray';
 import { setupTrayBridge } from './tray-bridge';
 
@@ -92,9 +94,21 @@ async function loadConfig(): Promise<BarklarmConfig> {
   return config;
 }
 
-async function saveConfig(): Promise<void> {
-  await invoke('save_config', { config });
+async function saveConfig(next: BarklarmConfig = config): Promise<void> {
+  await invoke('save_config', { config: next });
 }
+
+const configMutations = createConfigMutations({
+  getConfig: () => config,
+  setConfig: (next) => {
+    config = next;
+  },
+  persist: (next) => saveConfig(next),
+  syncObservers: async (observables) => {
+    if (!manager) throw new Error('Observer manager is not ready');
+    await manager.refreshObservers(observables);
+  },
+});
 
 async function ensureNotificationPermission(): Promise<boolean> {
   if (await isPermissionGranted()) return true;
@@ -432,18 +446,20 @@ async function importConfig(): Promise<boolean> {
     filters: [{ name: 'JSON', extensions: ['json'] }],
   });
   if (typeof selected !== 'string') return false;
-  const imported = await invoke<boolean>('import_config', { path: selected });
-  if (imported) {
-    await loadConfig();
-    // Imported configuration is data, not explicit inference consent.
-    config = { ...config, intelligenceMode: 'disabled' };
-    await saveConfig();
-    await applyConfig();
-    await notify('Import complete', selected);
-  } else {
-    await notify('Import failed', selected);
-  }
-  return imported;
+  return configMutations.serialize(async () => {
+    const imported = await invoke<boolean>('import_config', { path: selected });
+    if (imported) {
+      await loadConfig();
+      // Imported configuration is data, not explicit inference consent.
+      config = { ...config, intelligenceMode: 'disabled' };
+      await saveConfig();
+      await applyConfig();
+      await notify('Import complete', selected);
+    } else {
+      await notify('Import failed', selected);
+    }
+    return imported;
+  });
 }
 
 async function exportConfig(): Promise<boolean> {
@@ -469,24 +485,40 @@ export async function createDesktopClient(): Promise<AppRPCClient> {
 
     async setStore(key: string, value: any): Promise<void> {
       await ready();
-      if (key === 'observables') config = { ...config, observables: normalizeObservables(value) };
-      else if (key === 'intelligenceMode') config = { ...config, intelligenceMode: normalizeIntelligenceMode(value) };
-      else if (key === 'intelligenceProvider')
-        config = { ...config, intelligenceProvider: normalizeIntelligenceProvider(value) };
-      else if (key === 'browser') config = { ...config, browser: normalizeBrowser(value) };
-      else config = { ...config, [key]: value } as BarklarmConfig;
-      await saveConfig();
+      await configMutations.serialize(async () => {
+        let next = config;
+        if (key === 'observables') {
+          next = {
+            ...config,
+            observables: preserveObserverMuteState(normalizeObservables(value), config.observables || []),
+          };
+        } else if (key === 'intelligenceMode') {
+          next = { ...config, intelligenceMode: normalizeIntelligenceMode(value) };
+        } else if (key === 'intelligenceProvider') {
+          next = { ...config, intelligenceProvider: normalizeIntelligenceProvider(value) };
+        } else if (key === 'browser') {
+          next = { ...config, browser: normalizeBrowser(value) };
+        } else {
+          next = { ...config, [key]: value } as BarklarmConfig;
+        }
+        await saveConfig(next);
+        config = next;
 
-      if (key === 'observables') await manager?.refreshObservers(config.observables || []);
-      if (key === 'refreshInterval') manager?.setRefreshInterval(normalizeRefreshInterval(value));
-      if (key === 'issueGlobalEndpoint') tray?.setEndpoint(String(value || ''));
-      if (key === 'browser') tray?.setBrowser(normalizeBrowser(value));
-      if (key === 'autostart') await applyAutostart();
-      if (key === 'diagnosticsEnabled') {
-        evidence?.setEnabled(Boolean(value));
-        await applyAnalysisConfig();
-      }
-      if (key === 'intelligenceMode' || key === 'intelligenceProvider') await applyAnalysisConfig();
+        if (key === 'observables') await manager?.refreshObservers(config.observables || []);
+        if (key === 'refreshInterval') manager?.setRefreshInterval(normalizeRefreshInterval(value));
+        if (key === 'issueGlobalEndpoint') tray?.setEndpoint(String(value || ''));
+        if (key === 'browser') tray?.setBrowser(normalizeBrowser(value));
+        if (key === 'autostart') await applyAutostart();
+        if (key === 'diagnosticsEnabled') {
+          evidence?.setEnabled(Boolean(value));
+          await applyAnalysisConfig();
+        }
+        if (key === 'intelligenceMode' || key === 'intelligenceProvider') await applyAnalysisConfig();
+      });
+    },
+
+    setObserverMuted(observerId: string, muted: boolean) {
+      return ready().then(() => configMutations.setObserverMuted(observerId, muted));
     },
 
     async refreshObservers(): Promise<void> {

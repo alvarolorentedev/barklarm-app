@@ -22,7 +22,7 @@ export const FailureDetail = () => {
   const { observerId = '' } = useParams();
   const navigate = useNavigate();
   const { states, loading } = useStatus();
-  const observables = useObservables();
+  const { observables } = useObservables();
   const globalIssueEndpoint = useIssueEndpoint();
   const state = states.find((candidate) => candidate.id === observerId);
   const failureKey = state?.error?.id;

@@ -109,6 +109,19 @@ describe('radiator projection', () => {
     expect(model.observers.map((observer) => observer.name)).toEqual(['Muted', 'Active', 'OK']);
   });
 
+  it('does not let a stale configuration snapshot override newer live mute state', () => {
+    const model = buildRadiatorModel(
+      [state('a', 'A', Status.FAILURE, 'run-1', false), state('b', 'B', Status.FAILURE, 'run-2', true)],
+      [
+        { id: 'a', type: 'githubAction', alias: 'A', muted: true },
+        { id: 'b', type: 'githubAction', alias: 'B', muted: false },
+      ]
+    );
+
+    expect(model.observers.map((observer) => observer.muted)).toEqual([false, true]);
+    expect(model.summary.mutedFailures).toBe(1);
+  });
+
   it('distinguishes empty, healthy and unresolved states', () => {
     expect(buildRadiatorModel([]).health).toBe('empty');
     expect(buildRadiatorModel([state('a', 'A', Status.SUCCESS)]).health).toBe('healthy');

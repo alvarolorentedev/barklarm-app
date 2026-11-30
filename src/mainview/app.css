@@ -673,7 +673,8 @@ button {
 .button:focus-visible,
 .nav-item:focus-visible,
 .observer-row-main:focus-visible,
-.observer-remove:focus-visible {
+.observer-remove:focus-visible,
+.radiator-icon-action:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
@@ -1479,6 +1480,22 @@ button {
   color: var(--text);
 }
 
+.radiator-icon-action[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.radiator-icon-action:disabled {
+  opacity: 0.5;
+}
+
+.radiator-mute-error {
+  margin: 6px 1px 0;
+  color: var(--red);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .radiator-micro-label {
   display: inline-flex;
   align-items: center;
@@ -1590,6 +1607,21 @@ button {
   background: transparent;
   color: var(--text);
   font-size: 12px;
+  text-align: left;
+}
+
+.radiator-observer-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: 9px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: left;
 }
 
@@ -2188,6 +2220,16 @@ button {
   min-height: 24px;
   padding: 0 7px;
   font-size: 10px;
+}
+
+.tray-shell .radiator-icon-action {
+  width: 18px;
+  height: 18px;
+}
+
+.tray-shell .radiator-mute-error {
+  margin-top: 4px;
+  font-size: 9px;
 }
 
 .tray-shell .radiator-observer-name {

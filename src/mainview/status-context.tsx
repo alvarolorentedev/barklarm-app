@@ -8,14 +8,14 @@ type StatusContextValue = {
   states: State[];
   globalStatus: Status;
   loading: boolean;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
 };
 
 const defaultValue: StatusContextValue = {
   states: [],
   globalStatus: Status.NA,
   loading: true,
-  refresh: async () => undefined,
+  refresh: async () => false,
 };
 
 const StatusContext = createContext<StatusContextValue>(defaultValue);
@@ -24,11 +24,13 @@ export const StatusProvider = ({ children }: { children: React.ReactNode }) => {
   const [states, setStates] = useState<State[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<boolean> => {
     try {
       setStates(await client.getObserverStates());
+      return true;
     } catch (error) {
       console.error('[Barklarm] could not read observer states:', error);
+      return false;
     } finally {
       setLoading(false);
     }

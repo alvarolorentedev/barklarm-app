@@ -134,6 +134,119 @@ describe('mock runtime', () => {
     expect(storage.getItem('unrelated')).toBe('keep');
   });
 
+  it('mutes from a stale tray snapshot after the main window adds or edits an observer', async () => {
+    const storage = new MemoryStorage();
+    const main = createMockClient({ scenarioName: 'persistence', storage, reset: true });
+    const tray = createMockClient({ scenarioName: 'persistence', storage });
+    const configs = await main.getStore('observables');
+
+    await main.setStore('observables', [
+      { ...configs[0], alias: 'API build edited' },
+      ...configs.slice(1),
+      { id: 'added-later', type: 'ccTray', alias: 'Added later' },
+    ]);
+
+    const result = await tray.setObserverMuted('added-later', true);
+
+    expect(result).toEqual({ status: 'updated', muted: true, synchronized: true });
+    await expect(main.getStore('observables')).resolves.toEqual([
+      { ...configs[0], alias: 'API build edited' },
+      ...configs.slice(1),
+      { id: 'added-later', type: 'ccTray', alias: 'Added later', muted: true },
+    ]);
+  });
+
+  it('does not recreate an observer deleted before a tray mute', async () => {
+    const storage = new MemoryStorage();
+    const main = createMockClient({ scenarioName: 'persistence', storage, reset: true });
+    const tray = createMockClient({ scenarioName: 'persistence', storage });
+    const configs = await main.getStore('observables');
+
+    await main.setStore(
+      'observables',
+      configs.filter((config: any) => config.id !== 'mock-sentry-persist')
+    );
+
+    const result = await tray.setObserverMuted('mock-sentry-persist', true);
+
+    expect(result).toEqual({ status: 'not_found' });
+    await expect(main.getStore('observables')).resolves.toHaveLength(configs.length - 1);
+  });
+
+  it('serializes concurrent mute operations on different observers', async () => {
+    const client = createMockClient({ scenarioName: 'radiator-mixed', storage: new MemoryStorage(), reset: true });
+
+    const [first, second] = await Promise.all([
+      client.setObserverMuted('mock-mixed-prod', true),
+      client.setObserverMuted('mock-mixed-api', true),
+    ]);
+
+    expect(first).toEqual({ status: 'updated', muted: true, synchronized: true });
+    expect(second).toEqual({ status: 'updated', muted: true, synchronized: true });
+    const observables = await client.getStore('observables');
+    expect(observables.find((observer: any) => observer.id === 'mock-mixed-prod').muted).toBe(true);
+    expect(observables.find((observer: any) => observer.id === 'mock-mixed-api').muted).toBe(true);
+  });
+
+  it('keeps a tray mute when a stale editor snapshot is saved', async () => {
+    const storage = new MemoryStorage();
+    const main = createMockClient({ scenarioName: 'radiator-mixed', storage, reset: true });
+    const tray = createMockClient({ scenarioName: 'radiator-mixed', storage });
+    const stale = await main.getStore('observables');
+
+    await tray.setObserverMuted('mock-mixed-prod', true);
+    await main.setStore(
+      'observables',
+      stale.map((observer: any) =>
+        observer.id === 'mock-mixed-prod' ? { ...observer, alias: 'Production edited' } : observer
+      )
+    );
+
+    const observables = await main.getStore('observables');
+    expect(observables.find((observer: any) => observer.id === 'mock-mixed-prod')).toMatchObject({
+      alias: 'Production edited',
+      muted: true,
+    });
+  });
+
+  it('reports a mock persistence failure without changing the authoritative value', async () => {
+    class FailingStorage extends MemoryStorage {
+      failing = false;
+
+      setItem(key: string, value: string): void {
+        if (this.failing) throw new Error('storage full');
+        super.setItem(key, value);
+      }
+    }
+
+    const storage = new FailingStorage();
+    const client = createMockClient({ scenarioName: 'healthy', storage, reset: true });
+    storage.failing = true;
+
+    const result = await client.setObserverMuted('mock-github-ok', true);
+
+    expect(result).toEqual({ status: 'failed', muted: false });
+    storage.failing = false;
+    const observables = await client.getStore('observables');
+    expect(observables.find((observer: any) => observer.id === 'mock-github-ok').muted).not.toBe(true);
+  });
+
+  it('keeps operational states unchanged while muting and unmuting', async () => {
+    const client = createMockClient({ scenarioName: 'radiator-mixed', storage: new MemoryStorage(), reset: true });
+    const before = await client.getObserverStates();
+
+    await client.setObserverMuted('mock-mixed-ci', true);
+    const muted = await client.getObserverStates();
+    await client.setObserverMuted('mock-mixed-ci', false);
+    const restored = await client.getObserverStates();
+
+    expect(muted.map((state) => state.status)).toEqual(before.map((state) => state.status));
+    expect(restored.map((state) => state.status)).toEqual(before.map((state) => state.status));
+    expect(restored.map((state) => state.id)).toEqual(before.map((state) => state.id));
+    expect(muted.find((state) => state.id === 'mock-mixed-ci')?.muted).toBe(true);
+    expect(restored.find((state) => state.id === 'mock-mixed-ci')?.muted).toBe(false);
+  });
+
   it('seeds the diagnostic setting per scenario', async () => {
     const complete = createMockClient({
       scenarioName: 'diagnostics-complete',

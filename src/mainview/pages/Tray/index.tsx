@@ -33,7 +33,7 @@ const TrayFooter = ({ primary, onPrimary, onQuit }: { primary: string; onPrimary
 
 export const TrayRadiator = () => {
   const { states, loading } = useStatus();
-  const observables = useObservables();
+  const { observables, setMuted, pendingMuteIds, muteFailure } = useObservables();
   const navigate = useNavigate();
   const actions = useTrayActions();
 
@@ -99,6 +99,9 @@ export const TrayRadiator = () => {
           <AllObserversList
             compact
             observers={model.observers}
+            pendingMuteIds={pendingMuteIds}
+            muteFailure={muteFailure}
+            onToggleMute={(observerId, muted) => void setMuted(observerId, muted)}
             onOpenFailure={(observerId) => navigate(`/tray/observer/${encodeURIComponent(observerId)}`)}
           />
         </div>
@@ -115,7 +118,7 @@ export const TrayRadiator = () => {
 function useTrayFailure(observerId: string) {
   const { states } = useStatus();
   const globalIssueEndpoint = useIssueEndpoint();
-  const observables = useObservables();
+  const { observables } = useObservables();
   const state = states.find((candidate) => candidate.id === observerId);
   const diagnostic = useDiagnosticSnapshot(observerId, state?.error?.id);
   const evidenceVersion = diagnostic.snapshot?.evidence?.collectedAt;

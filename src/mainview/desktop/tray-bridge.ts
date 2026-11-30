@@ -13,6 +13,7 @@ import {
 const PROXIED_METHODS = new Set<keyof AppRPCClient>([
   'getStore',
   'setStore',
+  'setObserverMuted',
   'refreshObservers',
   'getObserverStates',
   'getDiagnosticEvidence',

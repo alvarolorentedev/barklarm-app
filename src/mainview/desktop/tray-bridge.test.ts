@@ -29,6 +29,7 @@ describe('tray bridge', () => {
   it('forwards tray requests to the main client, including browser-aware external links', async () => {
     const api = {
       openExternal: vi.fn().mockResolvedValue(true),
+      setObserverMuted: vi.fn().mockResolvedValue({ status: 'updated', muted: true, synchronized: true }),
       hideWindow: vi.fn(),
     } as unknown as AppRPCClient;
     const cleanup = await setupTrayBridge(api);
@@ -39,6 +40,17 @@ describe('tray bridge', () => {
 
     expect(api.openExternal).toHaveBeenCalledWith('https://example.test/run/1');
     expect(emitTo).toHaveBeenCalledWith(TRAY_WINDOW, TRAY_RPC_RESPONSE, { id: 7, ok: true, result: true });
+
+    await handlers.get(TRAY_RPC_REQUEST)?.({
+      payload: { id: 9, method: 'setObserverMuted', args: ['o1', true] },
+    });
+
+    expect(api.setObserverMuted).toHaveBeenCalledWith('o1', true);
+    expect(emitTo).toHaveBeenCalledWith(TRAY_WINDOW, TRAY_RPC_RESPONSE, {
+      id: 9,
+      ok: true,
+      result: { status: 'updated', muted: true, synchronized: true },
+    });
     cleanup();
   });
 

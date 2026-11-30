@@ -18,6 +18,7 @@ vi.mock('./rpc-client', () => ({
   client: {
     getStore: vi.fn(),
     setStore: vi.fn(),
+    setObserverMuted: vi.fn(),
     refreshObservers: vi.fn(),
     getObserverStates: vi.fn(),
     getDiagnosticEvidence: vi.fn(),
@@ -133,6 +134,7 @@ describe('App', () => {
     mockClient.hideWindow.mockResolvedValue(undefined);
     mockClient.setTrayPanelHeight.mockResolvedValue(undefined);
     mockClient.setStore.mockResolvedValue(undefined);
+    mockClient.setObserverMuted.mockResolvedValue({ status: 'updated', muted: true, synchronized: true });
     mockClient.quit.mockResolvedValue(true);
   });
 
@@ -160,7 +162,7 @@ describe('App', () => {
     expect(screen.queryByText('Likely cause')).not.toBeInTheDocument();
     expect(screen.queryByText('Next step')).not.toBeInTheDocument();
 
-    fireEvent.click(await screen.findByRole('button', { name: /CloudLink · CI/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Failed CloudLink · CI/ }));
 
     expect(await screen.findByRole('heading', { name: 'What happened' })).toBeInTheDocument();
     expect(screen.getByText('Inspect the lockfile.')).toBeInTheDocument();
@@ -178,7 +180,7 @@ describe('App', () => {
     expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Radiator' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /CloudLink · CI/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Failed CloudLink · CI/ }));
     expect(await screen.findByRole('heading', { name: 'What happened' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Preview prompt/ }));
@@ -191,7 +193,7 @@ describe('App', () => {
 
   it('handles tray escape and settings actions', async () => {
     renderApp('/tray');
-    await screen.findByRole('button', { name: /CloudLink · CI/ });
+    await screen.findByRole('button', { name: /^Failed CloudLink · CI/ });
 
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -345,6 +347,120 @@ describe('presentation edge states', () => {
     expect(await screen.findByText('The analysis was discarded because the evidence changed.')).toBeInTheDocument();
     expect(screen.queryByText('npm ERR! code ERESOLVE')).not.toBeInTheDocument();
     expect(screen.queryByText('A peer dependency conflicts.')).not.toBeInTheDocument();
+  });
+});
+
+describe('Radiator mute', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockClient.getStore.mockImplementation((key: string) =>
+      Promise.resolve(key === 'observables' ? configs : undefined)
+    );
+    mockClient.getObserverStates.mockResolvedValue([failureState]);
+    mockClient.getDiagnosticEvidence.mockResolvedValue({ status: 'disabled' });
+    mockClient.getAnalysis.mockResolvedValue({ status: 'disabled' });
+    mockClient.setObserverMuted.mockResolvedValue({ status: 'updated', muted: true, synchronized: true });
+  });
+
+  it('mutes and unmutes an observer without rewriting the whole configuration', async () => {
+    mockClient.setObserverMuted.mockImplementation((_observerId: string, muted: boolean) => {
+      mockClient.getObserverStates.mockResolvedValue([{ ...failureState, muted }]);
+      return Promise.resolve({ status: 'updated', muted, synchronized: true });
+    });
+
+    renderApp('/radiator');
+    fireEvent.click(await screen.findByRole('button', { name: 'Mute CloudLink · CI' }));
+
+    expect(await screen.findByRole('button', { name: 'Unmute CloudLink · CI' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByText('Muted')).toBeInTheDocument();
+    expect(mockClient.setObserverMuted).toHaveBeenLastCalledWith('o1', true);
+    expect(mockClient.setStore).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unmute CloudLink · CI' }));
+    await waitFor(() => expect(mockClient.setObserverMuted).toHaveBeenLastCalledWith('o1', false));
+    expect(await screen.findByRole('button', { name: 'Mute CloudLink · CI' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('disables only the pending mute control and ignores rapid repeat clicks', async () => {
+    let resolveMute: ((value: unknown) => void) | undefined;
+    mockClient.setObserverMuted.mockReturnValue(
+      new Promise((resolve) => {
+        resolveMute = resolve;
+      })
+    );
+
+    renderApp('/radiator');
+    const mute = await screen.findByRole('button', { name: 'Mute CloudLink · CI' });
+    fireEvent.click(mute);
+    await waitFor(() => expect(mute).toBeDisabled());
+    fireEvent.click(mute);
+
+    expect(mockClient.setObserverMuted).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Refresh' })).not.toBeDisabled();
+
+    mockClient.getObserverStates.mockResolvedValue([{ ...failureState, muted: true }]);
+    resolveMute?.({ status: 'updated', muted: true, synchronized: true });
+    expect(await screen.findByRole('button', { name: 'Unmute CloudLink · CI' })).toBeEnabled();
+  });
+
+  it('reports persistence failure and keeps the authoritative mute value', async () => {
+    mockClient.setObserverMuted.mockResolvedValue({ status: 'failed', muted: false });
+
+    renderApp('/radiator');
+    fireEvent.click(await screen.findByRole('button', { name: 'Mute CloudLink · CI' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not update the mute setting for CloudLink · CI.');
+    expect(screen.getByRole('button', { name: 'Mute CloudLink · CI' })).toBeEnabled();
+  });
+
+  it('reports a saved mute when only the status refresh failed', async () => {
+    let authoritativeMuted = false;
+    mockClient.getStore.mockImplementation((key: string) =>
+      Promise.resolve(key === 'observables' ? [{ ...configs[0], muted: authoritativeMuted }] : undefined)
+    );
+    mockClient.setObserverMuted.mockImplementation(() => {
+      authoritativeMuted = true;
+      return Promise.resolve({ status: 'updated', muted: true, synchronized: false });
+    });
+
+    renderApp('/radiator');
+    fireEvent.click(await screen.findByRole('button', { name: 'Mute CloudLink · CI' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The mute setting was saved, but the view could not be refreshed.'
+    );
+  });
+
+  it('reports an observer that was deleted before the mute completed', async () => {
+    mockClient.setObserverMuted.mockResolvedValue({ status: 'not_found' });
+
+    renderApp('/radiator');
+    fireEvent.click(await screen.findByRole('button', { name: 'Mute CloudLink · CI' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This observer no longer exists. Its mute setting was not changed.'
+    );
+  });
+
+  it('reconciles an ambiguous tray timeout against authoritative configuration', async () => {
+    let authoritativeMuted = false;
+    mockClient.getStore.mockImplementation((key: string) =>
+      Promise.resolve(key === 'observables' ? [{ ...configs[0], muted: authoritativeMuted }] : undefined)
+    );
+    mockClient.setObserverMuted.mockImplementation(() => {
+      authoritativeMuted = true;
+      mockClient.getObserverStates.mockResolvedValue([{ ...failureState, muted: true }]);
+      return Promise.reject(new Error('Tray request timed out: setObserverMuted'));
+    });
+
+    renderApp('/radiator');
+    fireEvent.click(await screen.findByRole('button', { name: 'Mute CloudLink · CI' }));
+
+    expect(await screen.findByRole('button', { name: 'Unmute CloudLink · CI' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

@@ -144,14 +144,43 @@ describe('radiator components', () => {
           { observerId: 'b', name: 'Healthy one', type: 'sentry', status: Status.SUCCESS, muted: false, state },
         ]}
         onOpenFailure={onOpen}
+        onToggleMute={() => undefined}
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Failed one/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Failed Failed one/ }));
     expect(onOpen).toHaveBeenCalledWith('a');
     expect(screen.getByText('Healthy one')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open latest result: Healthy one' }));
     expect(mockClient.openExternal).toHaveBeenCalledWith(state.link);
+  });
+
+  it('toggles mute without opening the failure row', () => {
+    const onOpen = vi.fn();
+    const onToggleMute = vi.fn();
+    render(
+      <AllObserversList
+        observers={[
+          { observerId: 'a', name: 'Failed one', type: 'githubAction', status: Status.FAILURE, muted: false, state },
+          { observerId: 'b', name: 'Muted one', type: 'githubAction', status: Status.FAILURE, muted: true, state },
+        ]}
+        onOpenFailure={onOpen}
+        onToggleMute={onToggleMute}
+        pendingMuteIds={['b']}
+      />
+    );
+
+    const mute = screen.getByRole('button', { name: 'Mute Failed one' });
+    expect(mute).toHaveAttribute('aria-pressed', 'false');
+    expect(mute).toHaveAttribute('title', 'Mute');
+    fireEvent.click(mute);
+    expect(onToggleMute).toHaveBeenCalledWith('a', true);
+    expect(onOpen).not.toHaveBeenCalled();
+
+    const unmute = screen.getByRole('button', { name: 'Unmute Muted one' });
+    expect(unmute).toHaveAttribute('aria-pressed', 'true');
+    expect(unmute).toBeDisabled();
+    expect(onToggleMute).toHaveBeenCalledTimes(1);
   });
 
   it('explains diagnosis setup states', () => {
@@ -342,6 +371,7 @@ describe('compact status variants', () => {
           { observerId: 'b', name: 'Healthy', type: 'sentry', status: Status.SUCCESS, muted: false, state },
         ]}
         onOpenFailure={() => undefined}
+        onToggleMute={() => undefined}
       />
     );
     expect(screen.getByText('Build')).toBeInTheDocument();
@@ -362,9 +392,22 @@ describe('compact status variants', () => {
           },
         ]}
         onOpenFailure={() => undefined}
+        onToggleMute={() => undefined}
       />
     );
     expect(screen.queryByRole('button', { name: /Open latest result/ })).not.toBeInTheDocument();
+  });
+
+  it('does not expose mute controls without a stable observer identity', () => {
+    render(
+      <AllObserversList
+        observers={[{ name: 'Legacy observer', status: Status.SUCCESS, muted: false, state }]}
+        onOpenFailure={() => undefined}
+        onToggleMute={() => undefined}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /Mute|Unmute/ })).not.toBeInTheDocument();
   });
 });
 

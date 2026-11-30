@@ -15,7 +15,7 @@ test('presents the compact tray radiator', async ({ page }) => {
   await expect(summary).toContainText('Failed');
   await expect(page.locator('.radiator-failure')).toHaveCount(0);
   await expect(page.locator('.radiator-observer-row')).toHaveCount(7);
-  await expect(page.getByRole('button', { name: /CloudLink · CI/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Failed CloudLink · CI/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open Barklarm' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Quit' })).toBeVisible();
 
@@ -28,8 +28,44 @@ test('presents the compact tray radiator', async ({ page }) => {
   });
   expect(overflow).toBe(false);
 
-  await page.getByRole('button', { name: /CloudLink · CI/ }).click();
+  await page.getByRole('button', { name: /^Failed CloudLink · CI/ }).click();
   await expect(page.getByRole('heading', { name: 'CloudLink · CI' })).toBeVisible();
+});
+
+test('mutes and unmutes from the compact tray without navigating', async ({ page }) => {
+  await page.setViewportSize({ width: 380, height: 520 });
+  await page.goto('/?window=tray&scenario=radiator-mixed&reset=1#/tray');
+
+  const row = page.locator('.radiator-observer-row').first();
+  await page.getByRole('button', { name: 'Mute CloudLink · CI' }).click();
+  await expect(page.getByRole('button', { name: 'Unmute CloudLink · CI' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(row).toContainText('Muted');
+  await expect(page).toHaveURL(/#\/tray$/);
+
+  await page.goto('/?window=tray&scenario=radiator-mixed#/tray');
+  await expect(page.getByRole('button', { name: 'Unmute CloudLink · CI' })).toBeVisible();
+  await page.getByRole('button', { name: 'Unmute CloudLink · CI' }).click();
+  await expect(page.getByRole('button', { name: 'Mute CloudLink · CI' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(row).not.toContainText('Muted');
+});
+
+test('keeps the main radiator and tray mute state in sync', async ({ context }) => {
+  const main = await context.newPage();
+  await main.goto('/?scenario=radiator-mixed&reset=1#/radiator');
+  const tray = await context.newPage();
+  await tray.setViewportSize({ width: 380, height: 520 });
+  await tray.goto('/?window=tray&scenario=radiator-mixed#/tray');
+
+  await tray.getByRole('button', { name: 'Mute CloudLink · Production' }).click();
+  await expect(tray.getByRole('button', { name: 'Unmute CloudLink · Production' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Unmute CloudLink · Production' })).toBeVisible({
+    timeout: 10_000,
+  });
+
+  await main.getByRole('button', { name: 'Unmute CloudLink · Production' }).click();
+  await expect(tray.getByRole('button', { name: 'Mute CloudLink · Production' })).toBeVisible({
+    timeout: 10_000,
+  });
 });
 
 test('keeps failure detail and handoff inside the overlay', async ({ page }) => {

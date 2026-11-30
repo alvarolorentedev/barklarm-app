@@ -22,8 +22,45 @@ test('presents system health and the observer list', async ({ page }) => {
   await expect(page.getByText('Likely cause')).toHaveCount(0);
   await expect(page.getByText('Next step')).toHaveCount(0);
 
-  await page.getByRole('button', { name: /CloudLink · CI/ }).click();
+  await page.getByRole('button', { name: /^Failed CloudLink · CI/ }).click();
   await expect(page.getByRole('heading', { name: 'CloudLink · CI' })).toBeVisible();
+});
+
+test('mutes and unmutes an observer in place without hiding failures', async ({ page }) => {
+  await page.goto(radiator);
+
+  const row = page.locator('.radiator-observer-row').first();
+  const mute = page.getByRole('button', { name: 'Mute CloudLink · CI' });
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await mute.click();
+
+  await expect(page.getByRole('button', { name: 'Unmute CloudLink · CI' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(row).toContainText('Muted');
+  await expect(page.locator('.radiator-observer-row')).toHaveCount(7);
+  await expect(page.locator('.radiator-summary')).toContainText('Failed');
+  await expect(page.locator('.radiator-summary')).toContainText('2');
+  await expect(page).toHaveURL(/#\/radiator$/);
+
+  await page.getByRole('button', { name: 'Muted', exact: true }).click();
+  await expect(page.locator('.radiator-observer-row')).toHaveCount(2);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Unmute CloudLink · CI' }).click();
+  await expect(page.getByRole('button', { name: 'Mute CloudLink · CI' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(row).not.toContainText('Muted');
+
+  await page.getByRole('button', { name: /^Failed CloudLink · CI/ }).click();
+  await expect(page.getByRole('heading', { name: 'CloudLink · CI' })).toBeVisible();
+});
+
+test('persists a mute through a reload', async ({ page }) => {
+  await page.goto(radiator);
+  await page.getByRole('button', { name: 'Mute CloudLink · CI' }).click();
+  await expect(page.getByRole('button', { name: 'Unmute CloudLink · CI' })).toBeVisible();
+
+  await page.goto('/?scenario=radiator-mixed#/radiator');
+  await expect(page.getByRole('button', { name: 'Unmute CloudLink · CI' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.radiator-observer-row').first()).toContainText('Muted');
 });
 
 test('opens a failure detail and navigates from a citation to evidence', async ({ page }) => {

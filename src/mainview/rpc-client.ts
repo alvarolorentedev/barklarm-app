@@ -43,6 +43,7 @@ function call<T>(action: (client: AppRPCClient) => Promise<T>): Promise<T> {
 export const client: AppRPCClient = {
   getStore: (key) => call((runtime) => runtime.getStore(key)),
   setStore: (key, value) => call((runtime) => runtime.setStore(key, value)),
+  setObserverMuted: (observerId, muted) => call((runtime) => runtime.setObserverMuted(observerId, muted)),
   refreshObservers: () => call((runtime) => runtime.refreshObservers()),
   getObserverStates: () => call((runtime) => runtime.getObserverStates()),
   getDiagnosticEvidence: (observerId) => call((runtime) => runtime.getDiagnosticEvidence(observerId)),

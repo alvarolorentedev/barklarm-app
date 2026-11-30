@@ -78,6 +78,11 @@ describe('tray client', () => {
     const cases: Array<{ method: keyof AppRPCClient; args: unknown[]; result: unknown }> = [
       { method: 'getStore', args: ['observables'], result: [] },
       { method: 'setStore', args: ['diagnosticsEnabled', true], result: undefined },
+      {
+        method: 'setObserverMuted',
+        args: ['o1', true],
+        result: { status: 'updated', muted: true, synchronized: true },
+      },
       { method: 'refreshObservers', args: [], result: undefined },
       { method: 'getDiagnosticEvidence', args: ['o1'], result: { status: 'disabled' } },
       { method: 'recollectDiagnosticEvidence', args: ['o1'], result: undefined },

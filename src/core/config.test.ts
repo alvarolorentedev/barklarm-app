@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CONFIG, normalizeConfig, normalizeObservables, normalizeRefreshInterval } from './config';
+import {
+  DEFAULT_CONFIG,
+  normalizeConfig,
+  normalizeObservables,
+  normalizeRefreshInterval,
+  preserveObserverMuteState,
+  withObserverMuted,
+} from './config';
 
 describe('config', () => {
   it('never allows a refresh interval below one minute', () => {
@@ -68,5 +75,41 @@ describe('config', () => {
     expect(DEFAULT_CONFIG.diagnosticsEnabled).toBe(false);
     expect(normalizeConfig({}).diagnosticsEnabled).toBe(false);
     expect(normalizeConfig({ diagnosticsEnabled: true }).diagnosticsEnabled).toBe(true);
+  });
+
+  it('changes mute only for the matching stable observer ID', () => {
+    const observables = [
+      { id: 'a', type: 'githubAction', muted: false, authToken: 'secret-a' },
+      { id: 'b', type: 'sentry', muted: true },
+    ];
+
+    const updated = withObserverMuted(observables, 'a', true);
+
+    expect(updated).toEqual([
+      { id: 'a', type: 'githubAction', muted: true, authToken: 'secret-a' },
+      { id: 'b', type: 'sentry', muted: true },
+    ]);
+    expect(withObserverMuted(observables, 'missing', true)).toBeUndefined();
+    expect(withObserverMuted(observables, '', true)).toBeUndefined();
+  });
+
+  it('preserves runtime mute values when a stale observer snapshot is saved', () => {
+    const current = [
+      { id: 'a', type: 'githubAction', alias: 'Current', muted: true },
+      { id: 'b', type: 'sentry', alias: 'Other', muted: false },
+    ];
+    const stale = [
+      { id: 'a', type: 'githubAction', alias: 'Edited', muted: false },
+      { id: 'b', type: 'sentry', alias: 'Other', muted: false },
+      { id: 'c', type: 'ccTray', alias: 'Added', muted: true },
+    ];
+
+    const merged = preserveObserverMuteState(stale, current);
+
+    expect(merged).toEqual([
+      { id: 'a', type: 'githubAction', alias: 'Edited', muted: true },
+      { id: 'b', type: 'sentry', alias: 'Other', muted: false },
+      { id: 'c', type: 'ccTray', alias: 'Added', muted: true },
+    ]);
   });
 });

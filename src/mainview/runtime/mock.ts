@@ -1,4 +1,11 @@
-import { BarklarmConfig, DEFAULT_CONFIG, normalizeConfig, normalizeObservables } from '../../core/config';
+import {
+  BarklarmConfig,
+  DEFAULT_CONFIG,
+  normalizeConfig,
+  normalizeObservables,
+  preserveObserverMuteState,
+  withObserverMuted,
+} from '../../core/config';
 import { normalizeIntelligenceMode, normalizeIntelligenceProvider } from '../../core/config';
 import { destinationFingerprint, validateEndpoint } from '../../core/intelligence/endpoint-policy';
 import { evidenceFingerprint } from '../../core/intelligence/fingerprint';
@@ -1703,12 +1710,23 @@ export function createMockClient(options: MockClientOptions = {}): AppRPCClient 
   let providerKey = scenario.intelligence?.providerKey;
   let destinationApproved = scenario.intelligence?.destinationApproved ?? false;
 
-  const persist = (): void => {
+  const persist = (next: BarklarmConfig = config): boolean => {
     try {
-      storage.setItem(key, JSON.stringify(config));
+      storage.setItem(key, JSON.stringify(next));
+      return true;
     } catch (error) {
       console.error('[Barklarm mock] could not persist config', error);
+      return false;
     }
+  };
+
+  // The browser mock stores the shared configuration in localStorage. Reading it
+  // before each authoritative operation lets two mock windows behave like the
+  // main/tray bridge instead of keeping mount-time snapshots.
+  const syncConfig = (): BarklarmConfig => {
+    const stored = readConfig(storage, key);
+    if (stored) config = stored;
+    return config;
   };
   persist();
 
@@ -1765,19 +1783,43 @@ export function createMockClient(options: MockClientOptions = {}): AppRPCClient 
 
   return {
     async getStore(field: string): Promise<any> {
-      return (config as any)[field];
+      return (syncConfig() as any)[field];
     },
     async setStore(field: string, value: any): Promise<void> {
-      config =
+      syncConfig();
+      const next =
         field === 'observables'
-          ? { ...config, observables: normalizeObservables(value) }
+          ? {
+              ...config,
+              observables: preserveObserverMuteState(normalizeObservables(value), config.observables || []),
+            }
           : ({ ...config, [field]: value } as BarklarmConfig);
-      persist();
+      persist(next);
+      config = next;
+    },
+    async setObserverMuted(observerId: string, muted: boolean) {
+      syncConfig();
+      const current = config.observables || [];
+      const observer = current.find((candidate) => candidate.id === observerId);
+      if (!observer) return { status: 'not_found' as const };
+
+      const currentMuted = Boolean(observer.muted);
+      if (currentMuted === muted) {
+        return { status: 'updated' as const, muted, synchronized: true };
+      }
+
+      const observables = withObserverMuted(current, observerId, muted);
+      if (!observables) return { status: 'not_found' as const };
+      const next = { ...config, observables };
+      if (!persist(next)) return { status: 'failed' as const, muted: currentMuted };
+      config = next;
+      return { status: 'updated' as const, muted, synchronized: true };
     },
     async refreshObservers(): Promise<void> {
       // States are derived from the stored config, so no I/O is needed.
     },
     async getObserverStates(): Promise<State[]> {
+      syncConfig();
       stateReads += 1;
       const resolved = Boolean(scenario.resolvesAfterPolls) && stateReads > (scenario.resolvesAfterPolls || 0);
       return (config.observables || []).map((observer, index) => {

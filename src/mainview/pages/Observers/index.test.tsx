@@ -21,7 +21,14 @@ vi.mock('./helpers/mutations', () => ({
 }));
 vi.mock('../../components/Observers', () => ({
   __esModule: true,
-  Observers: () => <div data-testid="observers" />,
+  Observers: ({ update, pendingMuteIds }: any) => (
+    <div data-testid="observers">
+      <button type="button" onClick={() => update('muted', 0, true)}>
+        toggle mute
+      </button>
+      <span data-testid="pending">{pendingMuteIds.join(',')}</span>
+    </div>
+  ),
 }));
 vi.mock('../../components/Dropzone', () => ({
   __esModule: true,
@@ -35,13 +42,19 @@ vi.mock('../../rpc-client', () => ({
   client: {
     getStore: vi.fn().mockResolvedValue([]),
     setStore: vi.fn().mockResolvedValue(undefined),
+    setObserverMuted: vi.fn().mockResolvedValue({ status: 'updated', muted: true, synchronized: true }),
     refreshObservers: vi.fn().mockResolvedValue(undefined),
     getObserverStates: vi.fn().mockResolvedValue([]),
   },
 }));
 
+import { client } from '../../rpc-client';
+
 describe('Observers', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(client.getStore).mockResolvedValue([]);
+    vi.mocked(client.setObserverMuted).mockResolvedValue({ status: 'updated', muted: true, synchronized: true });
     mutationsMock.addObserver.mockClear();
     mutationsMock.removeObserver.mockClear();
     mutationsMock.updateObserver.mockClear();
@@ -53,6 +66,18 @@ describe('Observers', () => {
     await waitFor(() => screen.getByTestId('box'));
     const box = screen.getByTestId('box');
     expect(within(box).getByTestId('observers')).toBeInTheDocument();
+  });
+
+  it('routes the mute switch through the runtime mutation', async () => {
+    vi.mocked(client.getStore).mockResolvedValue([{ id: 'observer-a', type: 'githubAction', alias: 'Build' }]);
+
+    render(<Observers />);
+    await waitFor(() => expect(screen.getByTestId('observers')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'toggle mute' }));
+
+    await waitFor(() => expect(client.setObserverMuted).toHaveBeenCalledWith('observer-a', true));
+    expect(mutationsMock.updateObserver).not.toHaveBeenCalledWith('muted', 0, true);
   });
 
   it('should show drop zone on drag and hide it on leave', async () => {

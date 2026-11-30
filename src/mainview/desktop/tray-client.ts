@@ -91,6 +91,7 @@ export async function createTrayClient(): Promise<AppRPCClient> {
   return {
     getStore: (key) => rpc('getStore', key),
     setStore: (key, value) => rpc('setStore', key, value),
+    setObserverMuted: (observerId, muted) => rpc('setObserverMuted', observerId, muted),
     refreshObservers: () => rpc('refreshObservers'),
     getObserverStates: () => rpc('getObserverStates'),
     getDiagnosticEvidence: (observerId) => rpc('getDiagnosticEvidence', observerId),

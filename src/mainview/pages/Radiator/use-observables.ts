@@ -1,9 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { client } from '../../rpc-client';
 import { ObserverConfiguration } from '../../../types/ObserverConfiguration';
+import { useObserverMute } from '../../use-observer-mute';
 
-export function useObservables(): ObserverConfiguration[] {
+export function useObservables() {
   const [observables, setObservables] = useState<ObserverConfiguration[]>([]);
+
+  const applyMuted = useCallback((observerId: string, muted: boolean) => {
+    setObservables((current) =>
+      current.map((observer) => (observer.id === observerId ? { ...observer, muted } : observer))
+    );
+  }, []);
+  const { setMuted, pendingMuteIds, muteFailure } = useObserverMute(applyMuted);
 
   useEffect(() => {
     let active = true;
@@ -20,5 +28,5 @@ export function useObservables(): ObserverConfiguration[] {
     };
   }, []);
 
-  return observables;
+  return { observables, setMuted, pendingMuteIds, muteFailure };
 }
