@@ -28,6 +28,7 @@ import {
 } from '../../types/Intelligence';
 import { ObserverConfiguration } from '../../types/ObserverConfiguration';
 import { State } from '../../types/State';
+import type { BrowserOption } from '../../types/Browser';
 import { Status } from '../../types/Status';
 import type { AppRPCClient } from './types';
 
@@ -74,6 +75,7 @@ export type MockScenario = {
   name: string;
   description: string;
   observers: ObserverConfiguration[];
+  browsers?: BrowserOption[];
   stateFor: (config: ObserverConfiguration, index: number) => State;
   diagnostics?: MockDiagnostics;
   intelligence?: MockIntelligence;
@@ -1058,6 +1060,27 @@ export const mockScenarios: Record<string, MockScenario> = {
     ],
     [Status.SUCCESS, Status.SUCCESS]
   ),
+  'browser-duplicates': {
+    ...statusScenario(
+      'browser-duplicates',
+      'Two Chromium installations with the same display name and distinct executable paths.',
+      [github('mock-browser-duplicates', 'API build')],
+      [Status.SUCCESS]
+    ),
+    browsers: [
+      {
+        id: String.raw`C:\Program Files\Chromium\Application\chrome.exe`,
+        name: 'Chromium',
+        path: String.raw`C:\Program Files\Chromium\Application\chrome.exe`,
+      },
+      {
+        id: String.raw`C:\Users\anton\AppData\Local\Portable\chromium-2026\Application\chrome.exe`,
+        name: 'Chromium',
+        path: String.raw`C:\Users\anton\AppData\Local\Portable\chromium-2026\Application\chrome.exe`,
+      },
+      { id: 'firefox.desktop', name: 'Firefox' },
+    ],
+  },
   'diagnostics-complete': statusScenario(
     'diagnostics-complete',
     'One failed workflow with complete diagnostic evidence.',
@@ -2003,7 +2026,7 @@ export function createMockClient(options: MockClientOptions = {}): AppRPCClient 
       return undefined;
     },
     async listBrowsers() {
-      return [{ id: 'mock-browser', name: 'Mock Browser' }];
+      return scenario.browsers ?? [{ id: 'mock-browser', name: 'Mock Browser' }];
     },
     async openExternal(url: string): Promise<boolean> {
       return isHttpUrl(url);

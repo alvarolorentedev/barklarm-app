@@ -103,7 +103,7 @@ Full list and enforcement: [docs/architecture/INVARIANTS.md](docs/architecture/I
 Use `bun run dev:mock` and select a scenario with `?scenario=<name>`:
 
 `empty`, `healthy`, `failed-builds`, `running-builds`, `unavailable`, `multiple-failures`, `persistence`,
-`diagnostics-complete`, `diagnostics-partial`, `diagnostics-unavailable`, `diagnostics-multiple`,
+`browser-duplicates`, `diagnostics-complete`, `diagnostics-partial`, `diagnostics-unavailable`, `diagnostics-multiple`,
 `diagnostics-unsupported`, `diagnostics-disabled`, `diagnostics-collecting`, `diagnostics-secrets`,
 `diagnostics-application-exception`, `diagnostics-metric-alert`, `diagnostics-azure-devops`, `diagnostics-bitbucket`,
 `diagnostics-cctray`, `diagnostics-sentry-exception`, `diagnostics-graylog-alert`, `diagnostics-datadog-group`,

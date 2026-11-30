@@ -4,6 +4,8 @@ use serde::Serialize;
 pub struct Browser {
     pub id: String,
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
 }
 
 fn normalize_browsers(mut browsers: Vec<Browser>) -> Vec<Browser> {
@@ -107,11 +109,14 @@ mod platform {
             let Some(app) = urls.iter().next() else {
                 continue;
             };
-            let name = app
+            let path = app
                 .file_system_path(CFURLPathStyle::CFURLPOSIXPathStyle)
-                .map(|path| name_from_app_path(&path.to_string(), &id))
+                .map(|path| path.to_string());
+            let name = path
+                .as_deref()
+                .map(|path| name_from_app_path(path, &id))
                 .unwrap_or_else(|| id.clone());
-            browsers.push(Browser { id, name });
+            browsers.push(Browser { id, name, path });
         }
         browsers
     }
@@ -158,6 +163,7 @@ mod platform {
                 browsers.push(Browser {
                     id: executable.to_string(),
                     name,
+                    path: Some(executable.to_string()),
                 });
             }
         }
@@ -186,6 +192,7 @@ mod platform {
                 Some(Browser {
                     id: info.id()?.to_string(),
                     name: info.name().to_string(),
+                    path: None,
                 })
             })
             .collect()
@@ -222,6 +229,15 @@ mod tests {
         Browser {
             id: id.to_string(),
             name: name.to_string(),
+            path: None,
+        }
+    }
+
+    fn browser_with_path(id: &str, name: &str, path: &str) -> Browser {
+        Browser {
+            id: id.to_string(),
+            name: name.to_string(),
+            path: Some(path.to_string()),
         }
     }
 
@@ -234,6 +250,32 @@ mod tests {
         ]);
 
         assert_eq!(browsers, vec![browser("1", "Alpha"), browser("2", "zed")]);
+    }
+
+    #[test]
+    fn keeps_same_name_browsers_with_distinct_paths() {
+        let browsers = normalize_browsers(vec![
+            browser_with_path(
+                "b",
+                "Chromium",
+                r"C:\Program Files\Chromium\Application\chrome.exe",
+            ),
+            browser_with_path(
+                "a",
+                "Chromium",
+                r"C:\Portable\Chromium\Application\chrome.exe",
+            ),
+        ]);
+
+        assert_eq!(browsers.len(), 2);
+        assert_eq!(
+            browsers[0].path.as_deref(),
+            Some(r"C:\Portable\Chromium\Application\chrome.exe")
+        );
+        assert_eq!(
+            browsers[1].path.as_deref(),
+            Some(r"C:\Program Files\Chromium\Application\chrome.exe")
+        );
     }
 
     #[test]

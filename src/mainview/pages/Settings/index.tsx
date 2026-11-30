@@ -5,6 +5,7 @@ import { SettingsGroup, SettingsRow } from '../../components/SettingsGroup';
 import Switch from '../../components/fields/Switch';
 import { translate } from '../../i18n';
 import { storage } from './helpers/storage';
+import { browserDetail, browserLabels, hasDuplicateName } from './helpers/browser-options';
 import { IntelligenceSettings } from './Intelligence';
 import type { BrowserOption } from '../../../types/Browser';
 
@@ -71,6 +72,11 @@ export const Settings = () => {
     setRefreshInterval(targetInterval);
   };
 
+  const labels = browserLabels(browsers);
+  const selectedBrowser = browsers.find((option) => option.id === browser);
+  const selectedDetail =
+    selectedBrowser && hasDuplicateName(browsers, selectedBrowser.name) ? browserDetail(selectedBrowser) : '';
+
   return (
     <div className="page">
       <PageHeader
@@ -113,26 +119,36 @@ export const Settings = () => {
           label={translate('Browser')}
           description="App used for project links. Keep the system default to use your default browser."
         >
-          <select
-            className="input input-wide"
-            value={browser}
-            onChange={(event) => {
-              dirty.current = true;
-              saveBrowser(event.target.value);
-              setBrowser(event.target.value);
-            }}
-            aria-label={translate('Browser')}
-          >
-            <option value="">{translate('System default')}</option>
-            {browsers.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-            {browser && !browsers.some((option) => option.id === browser) ? (
-              <option value={browser}>{browser}</option>
+          <div className="browser-field">
+            <select
+              className="input input-wide"
+              value={browser}
+              onChange={(event) => {
+                dirty.current = true;
+                saveBrowser(event.target.value);
+                setBrowser(event.target.value);
+              }}
+              aria-label={translate('Browser')}
+            >
+              <option value="">{translate('System default')}</option>
+              {browsers.map((option) => {
+                const label = labels.get(option.id);
+                return (
+                  <option key={option.id} value={option.id} title={label?.title ?? option.name}>
+                    {label?.text ?? option.name}
+                  </option>
+                );
+              })}
+              {browser && !browsers.some((option) => option.id === browser) ? (
+                <option value={browser}>{browser}</option>
+              ) : null}
+            </select>
+            {selectedDetail ? (
+              <span className="browser-detail" title={selectedDetail}>
+                {selectedDetail}
+              </span>
             ) : null}
-          </select>
+          </div>
         </SettingsRow>
       </SettingsGroup>
 

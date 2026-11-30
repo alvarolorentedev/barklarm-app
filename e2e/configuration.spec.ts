@@ -275,6 +275,50 @@ test('persists general settings across a reload', async ({ page }) => {
   await expect(page.getByLabel('Browser')).toHaveValue('mock-browser');
 });
 
+test('distinguishes duplicate browser installations and persists the chosen executable', async ({ page }) => {
+  const key = 'barklarm.mock.v1.browser-duplicates';
+  await page.setViewportSize({ width: 760, height: 480 });
+  await page.goto('/?scenario=browser-duplicates&reset=1');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+
+  const browser = page.getByLabel('Browser');
+  await expect(browser).toHaveValue('');
+  const duplicates = browser.locator('option', { hasText: 'Chromium' });
+  await expect(duplicates).toHaveCount(2);
+  const options = await duplicates.evaluateAll((nodes) =>
+    nodes.map((node) => ({ text: node.textContent ?? '', value: (node as HTMLOptionElement).value }))
+  );
+  const [first, second] = options;
+  expect(first.text).not.toBe(second.text);
+  expect(first.text).toContain('Chromium — ');
+  await expect(browser.locator('option', { hasText: 'Firefox' })).toHaveText('Firefox');
+
+  await browser.selectOption(second.value);
+  await expect(browser).toHaveValue(second.value);
+  await expect(page.getByText(second.value, { exact: true })).toBeVisible();
+  const layout = await page.evaluate(() => {
+    const field = document.querySelector<HTMLElement>('.browser-field');
+    const row = field?.closest<HTMLElement>('.settings-row');
+    if (!field || !row) throw new Error('Browser field not found');
+    return {
+      fieldRight: field.getBoundingClientRect().right,
+      rowRight: row.getBoundingClientRect().right,
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+    };
+  });
+  expect(layout.fieldRight).toBeLessThanOrEqual(layout.rowRight);
+  expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
+  await expect
+    .poll(() => page.evaluate((storageKey) => JSON.parse(localStorage.getItem(storageKey) || '{}').browser, key))
+    .toBe(second.value);
+
+  await page.goto('/?scenario=browser-duplicates');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByLabel('Browser')).toHaveValue(second.value);
+  await expect(page.getByText(second.value, { exact: true })).toBeVisible();
+});
+
 test('adds an observer by dropping a workflow link', async ({ page }) => {
   const url = 'https://github.com/alvarolorentedev/opencode-mobile/actions/workflows/release.yml';
   await page.goto('/?scenario=empty&reset=1');

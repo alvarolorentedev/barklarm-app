@@ -472,6 +472,15 @@ describe('mock runtime', () => {
     expect(await client.listBrowsers()).toEqual([{ id: 'mock-browser', name: 'Mock Browser' }]);
     expect(await client.openExternal('https://github.com/acme/api/actions/runs/1')).toBe(true);
     expect(await client.openExternal('javascript:alert(1)')).toBe(false);
+
+    const duplicate = createMockClient({
+      scenarioName: 'browser-duplicates',
+      storage: new MemoryStorage(),
+      reset: true,
+    });
+    const browsers = await duplicate.listBrowsers();
+    expect(browsers.filter((browser) => browser.name === 'Chromium')).toHaveLength(2);
+    expect(browsers[0].path).not.toEqual(browsers[1].path);
   });
 });
 
