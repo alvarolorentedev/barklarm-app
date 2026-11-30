@@ -32,7 +32,10 @@ export const Observers = () => {
     });
   }, []);
 
-  const { addObserver, removeObserver, updateObserver, parseDataransfer } = mutations(observables, setObservables);
+  const { addObserver, removeObserver, updateObserver, duplicateObserver, parseDataransfer } = mutations(
+    observables,
+    setObservables
+  );
   const update = (fieldName: string, index: number, value: any) => {
     if (fieldName === 'muted') {
       const observer = observables[index];
@@ -79,6 +82,7 @@ export const Observers = () => {
         add={addObserver}
         update={update}
         remove={removeObserver}
+        duplicate={duplicateObserver}
         save={saveObservers}
         translate={translate}
         states={states}

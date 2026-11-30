@@ -88,6 +88,106 @@ test('keeps the viewport stable when muting the last expanded observer', async (
   expect(await readLayout()).toEqual(beforeKeyboard);
 });
 
+test('duplicates an observer, expands the copy and persists it after reload', async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 480 });
+  await page.goto('/?scenario=persistence#/observers');
+  await expect(page.locator('.observer-item')).toHaveCount(2);
+
+  await page.locator('.observer-row-main').first().click();
+  const original = page.locator('.observer-item').first();
+  const originalFooter = original.locator('.observer-editor-footer');
+  await expect(originalFooter.getByRole('switch', { name: 'Muted' })).toBeVisible();
+  await expect(originalFooter.getByRole('button', { name: 'Duplicate' })).toBeVisible();
+
+  const footerLayout = await originalFooter.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      left: rect.left,
+      right: rect.right,
+      viewportWidth: innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+    };
+  });
+  expect(footerLayout.left).toBeGreaterThanOrEqual(0);
+  expect(footerLayout.right).toBeLessThanOrEqual(footerLayout.viewportWidth);
+  expect(footerLayout.documentWidth).toBeLessThanOrEqual(footerLayout.viewportWidth);
+
+  await originalFooter.getByRole('button', { name: 'Duplicate' }).click();
+
+  await expect(page.locator('.observer-item')).toHaveCount(3);
+  const copy = page.locator('.observer-item').nth(2);
+  await expect(copy.locator('.observer-row-main')).toHaveAttribute('aria-expanded', 'true');
+  await expect(copy.locator('.observer-editor')).toBeInViewport();
+  await expect(copy.locator('.observer-editor-footer')).toBeInViewport();
+  await expect(copy.getByLabel('Alias')).toHaveValue('API build (copy)');
+  await expect(copy.getByLabel('Owner')).toHaveValue('acme');
+  await expect(copy.getByLabel('Repository')).toHaveValue('api');
+  await expect(copy.getByLabel('Workflow ID')).toHaveValue('ci.yml');
+  await expect(copy.getByRole('switch', { name: 'Muted' })).toBeChecked();
+
+  const credential = copy.getByLabel('Authorization Token');
+  await expect(credential).toHaveValue('synthetic-github-token');
+  await expect(credential).toHaveAttribute('type', 'password');
+  await expect(page.locator('body')).not.toContainText('synthetic-github-token');
+
+  const storedObservers = () =>
+    page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').observables, PERSISTENCE_KEY);
+  await expect.poll(async () => (await storedObservers()).length).toBe(3);
+  const [storedOriginal, , storedCopy] = await storedObservers();
+  expect(storedOriginal.id).toBe('mock-github-persist');
+  expect(storedCopy.id).not.toBe(storedOriginal.id);
+  expect(storedOriginal).toMatchObject({
+    alias: 'API build',
+    owner: 'acme',
+    repo: 'api',
+    workflowId: 'ci.yml',
+    authToken: 'synthetic-github-token',
+    muted: true,
+  });
+  expect(storedCopy).toMatchObject({
+    alias: 'API build (copy)',
+    owner: 'acme',
+    repo: 'api',
+    workflowId: 'ci.yml',
+    authToken: 'synthetic-github-token',
+    muted: true,
+  });
+
+  await copy.getByLabel('Alias').fill('API build copy edited');
+  await expect(copy.locator('.observer-name-text')).toHaveText('GitHub: API build copy edited');
+  await expect(original.locator('.observer-name-text')).toHaveText('GitHub: API build');
+  await expect.poll(async () => (await storedObservers())[2]?.alias).toBe('API build copy edited');
+
+  await page.reload();
+  await expect(page.locator('.observer-item')).toHaveCount(3);
+  await expect(page.locator('.observer-name-text')).toHaveText([
+    'GitHub: API build',
+    'Sentry: API errors',
+    'GitHub: API build copy edited',
+  ]);
+  const [reloadedOriginal, , reloadedCopy] = await storedObservers();
+  expect(reloadedCopy.id).toBe(storedCopy.id);
+  expect(reloadedCopy.id).not.toBe(reloadedOriginal.id);
+});
+
+test('keeps the duplicated observer expanded inside the current search filter', async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 480 });
+  await page.goto('/?scenario=persistence#/observers');
+  const search = page.getByLabel('Search observers');
+  await search.fill('API build');
+  await expect(page.locator('.observer-item')).toHaveCount(1);
+
+  await page.locator('.observer-row-main').click();
+  await page.getByRole('button', { name: 'Duplicate' }).click();
+
+  await expect(page.locator('.observer-item')).toHaveCount(2);
+  await expect(search).toHaveValue('API build');
+  const copy = page.locator('.observer-item').last();
+  await expect(copy.locator('.observer-row-main')).toHaveAttribute('aria-expanded', 'true');
+  await expect(copy.locator('.observer-editor')).toBeInViewport();
+  await expect(copy.getByLabel('Alias')).toHaveValue('API build (copy)');
+});
+
 test('persists general settings across a reload', async ({ page }) => {
   await page.goto('/?scenario=persistence');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronRight, Plus } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronRight, Copy, Plus } from 'lucide-react';
 import { observersComponentBuilderMap } from '../../../extensions/observersComponentBuilderMap';
 import { observersTitleBuilderMap } from '../../../extensions/observersTitleBuilderMap';
 import { observersList } from '../../../extensions/observersList';
@@ -24,12 +24,21 @@ export const Observers = ({
   add,
   remove,
   update,
+  duplicate,
   translate,
   states = [],
   search = '',
   pendingMuteIds = [],
 }: ObserversProps) => {
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [scrollTarget, setScrollTarget] = useState<number | null>(null);
+  const itemRefs = useRef(new Map<number, HTMLDivElement>());
+
+  useEffect(() => {
+    if (scrollTarget === null) return;
+    itemRefs.current.get(scrollTarget)?.scrollIntoView?.({ block: 'nearest' });
+    setScrollTarget(null);
+  }, [scrollTarget]);
 
   const getTitle = (observable: any): string => {
     if (!observable.type) return translate('New observer');
@@ -78,6 +87,12 @@ export const Observers = ({
   const removeObserver = (index: number) => {
     remove(index);
     setExpanded(null);
+  };
+
+  const duplicateObserver = (index: number) => {
+    duplicate(index);
+    setExpanded(observables.length);
+    setScrollTarget(observables.length);
   };
 
   return (
@@ -145,7 +160,14 @@ export const Observers = ({
             const isExpanded = expanded === index;
             const state = statesById.get(observable.id) ?? states[index];
             return (
-              <div className="observer-item" key={`observer-${index}`}>
+              <div
+                className="observer-item"
+                key={`observer-${index}`}
+                ref={(element) => {
+                  if (element) itemRefs.current.set(index, element);
+                  else itemRefs.current.delete(index);
+                }}
+              >
                 <div className={`observer-row${isExpanded ? ' is-expanded' : ''}`}>
                   <button
                     type="button"
@@ -212,6 +234,10 @@ export const Observers = ({
                         isDisabled={!observable.id || pendingMuteIds.includes(observable.id)}
                         onChange={(event) => update('muted', index, event.target.checked)}
                       />
+                      <button type="button" className="button" onClick={() => duplicateObserver(index)}>
+                        <Copy size={14} aria-hidden="true" />
+                        {translate('Duplicate')}
+                      </button>
                     </div>
                   </div>
                 ) : null}

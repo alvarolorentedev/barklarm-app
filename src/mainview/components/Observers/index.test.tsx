@@ -1,13 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Observers } from './index';
+import { mutations } from '../../pages/Observers/helpers/mutations';
 import { observersTitleBuilderMap } from '../../../extensions/observersTitleBuilderMap';
 import { Status } from '../../../types/Status';
-import { expect, describe, it, vi, beforeEach } from 'vitest';
+import { expect, describe, it, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../../../extensions/observersComponentBuilderMap', () => ({
   __esModule: true,
@@ -37,6 +38,7 @@ describe('Observers', () => {
   const add = vi.fn();
   const remove = vi.fn();
   const update = vi.fn();
+  const duplicate = vi.fn();
   const save = vi.fn();
 
   const renderObservers = (observables: any[], states: any[] = [], search = '') =>
@@ -46,6 +48,7 @@ describe('Observers', () => {
         add={add}
         remove={remove}
         update={update}
+        duplicate={duplicate}
         save={save}
         translate={translate}
         states={states}
@@ -58,6 +61,10 @@ describe('Observers', () => {
     (observersTitleBuilderMap as any).githubAction.mockImplementation(
       (observable: any) => `GitHub: ${observable.alias}`
     );
+  });
+
+  afterEach(() => {
+    delete (HTMLElement.prototype as any).scrollIntoView;
   });
 
   it('renders rows with type and live status', () => {
@@ -90,6 +97,67 @@ describe('Observers', () => {
     expect(screen.getByLabelText('Issue Creation Endpoint')).toHaveValue('https://example.com');
     expect(screen.getByTestId('extension-form')).toBeInTheDocument();
     expect(screen.getByRole('switch')).toBeInTheDocument();
+  });
+
+  it('duplicates an observer, expands and scrolls to the copy, and edits it independently', () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    const original = { id: 'observer-1', type: 'githubAction', alias: 'build' };
+
+    const Harness = () => {
+      const [observables, setObservables] = useState([original]);
+      const { addObserver, removeObserver, updateObserver, duplicateObserver } = mutations(observables, setObservables);
+
+      return (
+        <Observers
+          observables={observables}
+          add={addObserver}
+          remove={removeObserver}
+          update={updateObserver}
+          duplicate={duplicateObserver}
+          save={save}
+          translate={translate}
+          states={[]}
+          search=""
+        />
+      );
+    };
+
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { expanded: false }));
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
+
+    expect(screen.getByText('GitHub: build')).toBeInTheDocument();
+    expect(screen.getByRole('button', { expanded: true })).toHaveTextContent('GitHub: build (copy)');
+    expect(screen.getByLabelText('Alias')).toHaveValue('build (copy)');
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+
+    fireEvent.change(screen.getByLabelText('Alias'), { target: { value: 'build edited' } });
+
+    expect(screen.getByText('GitHub: build edited')).toBeInTheDocument();
+    expect(screen.getByText('GitHub: build')).toBeInTheDocument();
+  });
+
+  it('does not attach the original failure diagnostics to the copy', () => {
+    renderObservers(
+      [
+        { id: 'observer-1', type: 'githubAction', alias: 'build' },
+        { id: 'observer-2', type: 'githubAction', alias: 'build (copy)' },
+      ],
+      [
+        {
+          id: 'observer-1',
+          name: 'build',
+          status: Status.FAILURE,
+          link: '',
+          error: { id: '1:1', description: 'failed' },
+        },
+      ]
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { expanded: false })[1]);
+
+    expect(screen.queryByText('Diagnostic evidence')).not.toBeInTheDocument();
   });
 
   it('removes an observer from its row', () => {

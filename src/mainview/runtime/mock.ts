@@ -1048,7 +1048,13 @@ export const mockScenarios: Record<string, MockScenario> = {
   persistence: statusScenario(
     'persistence',
     'Healthy observers suited to configuration and reload checks.',
-    [github('mock-github-persist', 'API build'), sentry('mock-sentry-persist', 'API errors')],
+    [
+      github('mock-github-persist', 'API build', {
+        authToken: 'synthetic-github-token',
+        muted: true,
+      }),
+      sentry('mock-sentry-persist', 'API errors'),
+    ],
     [Status.SUCCESS, Status.SUCCESS]
   ),
   'diagnostics-complete': statusScenario(

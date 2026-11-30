@@ -25,6 +25,70 @@ describe('mutations', () => {
       ]);
     });
   });
+  describe('duplicateObserver', () => {
+    const source = {
+      id: 'original-observer-id',
+      type: 'graylog',
+      alias: 'Production alerts',
+      issueEndpoint: 'https://issues.example.test',
+      muted: true,
+      url: 'https://graylog.example.test',
+      username: 'synthetic-user',
+      password: 'synthetic-password',
+      streamId: '5f0f0f0f0f0f0f0f0f0f0f0f',
+      headers: { authorization: ['Bearer synthetic-token'] },
+    };
+
+    it('appends a detached configuration copy with a new ID and a copy alias', () => {
+      const observables = [source];
+      const setObservables = vi.fn();
+
+      mutations(observables, setObservables).duplicateObserver(0);
+
+      const next = setObservables.mock.calls[0][0];
+      const [original, copy] = next;
+
+      expect(next).toHaveLength(2);
+      expect(copy).toEqual({ ...source, id: expect.any(String), alias: 'Production alerts (copy)' });
+      expect(copy.id).not.toBe(source.id);
+      expect(copy.password).toBe('synthetic-password');
+      expect(copy.muted).toBe(true);
+      expect(original).toEqual(source);
+      expect(observables).toEqual([source]);
+    });
+
+    it('detaches nested configuration values so editing the copy cannot change the original', () => {
+      const observables = [source];
+      const setObservables = vi.fn();
+
+      mutations(observables, setObservables).duplicateObserver(0);
+
+      const copy = setObservables.mock.calls[0][0][1];
+      expect(copy).not.toBe(source);
+      expect(copy.headers).not.toBe(source.headers);
+      expect(copy.headers.authorization).not.toBe(source.headers.authorization);
+
+      copy.headers.authorization.push('Bearer changed');
+      expect(source.headers.authorization).toEqual(['Bearer synthetic-token']);
+    });
+
+    it('keeps an empty alias empty', () => {
+      const observables = [{ id: 'cctray-id', type: 'ccTray', alias: '' }];
+      const setObservables = vi.fn();
+
+      mutations(observables, setObservables).duplicateObserver(0);
+
+      const copy = setObservables.mock.calls[0][0][1];
+      expect(copy.alias).toBe('');
+      expect(copy.id).not.toBe('cctray-id');
+    });
+
+    it('does nothing when the source observer does not exist', () => {
+      mutations([], setObservablesMock).duplicateObserver(0);
+
+      expect(setObservablesMock).not.toBeCalled();
+    });
+  });
   describe('removeObserver', () => {
     it('should remove the value at the index', () => {
       mutationFunctions.removeObserver(1);

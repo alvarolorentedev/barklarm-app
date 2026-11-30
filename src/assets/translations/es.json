@@ -39,6 +39,7 @@
   "Type": "Tipo",
   "Status": "Estado",
   "Remove": "Eliminar",
+  "Duplicate": "Duplicar",
   "Search observers": "Buscar observadores",
   "Select a source": "Selecciona una fuente",
   "Choose a source type to configure it.": "Elige un tipo de fuente para configurarla.",

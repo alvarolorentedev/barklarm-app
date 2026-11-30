@@ -39,6 +39,7 @@
   "Type": "Type",
   "Status": "Status",
   "Remove": "Remove",
+  "Duplicate": "Duplicate",
   "Search observers": "Search observers",
   "Select a source": "Select a source",
   "Choose a source type to configure it.": "Choose a source type to configure it.",

@@ -12,6 +12,7 @@ const mutationsMock = {
   addObserver: vi.fn(),
   removeObserver: vi.fn(),
   updateObserver: vi.fn(),
+  duplicateObserver: vi.fn(),
   parseDataransfer: vi.fn(),
 };
 
@@ -58,6 +59,7 @@ describe('Observers', () => {
     mutationsMock.addObserver.mockClear();
     mutationsMock.removeObserver.mockClear();
     mutationsMock.updateObserver.mockClear();
+    mutationsMock.duplicateObserver.mockClear();
     mutationsMock.parseDataransfer.mockClear();
   });
 
