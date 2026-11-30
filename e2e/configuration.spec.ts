@@ -21,6 +21,73 @@ test('persists an edited observer across a reload', async ({ page }) => {
   await expect(page.locator('.observer-item')).toHaveCount(2);
 });
 
+test('keeps the viewport stable when muting the last expanded observer', async ({ page }) => {
+  await page.setViewportSize({ width: 860, height: 500 });
+  await page.goto('/?scenario=persistence#/observers');
+  const items = page.locator('.observer-item');
+  await expect(items).toHaveCount(2);
+  await items.last().locator('.observer-row-main').click();
+
+  const content = page.locator('.content');
+  await expect.poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await content.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+
+  const readLayout = () =>
+    page.evaluate(() => {
+      const content = document.querySelector<HTMLElement>('.content');
+      const shell = document.querySelector<HTMLElement>('.app-shell');
+      if (!content || !shell) throw new Error('App shell not found');
+      const shellRect = shell.getBoundingClientRect();
+      return {
+        contentScrollTop: content.scrollTop,
+        contentScrollHeight: content.scrollHeight,
+        contentClientHeight: content.clientHeight,
+        rootScrollTop: document.documentElement.scrollTop,
+        rootScrollHeight: document.documentElement.scrollHeight,
+        rootClientHeight: document.documentElement.clientHeight,
+        viewportPageTop: visualViewport.pageTop,
+        shellTop: shellRect.top,
+        shellBottom: shellRect.bottom,
+        viewportHeight: innerHeight,
+      };
+    });
+  const storedMuted = () =>
+    page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').observables?.[1]?.muted, PERSISTENCE_KEY);
+
+  const before = await readLayout();
+  expect(before.contentScrollTop).toBe(before.contentScrollHeight - before.contentClientHeight);
+  expect(before.rootScrollTop).toBe(0);
+
+  const muted = page.getByRole('switch', { name: 'Muted' });
+  await muted.locator('..').click();
+  await expect(muted).toBeChecked();
+  await expect(muted).toBeFocused();
+  await expect.poll(storedMuted).toBe(true);
+
+  const afterMouse = await readLayout();
+  expect(afterMouse).toEqual(before);
+  expect(afterMouse.rootScrollHeight).toBe(afterMouse.rootClientHeight);
+  expect(afterMouse.shellBottom).toBe(afterMouse.viewportHeight);
+
+  await page.reload();
+  await expect(items).toHaveCount(2);
+  await items.last().locator('.observer-row-main').click();
+  await expect(muted).toBeChecked();
+  await content.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+
+  const beforeKeyboard = await readLayout();
+  await muted.focus();
+  await page.keyboard.press('Space');
+  await expect(muted).not.toBeChecked();
+  await expect(muted).toBeFocused();
+  await expect.poll(storedMuted).toBe(false);
+  expect(await readLayout()).toEqual(beforeKeyboard);
+});
+
 test('persists general settings across a reload', async ({ page }) => {
   await page.goto('/?scenario=persistence');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
