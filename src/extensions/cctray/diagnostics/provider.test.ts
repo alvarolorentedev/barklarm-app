@@ -55,6 +55,23 @@ describe('CctrayDiagnosticProvider', () => {
     expect(JSON.stringify(draft)).not.toContain('error');
   });
 
+  it('collects a failed project that is building again', async () => {
+    const xml =
+      '<Projects><Project name="application / Build-Debug-x64" activity="Building" lastBuildStatus="Failure" lastBuildLabel="42" lastBuildTime="2026-01-15T10:00:00Z" webUrl="https://ci.example.test/build"/></Projects>';
+    const fetchMock = vi.fn().mockResolvedValue(response(200, xml));
+    const draft = await provider(fetchMock, 'application / Build*').collectEvidence(
+      failure('application / Build-Debug-x64_2026-01-15T10:00:00Z'),
+      options()
+    );
+    expect(draft.completeness).toBe('partial');
+    expect(draft.items[0]).toMatchObject({
+      id: 'execution:application___Build-Debug-x64',
+      metadata: { activity: 'Building', lastBuildStatus: 'Failure' },
+    });
+    expect(draft.items[0].content).toContain('Status: Failure');
+    expect(draft.items[0].content).toContain('Activity: Building');
+  });
+
   it('rejects a changed snapshot rather than reusing another failure set', async () => {
     const fetchMock = vi.fn().mockResolvedValue(response(200, feed(project('Beta', 'Failure'))));
     const draft = await provider(fetchMock).collectEvidence(failure('Alpha_2026-01-15T09:00:00Z'), options());

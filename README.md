@@ -126,9 +126,12 @@ and the evidence available for each failure.
 | **Opsgenie**            | Limited alert evidence implemented, pending live qualification   |
 | **New Relic**           | Monitoring only                                                  |
 
-The release includes synthetic and browser validation. See the
+CCTray can monitor every project in a feed (empty or whitespace-only project filter), or match several with a wildcard such
+as `application / Test*`; the observer shows the worst matched status. A failed build stays failed while it rebuilds, until
+a successful result replaces it. The release includes synthetic and browser validation. See the
 [diagnostic support matrix](docs/specs/diagnostic-adapters/support-matrix.md) for provider-specific limits and
-validation status, and the [configuration guides](https://www.barklarm.com/docs/configuration) for setup.
+validation status, and the [configuration guides](https://www.barklarm.com/docs/configuration) for setup. Grafana
+support remains alpha and is narrower than general firing-alert monitoring.
 
 ## Privacy and security
 

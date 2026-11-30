@@ -48,23 +48,52 @@ describe('CCTray feed helpers', () => {
     }
   });
 
-  it('matches empty, literal and wildcard patterns', () => {
+  it('matches empty, whitespace-only, wildcard-all, literal and wildcard patterns', () => {
     const projects = [
       { name: 'api / build', activity: 'Sleeping', lastBuildStatus: 'Failure' },
       { name: 'web (v2) / build', activity: 'Sleeping', lastBuildStatus: 'Success' },
     ];
     expect(matchCctrayProjects(projects)).toHaveLength(2);
+    expect(matchCctrayProjects(projects, '')).toHaveLength(2);
+    expect(matchCctrayProjects(projects, '   ')).toHaveLength(2);
+    expect(matchCctrayProjects(projects, null)).toHaveLength(2);
+    expect(matchCctrayProjects(projects, '*')).toHaveLength(2);
+    expect(matchCctrayProjects(projects, ' api / * ')).toHaveLength(1);
     expect(matchCctrayProjects(projects, 'api / *')).toHaveLength(1);
     expect(matchCctrayProjects(projects, 'web (v2) / build')).toHaveLength(1);
     expect(matchCctrayProjects(projects, 'web (v2) / *')).toHaveLength(1);
     expect(matchCctrayProjects(projects, 'missing')).toHaveLength(0);
   });
 
-  it('maps status and handles non-sleeping or unknown status', () => {
-    expect(cctrayStatus({ name: 'a', activity: 'Building', lastBuildStatus: 'Failure' })).toBe(Status.CHECKING);
+  it('treats the last build result independently from the current activity', () => {
+    expect(cctrayStatus({ name: 'a', activity: 'Building', lastBuildStatus: 'Failure' })).toBe(Status.FAILURE);
+    expect(cctrayStatus({ name: 'a', activity: 'Building', lastBuildStatus: 'Exception' })).toBe(Status.FAILURE);
+    expect(cctrayStatus({ name: 'a', activity: 'Building', lastBuildStatus: 'Success' })).toBe(Status.CHECKING);
+    expect(cctrayStatus({ name: 'a', activity: 'Building', lastBuildStatus: 'Unknown' })).toBe(Status.CHECKING);
+    expect(cctrayStatus({ name: 'a', activity: 'Building' })).toBe(Status.CHECKING);
+    expect(cctrayStatus({ name: 'a', activity: 'Sleeping', lastBuildStatus: 'Success' })).toBe(Status.SUCCESS);
     expect(cctrayStatus({ name: 'a', activity: 'Sleeping', lastBuildStatus: 'Unknown' })).toBe(Status.NA);
     expect(cctrayStatus({ name: 'a', activity: 'Sleeping', lastBuildStatus: 'Exception' })).toBe(Status.FAILURE);
     expect(cctrayStatus({ name: 'a', activity: 'Sleeping' })).toBe(Status.NA);
+    expect(cctrayStatus({ name: 'a', activity: 'CheckingModifications', lastBuildStatus: 'Success' })).toBe(
+      Status.SUCCESS
+    );
+    expect(cctrayStatus({ name: 'a', activity: 'CheckingModifications', lastBuildStatus: 'Unknown' })).toBe(Status.NA);
+    expect(cctrayStatus({ name: 'a', activity: 'CheckingModifications', lastBuildStatus: 'Failure' })).toBe(
+      Status.FAILURE
+    );
+    expect(cctrayStatus({ name: 'a', activity: 'Paused', lastBuildStatus: 'Success' })).toBe(Status.NA);
+    expect(cctrayStatus({ name: 'a', lastBuildStatus: 'Success' })).toBe(Status.NA);
+    expect(cctrayStatus({ name: 'a', lastBuildStatus: 'Failure' })).toBe(Status.FAILURE);
+  });
+
+  it('keeps a failed project in the failure identity while it rebuilds', () => {
+    const projects = [
+      { name: 'application / Build', activity: 'Building', lastBuildStatus: 'Failure', lastBuildTime: '2' },
+      { name: 'application / Test', activity: 'Sleeping', lastBuildStatus: 'Success', lastBuildTime: '1' },
+    ];
+    expect(sortedFailedProjects(projects).map((project) => project.name)).toEqual(['application / Build']);
+    expect(sortedCctrayFailureId(projects)).toBe('application / Build_2');
   });
 
   it('uses label fallback and stable code-unit ordering', () => {

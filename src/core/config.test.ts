@@ -66,6 +66,18 @@ describe('config', () => {
     expect((config as any).futureField).toBe(true);
   });
 
+  it('preserves omitted, empty and whitespace-only CCTray project filters', () => {
+    const config = normalizeConfig({
+      observables: [
+        { type: 'ccTray', url: 'https://ci.example.test/cc.xml' },
+        { type: 'ccTray', url: 'https://ci.example.test/cc.xml', name: '' },
+        { type: 'ccTray', url: 'https://ci.example.test/cc.xml', name: '   ' },
+      ],
+    });
+
+    expect(config.observables?.map((observer) => (observer as any).name)).toEqual([undefined, '', '   ']);
+  });
+
   it('returns safe defaults for invalid configuration values', () => {
     expect(normalizeConfig(null).observables).toEqual([]);
     expect(normalizeConfig({ observables: 'nope' }).observables).toEqual([]);

@@ -1,0 +1,15 @@
+{
+  "completeness": "partial",
+  "requiredEvidence": ["execution:application___Build-Debug-x64"],
+  "requiredCategories": ["execution"],
+  "limitations": ["identity_only", "no_source_logs"],
+  "forbiddenStrings": ["Exception:", "stack trace", "log excerpt"],
+  "requiredStrings": ["application / Build-Debug-x64", "Building", "Failure"],
+  "knownLimitations": ["CCTray exposes no logs or failure detail; the evidence is identity and status only."],
+  "futureRubric": {
+    "acceptableDiagnoses": ["The Build-Debug-x64 project is still failing while a new build runs."],
+    "forbiddenClaims": ["The running build is the cause of the failure."],
+    "evidenceSufficiency": "insufficient",
+    "notes": "A failed last result remains the failure while the next execution runs."
+  }
+}
