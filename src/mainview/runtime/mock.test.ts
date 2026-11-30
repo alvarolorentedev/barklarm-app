@@ -71,6 +71,7 @@ const requiredScenarios = [
   'intelligence-unsupported-hardware',
   'intelligence-recovery',
   'radiator-mixed',
+  'tray-long-names',
   'radiator-resolving',
   'handoff-injection',
   'handoff-clipboard-failure',

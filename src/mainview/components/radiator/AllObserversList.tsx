@@ -45,7 +45,9 @@ export const AllObserversList = ({
                 <span className="status-pill-dot" aria-hidden="true" />
                 {translate(STATUS_LABEL[observer.status])}
               </span>
-              <span className="radiator-observer-name">{observer.name}</span>
+              <span className="radiator-observer-name" title={observer.name}>
+                {observer.name}
+              </span>
               {typeLabel && !compact ? <span className="radiator-observer-type">{typeLabel}</span> : null}
               {observer.muted ? <span className="radiator-muted-chip">{translate('Muted')}</span> : null}
               {failed ? <ChevronRight size={12} aria-hidden="true" className="radiator-observer-chevron" /> : null}
