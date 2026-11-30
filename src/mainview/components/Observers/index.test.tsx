@@ -138,6 +138,52 @@ describe('Observers', () => {
     expect(screen.getByText('GitHub: build')).toBeInTheDocument();
   });
 
+  it('reflects authoritative mute changes while the editor keeps unrelated edits', () => {
+    const observables = [{ id: 'observer-1', type: 'githubAction', alias: 'build edited', muted: false }];
+    const renderWithState = (muted: boolean) => (
+      <Observers
+        observables={observables}
+        add={add}
+        remove={remove}
+        update={update}
+        duplicate={duplicate}
+        save={save}
+        translate={translate}
+        states={[{ id: 'observer-1', name: 'build edited', status: Status.SUCCESS, link: '', muted }]}
+        search=""
+      />
+    );
+    const { rerender } = render(renderWithState(false));
+
+    fireEvent.click(screen.getByRole('button', { expanded: false }));
+    const mutedSwitch = screen.getByRole('switch', { name: 'Muted' });
+    expect(mutedSwitch).not.toBeChecked();
+    expect(screen.getByLabelText('Alias')).toHaveValue('build edited');
+
+    rerender(renderWithState(true));
+
+    expect(screen.getByRole('switch', { name: 'Muted' })).toBeChecked();
+    expect(screen.getByLabelText('Alias')).toHaveValue('build edited');
+
+    rerender(renderWithState(false));
+
+    expect(screen.getByRole('switch', { name: 'Muted' })).not.toBeChecked();
+    expect(screen.getByLabelText('Alias')).toHaveValue('build edited');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('reflects an authoritative unmute when the local snapshot is still muted', () => {
+    renderObservers(
+      [{ id: 'observer-1', type: 'githubAction', alias: 'build edited', muted: true }],
+      [{ id: 'observer-1', name: 'build edited', status: Status.SUCCESS, link: '', muted: false }]
+    );
+
+    fireEvent.click(screen.getByRole('button', { expanded: false }));
+
+    expect(screen.getByRole('switch', { name: 'Muted' })).not.toBeChecked();
+    expect(screen.getByLabelText('Alias')).toHaveValue('build edited');
+  });
+
   it('does not attach the original failure diagnostics to the copy', () => {
     renderObservers(
       [

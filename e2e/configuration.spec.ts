@@ -88,6 +88,44 @@ test('keeps the viewport stable when muting the last expanded observer', async (
   expect(await readLayout()).toEqual(beforeKeyboard);
 });
 
+test('keeps an open observer editor in sync with tray mute changes', async ({ context }) => {
+  const main = await context.newPage();
+  await main.setViewportSize({ width: 860, height: 600 });
+  await main.goto('/?scenario=persistence&reset=1#/observers');
+
+  const observer = main.locator('.observer-item').last();
+  await observer.locator('.observer-row-main').click();
+  const alias = observer.getByLabel('Alias');
+  const muted = observer.getByRole('switch', { name: 'Muted' });
+  await alias.fill('API errors edited');
+  await expect(muted).not.toBeChecked();
+  await expect
+    .poll(() =>
+      main.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').observables?.[1]?.alias, PERSISTENCE_KEY)
+    )
+    .toBe('API errors edited');
+
+  const tray = await context.newPage();
+  await tray.setViewportSize({ width: 380, height: 520 });
+  await tray.goto('/?window=tray&scenario=persistence#/tray');
+
+  await tray.getByRole('button', { name: 'Mute API errors edited' }).click();
+  await expect(muted).toBeChecked({ timeout: 10_000 });
+  await expect(alias).toHaveValue('API errors edited');
+
+  await tray.getByRole('button', { name: 'Unmute API errors edited' }).click();
+  await expect(muted).not.toBeChecked({ timeout: 10_000 });
+  await expect(alias).toHaveValue('API errors edited');
+  await expect
+    .poll(() =>
+      main.evaluate((key) => {
+        const stored = JSON.parse(localStorage.getItem(key) || '{}').observables?.[1];
+        return { alias: stored?.alias, muted: stored?.muted };
+      }, PERSISTENCE_KEY)
+    )
+    .toEqual({ alias: 'API errors edited', muted: false });
+});
+
 test('duplicates an observer, expands the copy and persists it after reload', async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 480 });
   await page.goto('/?scenario=persistence#/observers');

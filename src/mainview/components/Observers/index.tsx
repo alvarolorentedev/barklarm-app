@@ -228,9 +228,10 @@ export const Observers = ({
                     ) : null}
 
                     <div className="observer-editor-footer">
+                      {/* Live state wins; new observers have no state yet. */}
                       <Switch
                         label={translate('Muted')}
-                        checked={!!observable.muted}
+                        checked={state?.muted ?? !!observable.muted}
                         isDisabled={!observable.id || pendingMuteIds.includes(observable.id)}
                         onChange={(event) => update('muted', index, event.target.checked)}
                       />

@@ -7,6 +7,14 @@ import '@testing-library/jest-dom';
 import { Observers } from './';
 import { faker } from '@faker-js/faker';
 import { expect, describe, it, vi, beforeEach } from 'vitest';
+import { Status } from '../../../types/Status';
+
+const status = vi.hoisted(() => ({ states: [] as any[], refresh: vi.fn() }));
+
+vi.mock('../../status-context', () => ({
+  __esModule: true,
+  useStatus: () => status,
+}));
 
 const mutationsMock = {
   addObserver: vi.fn(),
@@ -54,6 +62,8 @@ import { client } from '../../rpc-client';
 describe('Observers', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    status.states = [];
+    status.refresh.mockResolvedValue(true);
     vi.mocked(client.getStore).mockResolvedValue([]);
     vi.mocked(client.setObserverMuted).mockResolvedValue({ status: 'updated', muted: true, synchronized: true });
     mutationsMock.addObserver.mockClear();
@@ -80,6 +90,19 @@ describe('Observers', () => {
 
     await waitFor(() => expect(client.setObserverMuted).toHaveBeenCalledWith('observer-a', true));
     expect(mutationsMock.updateObserver).not.toHaveBeenCalledWith('muted', 0, true);
+  });
+
+  it('does not persist observer configuration again when live status changes', async () => {
+    vi.mocked(client.getStore).mockResolvedValue([{ id: 'observer-a', type: 'githubAction', alias: 'Build' }]);
+    const { rerender } = render(<Observers />);
+    await waitFor(() => expect(client.setStore).toHaveBeenCalledTimes(1));
+    const saves = vi.mocked(client.setStore).mock.calls.length;
+
+    status.states = [{ id: 'observer-a', name: 'Build', status: Status.SUCCESS, link: '', muted: true }];
+    rerender(<Observers />);
+    await waitFor(() => expect(screen.getByTestId('observers')).toBeInTheDocument());
+
+    expect(client.setStore).toHaveBeenCalledTimes(saves);
   });
 
   it('should show drop zone on drag and hide it on leave', async () => {
