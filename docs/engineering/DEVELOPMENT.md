@@ -67,6 +67,7 @@ Select a scenario with a query parameter:
 | `unavailable`       | Reached/misconfigured integrations (`NA`)           |
 | `multiple-failures` | Three simultaneous failures with distinct event IDs |
 | `persistence`       | Healthy config suited to edit/reload checks         |
+| `browser-duplicates` | Two Chromium installations with the same name and distinct paths |
 | `diagnostics-complete`    | Failed GitHub workflow with complete evidence                    |
 | `diagnostics-partial`     | Partial evidence with an inaccessible log and truncation         |
 | `diagnostics-unavailable` | Deleted/inaccessible workflow run with no usable evidence        |

@@ -5,10 +5,12 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Settings } from './index';
-import { expect, describe, it, vi } from 'vitest';
+import { beforeEach, expect, describe, it, vi } from 'vitest';
 
 const storageMocks = vi.hoisted(() => ({
   saveBrowser: vi.fn(),
+  listBrowsers: vi.fn(),
+  getBrowser: vi.fn(),
 }));
 
 vi.mock('../../rpc-client', () => ({
@@ -69,12 +71,9 @@ vi.mock('./helpers/storage', () => ({
     saveRefreshInterval: vi.fn(),
     getissueGlobalEndpoint: vi.fn().mockResolvedValue(''),
     saveissueGlobalEndpoint: vi.fn(),
-    getBrowser: vi.fn().mockResolvedValue(''),
+    getBrowser: storageMocks.getBrowser,
     saveBrowser: storageMocks.saveBrowser,
-    listBrowsers: vi.fn().mockResolvedValue([
-      { id: 'chrome', name: 'Google Chrome' },
-      { id: 'firefox', name: 'Firefox' },
-    ]),
+    listBrowsers: storageMocks.listBrowsers,
     getAutostart: vi.fn().mockResolvedValue(true),
     saveAutostart: vi.fn(),
     getDiagnosticsEnabled: vi.fn().mockResolvedValue(false),
@@ -84,6 +83,15 @@ vi.mock('./helpers/storage', () => ({
     quit: vi.fn(),
   }),
 }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  storageMocks.getBrowser.mockResolvedValue('');
+  storageMocks.listBrowsers.mockResolvedValue([
+    { id: 'chrome', name: 'Google Chrome' },
+    { id: 'firefox', name: 'Firefox' },
+  ]);
+});
 
 describe('Settings', () => {
   it('renders the native settings groups', async () => {
@@ -120,6 +128,39 @@ describe('Settings', () => {
     fireEvent.change(select, { target: { value: 'firefox' } });
     expect(select).toHaveValue('firefox');
     expect(storageMocks.saveBrowser).toHaveBeenCalledWith('firefox');
+
+    fireEvent.change(select, { target: { value: '' } });
+    expect(select).toHaveValue('');
+    expect(storageMocks.saveBrowser).toHaveBeenLastCalledWith('');
+  });
+
+  it('distinguishes duplicate browser names and persists the chosen executable', async () => {
+    const portable = {
+      id: String.raw`C:\Users\anton\AppData\Local\Portable\chromium-2026\Application\chrome.exe`,
+      name: 'Chromium',
+      path: String.raw`C:\Users\anton\AppData\Local\Portable\chromium-2026\Application\chrome.exe`,
+    };
+    const installed = {
+      id: String.raw`C:\Program Files\Chromium\Application\chrome.exe`,
+      name: 'Chromium',
+      path: String.raw`C:\Program Files\Chromium\Application\chrome.exe`,
+    };
+    storageMocks.listBrowsers.mockResolvedValue([portable, installed, { id: 'firefox', name: 'Firefox' }]);
+
+    render(<Settings />);
+    const select = screen.getByLabelText('Browser') as HTMLSelectElement;
+    const options = await screen.findAllByRole('option', { name: /Chromium/ });
+
+    expect(options).toHaveLength(2);
+    expect(options[0].textContent).not.toEqual(options[1].textContent);
+    expect(options[0]).toHaveTextContent('Chromium — ');
+    expect(options[1]).toHaveTextContent('Chromium — ');
+    expect(screen.getByRole('option', { name: 'Firefox' })).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: installed.id } });
+    expect(select).toHaveValue(installed.id);
+    expect(storageMocks.saveBrowser).toHaveBeenCalledWith(installed.id);
+    expect(screen.getByText(installed.path)).toBeInTheDocument();
 
     fireEvent.change(select, { target: { value: '' } });
     expect(select).toHaveValue('');
