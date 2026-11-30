@@ -131,8 +131,9 @@ integrations still report operational status and their source failure message.
 | **Grafana (alpha)**     | Alert-rule execution errors | —                                   |
 | **Graylog**             | Alerts                      | —                                   |
 
-CCTray can monitor every project in a feed, or match several with a wildcard such as `application / Test*`; the observer
-shows the worst matched status. Grafana support remains alpha and is narrower than general firing-alert monitoring. See
+CCTray can monitor every project in a feed (empty or whitespace-only project filter), or match several with a wildcard such
+as `application / Test*`; the observer shows the worst matched status. A failed build stays failed while it rebuilds, until
+a successful result replaces it. Grafana support remains alpha and is narrower than general firing-alert monitoring. See
 the [configuration guide](https://www.barklarm.com/docs/configuration).
 
 ## Privacy and security

@@ -1,0 +1,33 @@
+{
+  "synthetic": true,
+  "category": "ci-identity",
+  "sourceType": "ccTray",
+  "provider": "cctray",
+  "observer": {
+    "id": "fixture-cctray-building-failure",
+    "type": "ccTray",
+    "alias": "Application builds",
+    "url": "https://ci.example.test/cc.xml",
+    "name": "application / Build*"
+  },
+  "failure": {
+    "failureId": "application / Build-Debug-x64_2026-01-15T10:00:00Z",
+    "link": "https://ci.example.test/cc.xml"
+  },
+  "api": {
+    "responses": [
+      {
+        "status": 200,
+        "headers": {
+          "content-type": "application/xml"
+        },
+        "body": "<Projects><Project name=\"application / Build-Debug-x64\" activity=\"Building\" lastBuildStatus=\"Failure\" lastBuildLabel=\"42\" lastBuildTime=\"2026-01-15T10:00:00Z\" webUrl=\"https://ci.example.test/build/debug\"/></Projects>",
+        "request": {
+          "method": "GET",
+          "path": "/cc.xml",
+          "origin": "https://ci.example.test"
+        }
+      }
+    ]
+  }
+}

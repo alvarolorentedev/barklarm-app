@@ -7,8 +7,11 @@ Foundation contract: [TEMPLATE.md](TEMPLATE.md) and [0005-universal-diagnostics-
 
 `src/extensions/cctray/observer/index.ts` calls the configured URL with `GET`, parses `Projects/Project` XML through the
 shared bounded parser, and reads `name`, `activity`, `lastBuildStatus`, `lastBuildTime`, `lastBuildLabel` and `webUrl`. An
-empty `name` pattern matches every project; `*` matches any run of characters. `activity !== 'Sleeping'` is `CHECKING`;
-otherwise `Success` is `SUCCESS`, `Failure` and `Exception` are `FAILURE`, `Unknown` is `NA`. Failed projects are ranked
+omitted, empty, whitespace-only or `*` `name` pattern matches every project; other patterns treat `*` as any run of
+characters. `lastBuildStatus` and `activity` are independent: `Failure` and `Exception` are always `FAILURE`, even while
+another execution is running; `Building` is `CHECKING` when the last result is not a failure; `Sleeping` and
+`CheckingModifications` expose the last result (`Success` → `SUCCESS`, `Unknown` or unrecognized → `NA`); missing or
+unsupported activity is `NA` unless a known failure takes precedence. Failed projects are ranked
 `FAILURE`, `NA`, `CHECKING`, `SUCCESS`, and the first project supplies the link. The exact failure id is the sorted failed
 set `${name}_${lastBuildTime || lastBuildLabel || 'unknown'}` joined with `, `, independent of XML order. Monitoring reads at
 most 2,000,000 response bytes and 5,000 project nodes, rejects DOCTYPE/ENTITY declarations, and fails closed (`NA`) if the
@@ -21,7 +24,8 @@ failure. The provider applies the 500-project evidence cap. The observer exposes
 CCTray v1, the XML `Projects` document with `Project` attributes defined by the published specification (created
 2005-10-07, updated 2019-03-06). There is no version attribute or negotiation. The adapter requires a `Projects` root and
 tolerates zero or more `Project` elements. Optional attributes may be absent; clients must degrade gracefully. An
-`Unknown` status or an unrecognized status value maps to `NA`. A non-XML body, an HTML login page or a missing `Projects`
+`Unknown` last result or an unrecognized result value maps to `NA` unless the project is currently `Building`; a known
+`Failure` or `Exception` always maps to `FAILURE`. A non-XML body, an HTML login page or a missing `Projects`
 root is rejected. CCTray v2 does not exist in the published specification. There is no query, cursor or pagination
 protocol. The XSD marks `lastBuildLabel` required while the attribute table marks it optional; the adapter tolerates a
 missing value; this is an unresolved discrepancy in the specification.
@@ -56,8 +60,10 @@ entitled to see is a server-side exposure, not a Barklarm permission.
 `<name>_<lastBuildTime>`, sort those strings by `name` and then by `lastBuildTime` using code-unit order, then join with
 `, `. This is the value used as `State.error.id` and `FailureReference.failureId`. Sorting makes the id independent of
 XML order, which the current observer does not guarantee. A new failed build changes `lastBuildTime` and therefore the
-id. A project joining or leaving the failed set changes the id. The same failed set across polls keeps the id. If
-`lastBuildTime` is missing, use `lastBuildLabel`; if both are missing, use `unknown` for that project and add
+id. A project joining or leaving the failed set changes the id. A project that is rebuilding after a failure remains in
+the failed set until it reports a successful result, so its last failed build time keeps the id stable during the rebuild.
+The same failed set across polls keeps the id. If `lastBuildTime` is missing, use `lastBuildLabel`; if both are missing, use
+`unknown` for that project and add
 `unstable_failure_identity`. Never use collection time, poll time, array position, `nextBuildTime` or the aggregate
 status as identity. The value is source-reported and is preserved exactly as returned, including timezone spelling.
 
@@ -90,7 +96,10 @@ and append `:<index>` when two projects produce the same slug. The exact project
 the content. Emit at most one `execution` item per failed project. Do not emit an `error`, `exception`, `log` or `alert`
 item: the protocol supplies no message, log or failure detail, and inventing one would create a false diagnostic signal.
 `lastBuildStatus` values are `Success`, `Failure`, `Exception` and `Unknown`; `Exception` is a failure with no exception
-text. `activity` is `Sleeping`, `Building` or `CheckingModifications`; only `Sleeping` is eligible for a terminal status.
+text. `activity` is `Sleeping`, `Building` or `CheckingModifications`. A failed or exception last result is terminal
+regardless of activity. `Building` maps to `CHECKING` only when the last result is not a failure. `Sleeping` and
+`CheckingModifications` expose the last terminal result; `CheckingModifications` is a repository check, not an executing
+build. Missing or unsupported activity is `NA` unless a known failure takes precedence.
 
 ## 9. Fields excluded for privacy or security
 
@@ -139,7 +148,7 @@ lower than `maxItems` so the identity set fits the evidence envelope; the summar
 | `failure_mismatch` | unavailable | Recomputed sorted failure id differs from the requested id |
 | `identity_only` / `no_source_logs` | partial | Always present: the protocol has no logs or failure detail |
 | `invalid_project` / `projects_truncated` / `failed_projects_truncated` | partial | Malformed project, parse cap or failed-project cap |
-| `unknown_status` / `missing_build_time` / `unstable_failure_identity` | partial | Unknown status, missing time or label fallback |
+| `unknown_status` / `missing_build_time` / `unstable_failure_identity` | partial | Unknown result or activity, missing time or label fallback |
 | `invalid_source_url` | partial | `webUrl` omitted or unsafe; safe feed URL or no source |
 | `content_redacted` | partial | Core sanitizer redacted text |
 
@@ -152,21 +161,24 @@ envelope.
 ## 13. Recovery and repeated-failure semantics
 
 `refreshPolicy: 'immutable'` for one failed-project set. `SUCCESS` clears evidence. `NA` and `CHECKING` retain the last
-failure. `activity !== Sleeping` yields `CHECKING`, so a rebuilding project does not create or clear evidence. A new
-failed build, a new project in the set or a project leaving the set changes the failure id and is a new occurrence. The
-same set is not collected again. Notifications compare `State.error.id`; changing the id ordering to sorted can produce
+failure. A rebuilding project whose last result failed stays `FAILURE`, so it remains in the failure set and its evidence is
+retained until a successful result is reported. A successful last result with `Building` or `CheckingModifications` is
+`CHECKING` or `SUCCESS` respectively and does not create a failure. A new failed build, a new project in the set or a
+project leaving the set changes the failure id and is a new occurrence. The same set is not collected again. Notifications
+compare `State.error.id`; changing the id ordering to sorted can produce
 one re-notification after upgrade if the old XML order differed. This is acceptable and self-corrects. `assessEvidence`
 sees only `execution` items, which are context-only, so `canAnalyzeEvidence` is false and no inference runs. Do not add a
 fake `error` item to make CCTray analyzable. Evidence-only handoff still works and lists the failed projects.
 
 ## 14. Deterministic test fixtures
 
-Fixtures live under `fixtures/ai-eval/cctray/<case>/` as `input.xml` and `expected.json`. They are synthetic and contain
+Fixtures live under `fixtures/ai-eval/cctray/<case>/` as `input.json` and `expected.json`. They are synthetic and contain
 no real server names.
 
 | Case | Synthetic feed | Expected evidence |
 | --- | --- | --- |
 | `two-projects` | `Beta_2026-01-15T10:00:00Z` and `Alpha_2026-01-15T09:00:00Z`, XML order Beta then Alpha | Id `Alpha_... , Beta_...`; two `execution` items; `partial`; `identity_only`, `no_source_logs` |
+| `building-failure` | `application / Build-Debug-x64` failed, now `activity="Building"` | Same failed id while rebuilding; one `execution` item; `partial`; `identity_only`, `no_source_logs` |
 | `xml-order` | Same projects, XML order Alpha then Beta | Same id and item order as `two-projects` |
 | `one-recovers` | Alpha succeeds, Beta still fails | New id `Beta_...`; one item |
 | `new-build-time` | Alpha fails again with a later time | New id; previous evidence not reused |
@@ -179,14 +191,19 @@ no real server names.
 
 ## 15. Regression tests
 
-- Unit: wildcard escaping and matching, empty pattern, status map including `Exception` and `Unknown`, activity handling,
+- Unit: wildcard escaping and matching, omitted/empty/whitespace-only/`*` filters, status precedence for failure while
+  building, successful and failed `CheckingModifications`, missing and unsupported activity, `Exception` and `Unknown`,
   sorted identity, code-unit ordering, label fallback, slug collisions, XML safety, parse cap, failed cap, metadata and
   timestamp preservation, limitation codes.
 - Provider fixture test and evaluation fixture: parse each fixture, normalize through `normalizeEvidence`, assert exact
   completeness, ids, item order, metadata and forbidden strings. The `two-projects` evaluation case asserts
-  `assessEvidence` strength is `none` and no analysis is requested.
-- Observer: normal large feeds, oversized and streaming responses without Content-Length, stream cancellation, DOCTYPE,
-  ENTITY, malformed XML, over-cap feeds and a failure beyond the diagnostic evidence cap.
+  `assessEvidence` strength is `none` and no analysis is requested; `building-failure` asserts that a failed project that
+  started another execution is still collected as failed evidence.
+- Observer: TeamCity-style wildcard aggregation for successful idle builds, checking modifications, one executing build,
+  failure during a rebuild, recovery, multiple failures with one recovery, missing/unsupported activity, all-project
+  filters including failures excluded by narrower patterns, no match, XML-order-independent identity, normal large feeds,
+  oversized and streaming responses without Content-Length, stream cancellation, DOCTYPE, ENTITY, malformed XML, over-cap
+  feeds and a failure beyond the diagnostic evidence cap.
 - Mock scenario: `diagnostics-cctray` with two failed projects and the identity-only limitation.
 - Browser journey: open the failed observer, assert the partial identity-only panel, assert no analysis action is
   offered, and recollect without changing the sorted id.
@@ -209,8 +226,10 @@ and feeds with thousands of projects.
   same `lastBuildTime` are indistinguishable; sub-second timestamps reduce but do not remove this risk.
 - Project names may be duplicated across aggregated servers, and a name may contain `_` or `, `, so composites can
   collide; slugs disambiguate items, but the failure id uses the raw name.
-- `activity=Building` hides the previous terminal status, so evidence is retained rather than refreshed during a build.
-  The feed may aggregate arbitrary CI servers; Barklarm cannot identify the origin server or correlate projects.
+- A failed project remains failed while it rebuilds; the panel therefore stays red until a successful result replaces the
+  last failure. A feed that reports missing or unsupported activity cannot be distinguished from an active execution, so
+  it is `NA` unless the last result is a known failure. The feed may aggregate arbitrary CI servers; Barklarm cannot
+  identify the origin server or correlate projects.
 - The wildcard supports only `*`, not full glob syntax.
 - Monitoring accepts up to 2,000,000 response bytes and 5,000 projects, rejects unsafe XML and fails closed above those
   limits. The provider caps evidence at 500 projects; a failure beyond that evidence cap fails closed as

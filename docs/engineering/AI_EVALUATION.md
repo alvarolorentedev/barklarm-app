@@ -116,6 +116,7 @@ fixtures/ai-eval/shared/
 fixtures/ai-eval/azure-devops/task-failure-complete/
 fixtures/ai-eval/bitbucket/step-failure-complete/
 fixtures/ai-eval/cctray/two-projects/
+fixtures/ai-eval/cctray/building-failure/
 fixtures/ai-eval/sentry/unhandled-typeerror/
 fixtures/ai-eval/graylog/legacy-message-count-alert/
 fixtures/ai-eval/datadog/monitor-triggered/

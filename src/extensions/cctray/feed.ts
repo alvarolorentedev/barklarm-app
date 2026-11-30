@@ -82,16 +82,25 @@ export function parseCctrayFeed(xml: string, options: CctrayParseOptions = {}): 
   return { kind: 'ok', projects: output, truncated, invalid };
 }
 
-export function matchCctrayProjects(projects: CctrayProject[], pattern?: string): CctrayProject[] {
-  if (!pattern) return projects;
-  const escaped = pattern.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*+/g, '.*');
+export function matchCctrayProjects(projects: CctrayProject[], pattern?: string | null): CctrayProject[] {
+  const normalized = pattern?.trim();
+  if (!normalized) return projects;
+  const escaped = normalized.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*+/g, '.*');
   const regex = new RegExp(`^${escaped}$`);
   return projects.filter((project) => regex.test(project.name));
 }
 
+/**
+ * The last build result is independent of the current activity. A failure is
+ * terminal until a successful result replaces it; Building is only a temporary
+ * state on top of a non-failed result, and CheckingModifications is not a build.
+ */
 export function cctrayStatus(project: CctrayProject): Status {
-  if (project.activity !== 'Sleeping') return Status.CHECKING;
-  return STATUS[project.lastBuildStatus || ''] ?? Status.NA;
+  const result = STATUS[project.lastBuildStatus || ''] ?? Status.NA;
+  if (result === Status.FAILURE) return Status.FAILURE;
+  if (project.activity === 'Building') return Status.CHECKING;
+  if (project.activity === 'Sleeping' || project.activity === 'CheckingModifications') return result;
+  return Status.NA;
 }
 
 export function cctrayFailureKey(project: CctrayProject): string {

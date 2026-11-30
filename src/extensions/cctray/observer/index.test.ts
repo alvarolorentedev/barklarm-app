@@ -19,9 +19,9 @@ const projectXml = (
     activity = 'Sleeping',
     webUrl = 'https://ci.example.test/build',
     lastBuildTime = '2005-09-28T10:30:34.6362160+01:00',
-  }: { activity?: string; webUrl?: string; lastBuildTime?: string } = {}
+  }: { activity?: string | null; webUrl?: string; lastBuildTime?: string } = {}
 ) =>
-  `<Project name="${name}" activity="${activity}" lastBuildStatus="${lastBuildStatus}" lastBuildLabel="8" lastBuildTime="${lastBuildTime}" nextBuildTime="2005-10-04T14:31:52.4509248+01:00" webUrl="${webUrl}"/>`;
+  `<Project name="${name}"${activity === null ? '' : ` activity="${activity}"`} lastBuildStatus="${lastBuildStatus}" lastBuildLabel="8" lastBuildTime="${lastBuildTime}" nextBuildTime="2005-10-04T14:31:52.4509248+01:00" webUrl="${webUrl}"/>`;
 
 const projectsXml = (...projects: string[]) => `<Projects>${projects.join('')}</Projects>`;
 
@@ -40,6 +40,11 @@ describe('CCTray', () => {
       };
       observer = new CCTray(config);
     });
+
+    const stateFor = async (name: string | undefined, ...projects: string[]) => {
+      fetchtMock.mockResolvedValue({ ok: true, text: () => Promise.resolve(projectsXml(...projects)) });
+      return new CCTray({ ...config, name }).getState();
+    };
 
     it('shoulds return NA status if request return diferent value than 200', async () => {
       fetchtMock.mockResolvedValue({
@@ -138,7 +143,7 @@ describe('CCTray', () => {
       });
     });
 
-    it('shoulds return CHECKING status if request return xml with activity equal to CheckingModifications', async () => {
+    it('does not treat CheckingModifications as an executing build', async () => {
       const expectUrl = faker.internet.url();
       const expectedResponseText = ` <Projects>
             <Project
@@ -160,7 +165,7 @@ describe('CCTray', () => {
       });
       expect(result).toEqual({
         name: config.alias,
-        status: Status.CHECKING,
+        status: Status.NA,
         link: expectUrl,
       });
     });
@@ -404,6 +409,204 @@ describe('CCTray', () => {
           description: 'application / Test-e2e, application / Test-unit Build Failed',
         },
       });
+    });
+
+    it('reports SUCCESS for two successful idle Build* projects', async () => {
+      const result = await stateFor(
+        'application / Build*',
+        projectXml('application / Build-Debug-x64', 'Success', { lastBuildTime: '2026-11-30T10:00:00.000+00:00' }),
+        projectXml('application / Build-Release-x86', 'Success', { lastBuildTime: '2026-11-30T10:01:00.000+00:00' })
+      );
+      expect(result.status).toBe(Status.SUCCESS);
+      expect(result.error).toBeUndefined();
+    });
+
+    it('reports SUCCESS for successful builds checking modifications', async () => {
+      const result = await stateFor(
+        'application / Build*',
+        projectXml('application / Build-Debug-x64', 'Success', { activity: 'CheckingModifications' }),
+        projectXml('application / Build-Release-x86', 'Success', { activity: 'CheckingModifications' })
+      );
+      expect(result.status).toBe(Status.SUCCESS);
+      expect(result.error).toBeUndefined();
+    });
+
+    it('reports CHECKING when one matched Test* build is executing', async () => {
+      const result = await stateFor(
+        'application / Test*',
+        projectXml('application / Test-Debug-x64', 'Success'),
+        projectXml('application / Test-Release-x86', 'Success', { activity: 'Building' })
+      );
+      expect(result.status).toBe(Status.CHECKING);
+      expect(result.error).toBeUndefined();
+    });
+
+    it('keeps a failed build failed when another execution starts', async () => {
+      const failureTime = '2026-11-30T09:00:00.000+00:00';
+      const failureUrl = faker.internet.url();
+      const result = await stateFor(
+        'application / Build*',
+        projectXml('application / Build-Debug-x64', 'Failure', {
+          activity: 'Building',
+          webUrl: failureUrl,
+          lastBuildTime: failureTime,
+        })
+      );
+      expect(result).toEqual({
+        name: config.alias,
+        status: Status.FAILURE,
+        link: failureUrl,
+        error: {
+          id: `application / Build-Debug-x64_${failureTime}`,
+          description: 'application / Build-Debug-x64 Build Failed',
+        },
+      });
+    });
+
+    it('recovers a failed build when it completes successfully', async () => {
+      const failureTime = '2026-11-30T09:00:00.000+00:00';
+      const successUrl = faker.internet.url();
+      const recovery = new CCTray({ ...config, name: 'application / Build*' });
+      fetchtMock.mockResolvedValueOnce({
+        ok: true,
+        text: () =>
+          Promise.resolve(
+            projectsXml(
+              projectXml('application / Build-Debug-x64', 'Failure', {
+                activity: 'Building',
+                lastBuildTime: failureTime,
+              })
+            )
+          ),
+      });
+      expect((await recovery.getState()).status).toBe(Status.FAILURE);
+
+      fetchtMock.mockResolvedValueOnce({
+        ok: true,
+        text: () =>
+          Promise.resolve(
+            projectsXml(
+              projectXml('application / Build-Debug-x64', 'Success', {
+                webUrl: successUrl,
+                lastBuildTime: '2026-11-30T10:00:00.000+00:00',
+              })
+            )
+          ),
+      });
+      const recovered = await recovery.getState();
+      expect(recovered).toEqual({ name: config.alias, status: Status.SUCCESS, link: successUrl });
+    });
+
+    it('keeps the remaining failure after another failure recovers', async () => {
+      const firstTime = '2026-11-30T09:00:00.000+00:00';
+      const secondTime = '2026-11-30T09:30:00.000+00:00';
+      const observer = new CCTray({ ...config, name: 'application / Test*' });
+      fetchtMock.mockResolvedValueOnce({
+        ok: true,
+        text: () =>
+          Promise.resolve(
+            projectsXml(
+              projectXml('application / Test-Debug-x64', 'Failure', { lastBuildTime: firstTime }),
+              projectXml('application / Test-Release-x86', 'Failure', { lastBuildTime: secondTime })
+            )
+          ),
+      });
+      const both = await observer.getState();
+      expect(both.status).toBe(Status.FAILURE);
+      expect(both.error?.description).toBe('application / Test-Debug-x64, application / Test-Release-x86 Build Failed');
+
+      fetchtMock.mockResolvedValueOnce({
+        ok: true,
+        text: () =>
+          Promise.resolve(
+            projectsXml(
+              projectXml('application / Test-Debug-x64', 'Success', {
+                lastBuildTime: '2026-11-30T10:00:00.000+00:00',
+              }),
+              projectXml('application / Test-Release-x86', 'Failure', { lastBuildTime: secondTime })
+            )
+          ),
+      });
+      const remaining = await observer.getState();
+      expect(remaining).toMatchObject({
+        status: Status.FAILURE,
+        error: {
+          id: `application / Test-Release-x86_${secondTime}`,
+          description: 'application / Test-Release-x86 Build Failed',
+        },
+      });
+    });
+
+    it('reports NA for missing or unsupported activity, but not over a known failure', async () => {
+      const missingActivity = await stateFor(
+        'application / Test*',
+        projectXml('application / Test-Debug-x64', 'Success', { activity: null })
+      );
+      expect(missingActivity.status).toBe(Status.NA);
+      expect(missingActivity.error).toBeUndefined();
+
+      const unsupportedActivity = await stateFor(
+        'application / Test*',
+        projectXml('application / Test-Debug-x64', 'Success', { activity: 'Paused' })
+      );
+      expect(unsupportedActivity.status).toBe(Status.NA);
+      expect(unsupportedActivity.error).toBeUndefined();
+
+      const unsupportedFailure = await stateFor(
+        'application / Test*',
+        projectXml('application / Test-Debug-x64', 'Failure', { activity: 'Paused' })
+      );
+      expect(unsupportedFailure.status).toBe(Status.FAILURE);
+    });
+
+    it.each([
+      ['omitted', undefined],
+      ['empty', ''],
+      ['whitespace-only', '   '],
+      ['wildcard-all', '*'],
+    ])('treats the %s Project filter as all projects', async (_label: string, name: string | undefined) => {
+      const failureTime = '2026-11-30T09:00:00.000+00:00';
+      const result = await stateFor(
+        name,
+        projectXml('application / Build-Debug-x64', 'Success'),
+        projectXml('application / WebTest-Release-x86', 'Failure', { lastBuildTime: failureTime })
+      );
+      expect(result).toMatchObject({
+        status: Status.FAILURE,
+        error: {
+          id: `application / WebTest-Release-x86_${failureTime}`,
+          description: 'application / WebTest-Release-x86 Build Failed',
+        },
+      });
+    });
+
+    it('includes failures excluded by a narrower wildcard when no filter is set', async () => {
+      const build = projectXml('application / Build-Debug-x64', 'Success');
+      const webTest = projectXml('application / WebTest-Release-x86', 'Failure');
+      const all = await stateFor(undefined, build, webTest);
+      const filtered = await stateFor('application / Build*', build, webTest);
+      expect(all.status).toBe(Status.FAILURE);
+      expect(all.error?.description).toBe('application / WebTest-Release-x86 Build Failed');
+      expect(filtered.status).toBe(Status.SUCCESS);
+      expect(filtered.error).toBeUndefined();
+    });
+
+    it('reports NA when no project matches a wildcard', async () => {
+      const result = await stateFor('application / Missing*', projectXml('application / Build-Debug-x64', 'Success'));
+      expect(result).toEqual({ name: config.alias, status: Status.NA, link: config.url });
+    });
+
+    it('keeps failure identity stable when XML order changes', async () => {
+      const firstTime = '2026-11-30T09:00:00.000+00:00';
+      const secondTime = '2026-11-30T09:30:00.000+00:00';
+      const first = projectXml('application / Test-Debug-x64', 'Failure', { lastBuildTime: firstTime });
+      const second = projectXml('application / Test-Release-x86', 'Failure', { lastBuildTime: secondTime });
+      const forward = await stateFor('application / Test*', first, second);
+      const reverse = await stateFor('application / Test*', second, first);
+      expect(forward.error).toEqual(reverse.error);
+      expect(forward.error?.id).toBe(
+        `application / Test-Debug-x64_${firstTime}, application / Test-Release-x86_${secondTime}`
+      );
     });
 
     it('does not hide a failure beyond the diagnostic evidence cap', async () => {
