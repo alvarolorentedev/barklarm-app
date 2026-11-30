@@ -183,3 +183,37 @@ test('guides a clean installation to its first observer', async ({ page }) => {
   await expect(page.locator('.radiator-summary')).toContainText('1');
   await expect(page.locator('.radiator-observer-row')).toContainText('First build');
 });
+
+test('keeps long observer names inside the main radiator at its minimum width', async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 480 });
+  await page.goto('/?scenario=tray-long-names&reset=1#/radiator');
+
+  const rows = page.locator('.radiator-observer-row');
+  await expect(rows).toHaveCount(5);
+  const names = page.locator('.radiator-observer-name');
+  await expect(names).toHaveCount(5);
+
+  for (const row of await rows.all()) {
+    const rowWidths = await row.evaluate((element) => ({
+      scroll: element.scrollWidth,
+      client: element.clientWidth,
+    }));
+    expect(rowWidths.scroll).toBeLessThanOrEqual(rowWidths.client + 1);
+  }
+
+  for (const name of await names.all()) {
+    const text = (await name.textContent())?.trim() ?? '';
+    expect(text.length).toBeGreaterThan(60);
+    await expect(name).toHaveAttribute('title', text);
+    const style = await name.evaluate((element) => ({
+      overflow: getComputedStyle(element).textOverflow,
+      scroll: element.scrollWidth,
+      client: element.clientWidth,
+    }));
+    expect(style.overflow).toBe('ellipsis');
+    expect(style.scroll).toBeGreaterThan(style.client);
+  }
+
+  await expect(page.locator('.radiator-muted-chip')).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+});

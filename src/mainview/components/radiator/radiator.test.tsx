@@ -150,7 +150,8 @@ describe('radiator components', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Failed Failed one/ }));
     expect(onOpen).toHaveBeenCalledWith('a');
-    expect(screen.getByText('Healthy one')).toBeInTheDocument();
+    expect(screen.getByText('Failed one')).toHaveAttribute('title', 'Failed one');
+    expect(screen.getByText('Healthy one')).toHaveAttribute('title', 'Healthy one');
     fireEvent.click(screen.getByRole('button', { name: 'Open latest result: Healthy one' }));
     expect(mockClient.openExternal).toHaveBeenCalledWith(state.link);
   });

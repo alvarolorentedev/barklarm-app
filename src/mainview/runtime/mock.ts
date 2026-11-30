@@ -147,8 +147,8 @@ const github = (id: string, alias: string, extra: Record<string, unknown> = {}):
     ...extra,
   }) as ObserverConfiguration;
 
-const cctray = (id: string, alias: string): ObserverConfiguration =>
-  ({ id, type: 'ccTray', alias, url: 'https://ci.example.test/cc.xml' }) as ObserverConfiguration;
+const cctray = (id: string, alias: string, extra: Record<string, unknown> = {}): ObserverConfiguration =>
+  ({ id, type: 'ccTray', alias, url: 'https://ci.example.test/cc.xml', ...extra }) as ObserverConfiguration;
 
 const sentry = (id: string, alias: string): ObserverConfiguration =>
   ({ id, type: 'sentry', alias, organization: 'acme', project: 'api', authToken: '' }) as ObserverConfiguration;
@@ -231,6 +231,7 @@ const FAILURE_DESCRIPTIONS: Record<string, string> = {
   'event-9001': 'The monitoring event fired.',
   'alert-7001': 'The latency monitor triggered.',
   'build-42': 'The build failed.',
+  'tray-overflow': `Dependency resolution failed for https://ci.example.test/artifacts/${'A'.repeat(120)}/package.tgz.`,
 };
 
 function buildState(config: ObserverConfiguration, status: Status, errorId?: string, description?: string): State {
@@ -1599,6 +1600,31 @@ export const mockScenarios: Record<string, MockScenario> = {
         'mock-mixed-mobile': { snapshot: { status: 'waiting_for_evidence' } },
       },
     }
+  ),
+  'tray-long-names': statusScenario(
+    'tray-long-names',
+    'Long CCTray observer names and URL-like strings for tray overflow regression checks.',
+    [
+      cctray(
+        'mock-tray-long-failure',
+        'Nightly integration pipeline for every downstream environment and release candidate'
+      ),
+      cctray(
+        'mock-tray-long-url',
+        'https://ci.example.test/teams/platform/pipelines/nightly-integration-and-release-candidate-validation'
+      ),
+      cctray('mock-tray-long-muted', 'Legacy monorepo compatibility matrix for archived customer integrations', {
+        muted: true,
+      }),
+      cctray(
+        'mock-tray-long-failure-url',
+        'https://ci.example.test/teams/platform/pipelines/very-long-unbroken-path-that-keeps-going/failure',
+        { muted: true }
+      ),
+      cctray('mock-tray-long-unbroken', `UnbrokenFailureToken${'A'.repeat(120)}`),
+    ],
+    [Status.FAILURE, Status.SUCCESS, Status.SUCCESS, Status.FAILURE, Status.FAILURE],
+    ['1001:1', '', '', '2002:3', 'tray-overflow']
   ),
   'radiator-resolving': statusScenario(
     'radiator-resolving',

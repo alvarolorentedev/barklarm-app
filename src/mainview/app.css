@@ -1968,6 +1968,7 @@ button {
 .tray-page {
   display: flex;
   flex: 1;
+  min-width: 0;
   min-height: 0;
   flex-direction: column;
 }
@@ -1977,6 +1978,10 @@ button {
   min-height: 0;
   overflow: auto;
   padding: 9px 9px 7px;
+}
+
+.tray-content {
+  overflow-wrap: anywhere;
 }
 
 .tray-footer {

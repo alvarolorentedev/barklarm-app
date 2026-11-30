@@ -99,6 +99,7 @@ Select a scenario with a query parameter:
 | `intelligence-remote-consent` | Remote destination awaiting consent                         |
 | `intelligence-unsupported-hardware` | Managed runtime unsupported on this profile          |
 | `radiator-mixed`          | Healthy, failed, muted, checking and unavailable sources for the radiator |
+| `tray-long-names`         | Long CCTray names and URL-like strings for tray overflow regression checks  |
 | `radiator-resolving`      | A failure resolves during inspection; stale diagnosis must disappear        |
 | `handoff-injection`       | Evidence with synthetic malicious instructions                              |
 | `handoff-clipboard-failure` | Clipboard write denied; preview remains selectable                        |
