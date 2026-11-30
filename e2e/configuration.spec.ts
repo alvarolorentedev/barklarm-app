@@ -188,6 +188,30 @@ test('keeps the duplicated observer expanded inside the current search filter', 
   await expect(copy.getByLabel('Alias')).toHaveValue('API build (copy)');
 });
 
+test('keeps a Radiator mute when the observer editor duplicates a stale snapshot', async ({ page }) => {
+  await page.goto('/?scenario=persistence&reset=1#/observers');
+  await expect(page.locator('.observer-item')).toHaveCount(2);
+  await page.locator('.observer-row-main').first().click();
+  await expect(page.getByRole('switch', { name: 'Muted' })).toBeChecked();
+
+  const radiator = await page.context().newPage();
+  await radiator.goto('/?scenario=persistence#/radiator');
+  await radiator.getByRole('button', { name: 'Unmute API build' }).click();
+
+  const storedObservers = () =>
+    page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').observables, PERSISTENCE_KEY);
+  await expect.poll(async () => (await storedObservers())[0]?.muted).toBe(false);
+
+  await page.getByRole('button', { name: 'Duplicate' }).click();
+
+  await expect(page.locator('.observer-item')).toHaveCount(3);
+  await expect.poll(async () => (await storedObservers()).length).toBe(3);
+  const [original, , copy] = await storedObservers();
+  expect(original.muted).toBe(false);
+  expect(copy.muted).toBe(true);
+  await radiator.close();
+});
+
 test('persists general settings across a reload', async ({ page }) => {
   await page.goto('/?scenario=persistence');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
