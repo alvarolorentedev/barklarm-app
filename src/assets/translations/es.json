@@ -63,6 +63,7 @@
   "Issue endpoint": "Endpoint de incidencias",
   "Browser": "Navegador",
   "System default": "Predeterminado del sistema",
+  "Show executable paths": "Mostrar rutas de ejecutables",
   "Startup": "Inicio",
   "Start at login": "Iniciar al arrancar",
   "Disable SSL verification": "Desactivar verificación SSL",

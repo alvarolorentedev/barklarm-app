@@ -1,6 +1,6 @@
 import type { BrowserOption } from '../../../../types/Browser';
 
-const MAX_DETAIL_LENGTH = 64;
+const MAX_HINT_LENGTH = 32;
 
 export type BrowserLabel = {
   text: string;
@@ -12,7 +12,7 @@ export function browserDetail(option: BrowserOption): string {
   return path ? path : option.id;
 }
 
-export function shortenMiddle(value: string, maxLength = MAX_DETAIL_LENGTH): string {
+export function shortenMiddle(value: string, maxLength = MAX_HINT_LENGTH): string {
   if (value.length <= maxLength) return value;
   const head = Math.ceil((maxLength - 1) / 2);
   const tail = Math.floor((maxLength - 1) / 2);
@@ -23,34 +23,61 @@ export function hasDuplicateName(browsers: BrowserOption[], name: string): boole
   return browsers.filter((option) => option.name === name).length > 1;
 }
 
+function pathParts(value: string): string[] {
+  return value.split(/[\\/]+/).filter((part) => part.length > 0 && !/^[A-Za-z]:$/.test(part));
+}
+
+function normalizedPart(value: string): string {
+  return value.replace(/\.app$/i, '').toLowerCase();
+}
+
+function shortHint(option: BrowserOption, group: BrowserOption[]): string {
+  const parts = pathParts(browserDetail(option));
+  const others = group
+    .filter((candidate) => candidate.id !== option.id)
+    .map((candidate) => pathParts(browserDetail(candidate)).map(normalizedPart));
+  const name = normalizedPart(option.name);
+
+  for (let index = parts.length - 1; index >= 0; index -= 1) {
+    const part = parts[index];
+    const key = normalizedPart(part);
+    if (key === name) continue;
+    if (!others.some((other) => other.includes(key))) return shortenMiddle(part);
+  }
+
+  return shortenMiddle(browserDetail(option));
+}
+
 export function browserLabels(browsers: BrowserOption[]): Map<string, BrowserLabel> {
-  const nameCounts = new Map<string, number>();
+  const groups = new Map<string, BrowserOption[]>();
   for (const option of browsers) {
-    nameCounts.set(option.name, (nameCounts.get(option.name) ?? 0) + 1);
+    const group = groups.get(option.name) ?? [];
+    group.push(option);
+    groups.set(option.name, group);
   }
 
   const labels = new Map<string, BrowserLabel>();
   for (const option of browsers) {
-    const duplicate = (nameCounts.get(option.name) ?? 0) > 1;
+    const group = groups.get(option.name) ?? [];
     const detail = browserDetail(option);
     labels.set(option.id, {
-      text: duplicate ? `${option.name} — ${shortenMiddle(detail)}` : option.name,
-      title: duplicate ? `${option.name} — ${detail}` : option.name,
+      text: group.length > 1 ? `${option.name} — ${shortHint(option, group)}` : option.name,
+      title: group.length > 1 ? `${option.name} — ${detail}` : option.name,
     });
   }
 
-  // Long paths can share both ends and collapse to the same truncated label.
-  // Fall back to the full path for collisions so duplicate entries stay distinct.
-  const truncated = new Map<string, BrowserOption[]>();
+  // Very similar paths can still share the same short hint. Fall back to the
+  // full path for collisions so duplicate entries stay distinguishable.
+  const collisions = new Map<string, BrowserOption[]>();
   for (const option of browsers) {
-    if ((nameCounts.get(option.name) ?? 0) < 2) continue;
+    if ((groups.get(option.name)?.length ?? 0) < 2) continue;
     const label = labels.get(option.id);
     if (!label) continue;
-    const group = truncated.get(label.text) ?? [];
+    const group = collisions.get(label.text) ?? [];
     group.push(option);
-    truncated.set(label.text, group);
+    collisions.set(label.text, group);
   }
-  for (const group of truncated.values()) {
+  for (const group of collisions.values()) {
     if (group.length < 2) continue;
     for (const option of group) {
       const detail = browserDetail(option);

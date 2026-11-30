@@ -63,6 +63,7 @@
   "Issue endpoint": "Issue endpoint",
   "Browser": "Browser",
   "System default": "System default",
+  "Show executable paths": "Show executable paths",
   "Startup": "Startup",
   "Start at login": "Start at login",
   "Disable SSL verification": "Disable SSL verification",

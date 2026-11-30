@@ -124,6 +124,7 @@ describe('Settings', () => {
     await screen.findByRole('option', { name: 'Google Chrome' });
     expect(select).toHaveValue('');
     expect(screen.getByRole('option', { name: 'Firefox' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show executable paths' })).not.toBeInTheDocument();
 
     fireEvent.change(select, { target: { value: 'firefox' } });
     expect(select).toHaveValue('firefox');
@@ -152,15 +153,22 @@ describe('Settings', () => {
     const options = await screen.findAllByRole('option', { name: /Chromium/ });
 
     expect(options).toHaveLength(2);
-    expect(options[0].textContent).not.toEqual(options[1].textContent);
-    expect(options[0]).toHaveTextContent('Chromium — ');
-    expect(options[1]).toHaveTextContent('Chromium — ');
+    expect(options[0]).toHaveTextContent('Chromium — chromium-2026');
+    expect(options[1]).toHaveTextContent('Chromium — Program Files');
+    expect(options[1]).toHaveAttribute('title', `Chromium — ${installed.path}`);
     expect(screen.getByRole('option', { name: 'Firefox' })).toBeInTheDocument();
+    expect(screen.queryByText(installed.path)).not.toBeInTheDocument();
 
     fireEvent.change(select, { target: { value: installed.id } });
     expect(select).toHaveValue(installed.id);
     expect(storageMocks.saveBrowser).toHaveBeenCalledWith(installed.id);
-    expect(screen.getByText(installed.path)).toBeInTheDocument();
+
+    const paths = screen.getByRole('button', { name: 'Show executable paths' });
+    fireEvent.focus(paths);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(installed.path);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(portable.path);
+    fireEvent.blur(paths);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
     fireEvent.change(select, { target: { value: '' } });
     expect(select).toHaveValue('');
