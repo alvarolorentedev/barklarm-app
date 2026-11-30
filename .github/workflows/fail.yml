@@ -1,0 +1,24 @@
+
+name: Barklarm Diagnostic Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic-failure:
+    name: Intentional diagnostic failure
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Simulate compilation
+        run: |
+          echo "Compiling application..."
+          echo "src/services/payment.ts:42: ERROR"
+          echo "TypeError: Cannot read properties of undefined"
+          echo "Build failed: payment configuration is missing"
+          echo "::error file=src/services/payment.ts,line=42,title=Compilation Error::Payment configuration is undefined"
+          exit 1
