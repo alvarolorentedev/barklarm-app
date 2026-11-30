@@ -21,11 +21,11 @@ describe('storage', () => {
   });
 
   describe('saveObservers', () => {
-    it('should set observers and refresh', async () => {
+    it('persists observers without requesting a second refresh', async () => {
       const newObservable = [{ some: faker.string.uuid() }];
       await storageFunctions.saveObservers(newObservable);
       expect(client.setStore).toBeCalledWith('observables', newObservable);
-      expect(client.refreshObservers).toBeCalled();
+      expect(client.refreshObservers).not.toBeCalled();
     });
   });
 
