@@ -43,12 +43,17 @@ function provider(fetchMock: ReturnType<typeof vi.fn>, name?: string) {
 }
 
 describe('CctrayDiagnosticProvider', () => {
-  it('sorts the failed-project identity independently of XML order', async () => {
+  it.each([
+    ['omitted', undefined],
+    ['empty', ''],
+    ['whitespace-only', '   '],
+    ['null', null],
+  ])('sorts the failed-project identity independently of XML order with a %s filter', async (_label, name) => {
     const beta = project('Beta', 'Failure', '2026-01-15T10:00:00Z');
     const alpha = project('Alpha', 'Exception', '2026-01-15T09:00:00Z');
     const id = 'Alpha_2026-01-15T09:00:00Z, Beta_2026-01-15T10:00:00Z';
     const fetchMock = vi.fn().mockResolvedValue(response(200, feed(beta, alpha)));
-    const draft = await provider(fetchMock).collectEvidence(failure(id), options());
+    const draft = await provider(fetchMock, name as string | undefined).collectEvidence(failure(id), options());
     expect(draft.completeness).toBe('partial');
     expect(draft.items.map((item) => item.id)).toEqual(['execution:Alpha', 'execution:Beta']);
     expect(draft.limitations).toEqual(expect.arrayContaining(['identity_only', 'no_source_logs']));

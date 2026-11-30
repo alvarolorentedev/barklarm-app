@@ -295,9 +295,15 @@ describe('CCTray', () => {
       });
     });
 
-    it('should aggregate every project when no project is specified', async () => {
+    it.each([
+      ['omitted', undefined],
+      ['empty', ''],
+      ['whitespace-only', '   '],
+      ['null', null],
+    ])('aggregates every project when Project is %s', async (_label, name) => {
       const failingUrl = faker.internet.url();
-      const failingBuildTime = '2026-11-26T09:00:00.0000000+01:00';
+      const firstBuildTime = '2026-11-26T09:00:00.0000000+01:00';
+      const secondBuildTime = '2026-11-26T10:00:00.0000000+01:00';
       fetchtMock.mockResolvedValue({
         text: () =>
           Promise.resolve(
@@ -305,20 +311,23 @@ describe('CCTray', () => {
               projectXml('application / Build', 'Success'),
               projectXml('application / Test', 'Failure', {
                 webUrl: failingUrl,
-                lastBuildTime: failingBuildTime,
-              })
+                lastBuildTime: firstBuildTime,
+              }),
+              projectXml('other / Deploy', 'Failure', { lastBuildTime: secondBuildTime }),
+              projectXml('other / Unknown', 'Unknown'),
+              projectXml('other / Building', 'Failure', { activity: 'Building' })
             )
           ),
         ok: true,
       });
-      const result = await new CCTray({ ...config, name: undefined }).getState();
+      const result = await new CCTray({ ...config, name } as CCTrayConfiguration).getState();
       expect(result).toEqual({
         name: config.alias,
         status: Status.FAILURE,
         link: failingUrl,
         error: {
-          id: `application / Test_${failingBuildTime}`,
-          description: 'application / Test Build Failed',
+          id: `application / Test_${firstBuildTime}, other / Deploy_${secondBuildTime}`,
+          description: 'application / Test, other / Deploy Build Failed',
         },
       });
     });

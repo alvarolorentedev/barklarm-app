@@ -54,7 +54,11 @@ describe('CCTray feed helpers', () => {
       { name: 'web (v2) / build', activity: 'Sleeping', lastBuildStatus: 'Success' },
     ];
     expect(matchCctrayProjects(projects)).toHaveLength(2);
+    expect(matchCctrayProjects(projects, '')).toHaveLength(2);
+    expect(matchCctrayProjects(projects, '   ')).toHaveLength(2);
+    expect(matchCctrayProjects(projects, null)).toHaveLength(2);
     expect(matchCctrayProjects(projects, 'api / *')).toHaveLength(1);
+    expect(matchCctrayProjects(projects, ' api / * ')).toHaveLength(1);
     expect(matchCctrayProjects(projects, 'web (v2) / build')).toHaveLength(1);
     expect(matchCctrayProjects(projects, 'web (v2) / *')).toHaveLength(1);
     expect(matchCctrayProjects(projects, 'missing')).toHaveLength(0);

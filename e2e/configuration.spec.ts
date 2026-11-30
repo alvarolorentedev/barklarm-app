@@ -89,3 +89,28 @@ test('adds a configured observer and restores it after reload', async ({ page })
   await expect(page.locator('.observer-name-text')).toHaveText(['GitHub: Added build']);
   await expect(page.locator('.status-pill.success')).toHaveCount(1);
 });
+
+test('persists a cleared CCTray Project filter and restores it after reload', async ({ page }) => {
+  const storageKey = 'barklarm.mock.v1.empty';
+  const storedProject = () =>
+    page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').observables?.[0]?.name, storageKey);
+
+  await page.goto('/?scenario=empty');
+  await page.getByRole('button', { name: 'Observers', exact: true }).click();
+  await page.getByRole('button', { name: 'New observer' }).click();
+
+  await page.getByLabel('Type').selectOption('ccTray');
+  await page.getByLabel('Alias').fill('CCTray aggregate');
+  await page.getByLabel('URL').fill('https://ci.example.test/cc.xml');
+  await page.getByLabel('Project').fill('application / *');
+  await expect.poll(storedProject).toBe('application / *');
+
+  await page.getByLabel('Project').fill('');
+  await expect.poll(storedProject).toBe('');
+  await expect(page.locator('.status-pill.success')).toHaveCount(1);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Observers', exact: true }).click();
+  await page.locator('.observer-row-main').click();
+  await expect(page.getByLabel('Project')).toHaveValue('');
+});

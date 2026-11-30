@@ -82,9 +82,10 @@ export function parseCctrayFeed(xml: string, options: CctrayParseOptions = {}): 
   return { kind: 'ok', projects: output, truncated, invalid };
 }
 
-export function matchCctrayProjects(projects: CctrayProject[], pattern?: string): CctrayProject[] {
-  if (!pattern) return projects;
-  const escaped = pattern.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*+/g, '.*');
+export function matchCctrayProjects(projects: CctrayProject[], pattern?: string | null): CctrayProject[] {
+  const normalized = pattern?.trim();
+  if (!normalized) return projects;
+  const escaped = normalized.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*+/g, '.*');
   const regex = new RegExp(`^${escaped}$`);
   return projects.filter((project) => regex.test(project.name));
 }

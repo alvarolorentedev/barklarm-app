@@ -21,11 +21,14 @@ describe('storage', () => {
   });
 
   describe('saveObservers', () => {
-    it('should set observers and refresh', async () => {
-      const newObservable = [{ some: faker.string.uuid() }];
+    it('persists an empty CCTray Project filter before refreshing observers', async () => {
+      const newObservable = [{ id: 'cctray', type: 'ccTray', name: '' }];
       await storageFunctions.saveObservers(newObservable);
       expect(client.setStore).toBeCalledWith('observables', newObservable);
       expect(client.refreshObservers).toBeCalled();
+      expect(vi.mocked(client.setStore).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(client.refreshObservers).mock.invocationCallOrder[0]
+      );
     });
   });
 
