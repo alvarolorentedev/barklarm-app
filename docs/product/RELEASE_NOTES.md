@@ -1,6 +1,56 @@
-# Barklarm 4 — The radiator for the AI age
+# Release notes
 
-**Current stable: 4.0.3** · [Download](https://github.com/alvarolorentedev/barklarm-app/releases/tag/v4.0.3) ·
+## Unreleased on main
+
+- Settings distinguish duplicate browser installations and show a compact path hint with a full-path tooltip. These
+  changes landed after the published 4.1.0 tag.
+  [Compare the tag with main](https://github.com/alvarolorentedev/barklarm-app/compare/v4.1.0...main).
+
+## Barklarm 4.1.0 — From a failure to an investigation
+
+**Current stable · December 1, 2026** ·
+[Download 4.1.0](https://github.com/alvarolorentedev/barklarm-app/releases/tag/v4.1.0) ·
+[Compare with 4.0.3](https://github.com/alvarolorentedev/barklarm-app/compare/v4.0.3...v4.1.0)
+
+Barklarm 4.1 brings CI failures, application exceptions and infrastructure signals into the same investigation workflow.
+Open a failed source to see what happened, inspect the evidence available for that occurrence, read an optional cited
+explanation when the evidence is sufficient, or copy context for the coding agent you already use.
+
+### Evidence across CI, applications and infrastructure
+
+- **CI.** GitHub Actions, Azure DevOps and Bitbucket Pipelines can provide detailed execution evidence such as failed
+  steps, timeline records and bounded logs. CCTray supplies build identity and status for handoff.
+- **Applications and infrastructure.** Sentry can surface exceptions and stack frames. Graylog 4.x legacy alerts can
+  supply alert, condition and log context with a valid stream ID. Datadog monitor and Grafana runtime-rule diagnostics
+  are implemented pending live qualification, as is limited Opsgenie alert evidence. New Relic remains monitoring only.
+  Graylog 5.x+ event diagnostics remain deferred.
+- **Evolving failures.** A completed run is tied to its exact occurrence. For supported issues, alerts and rule errors
+  that evolve while open, Barklarm can refresh evidence for the same occurrence. You can also choose **Collect again**.
+  A changed evidence revision invalidates stale analysis. With intelligence enabled, Barklarm queues eligible updated
+  evidence for analysis. Evidence and analysis are bounded and held in memory.
+- **Agent handoff.** Preview and copy a prompt from any supported failure with usable evidence, including CCTray.
+  Validated analysis can be included when available. Choose where to paste the prompt after reviewing it.
+
+Diagnostic depth depends on source data, permissions and supported versions. Collection and AI are separate opt-ins. The
+built-in model runs on your computer after an explicit download. A custom OpenAI-compatible provider is also available.
+See the
+[support matrix for the published tag](https://github.com/alvarolorentedev/barklarm-app/blob/v4.1.0/docs/specs/diagnostic-adapters/support-matrix.md)
+and [diagnostics guide](https://www.barklarm.com/docs/diagnostics).
+
+### Upgrade and validation
+
+Install the new build over your existing version, or upgrade the Homebrew cask on macOS. Installers are published for
+Apple Silicon and Intel macOS, Windows x64, and Linux x64 and arm64. macOS packages are signed and notarized. Windows
+and Linux packages are unsigned. The tagged
+[release workflow](https://github.com/alvarolorentedev/barklarm-app/actions/runs/46600236674) completed.
+
+The adapter record covers synthetic fixtures, deterministic evaluations and browser journeys. Live provider API
+validation remains outstanding. The recorded native managed-inference qualification covers macOS arm64. See the
+[runtime/platform matrix](../evaluations/0002-runtime-platform-matrix.md) for what has been exercised.
+
+## Barklarm 4.0.3 — The radiator for the AI age
+
+**Published: 4.0.3** · [Download](https://github.com/alvarolorentedev/barklarm-app/releases/tag/v4.0.3) ·
 [Compare with 3.0.0](https://github.com/alvarolorentedev/barklarm-app/compare/v3.0.0...v4.0.3)
 
 Barklarm 4 turns the tray into an intelligent radiator. It still tells you what is broken at a glance, but now it can
@@ -9,7 +59,7 @@ and prepare a prompt for your coding agent.
 
 Everything remains local-first and optional: traditional monitoring works without diagnostics, a model or inference.
 
-## A radiator that tells you where to look
+### A radiator that tells you where to look
 
 The full app now opens on the Radiator: healthy, failed, checking and unavailable counts plus one row per source. The
 dedicated tray window uses the same operational state, so the compact view and the main window agree without opening ten
@@ -20,7 +70,7 @@ tabs.
 - AI never changes operational status, tray colours, notifications or the issue webhook.
 - Resolved failures clear stale evidence and analysis instead of leaving an old diagnosis behind.
 
-## Evidence for supported failures
+### Evidence for supported failures
 
 GitHub Actions is the first source with detailed diagnostic evidence — disabled by default and opt-in per user.
 
@@ -34,7 +84,7 @@ is removed.
 Detailed diagnosis is currently GitHub Actions-only. Other integrations still provide traditional status monitoring and
 their source failure message.
 
-## Built-in local AI and verified model downloads
+### Built-in local AI and verified model downloads
 
 Built-in local AI is the recommended intelligence mode:
 
@@ -47,7 +97,7 @@ Built-in local AI is the recommended intelligence mode:
 Intelligence is disabled by default, and enabling it does not silently enable diagnostic collection. Both are separate
 opt-ins.
 
-## Cited explanations, recommendations and uncertainty
+### Cited explanations, recommendations and uncertainty
 
 Analyses are built from bounded diagnostic evidence and validated before display:
 
@@ -60,7 +110,7 @@ Analyses are built from bounded diagnostic evidence and validated before display
 A valid citation shows that the evidence was supplied; it does not prove that the conclusion is correct. Review the
 analysis before acting.
 
-## Coding-agent prompt handoff
+### Coding-agent prompt handoff
 
 When a supported failure has usable evidence, Barklarm can prepare a deterministic prompt for the coding agent you
 already use.
@@ -71,7 +121,7 @@ through a write-only clipboard permission; Barklarm does not launch an agent or 
 
 Handoff still works with evidence alone when AI is disabled or unavailable.
 
-## A better tray experience
+### A better tray experience
 
 - A dedicated, compact tray window replaces the old resized main window.
 - The tray shows health counts and observer rows; failure detail adds diagnosis, next action, source/issue actions and
@@ -80,7 +130,7 @@ Handoff still works with evidence alone when AI is disabled or unavailable.
 - Linux keeps a native tray menu because Tauri does not provide tray-click events there.
 - Browser selection and live tray status tooltips make the everyday loop more predictable.
 
-## Custom inference providers
+### Custom inference providers
 
 Choose a custom OpenAI-compatible endpoint when you do not want the managed model:
 
@@ -96,7 +146,7 @@ universal compatibility guarantee. There is no streaming, tool calling or univer
 Barklarm cannot guarantee an external provider's privacy. A localhost provider is externally managed and may forward
 data elsewhere.
 
-## Better everyday monitoring
+### Better everyday monitoring
 
 - CCTray can now monitor every project in a feed or use wildcards; the observer reports the worst matched status.
 - Stable observer identities keep state, notifications and evidence attached to the right source when aliases or order
@@ -106,7 +156,7 @@ data elsewhere.
 - Development and production launches start hidden in the tray; closing a window hides it instead of quitting.
 - v4.0.2 added Developer ID signing and notarization for both macOS architectures.
 
-## Platform availability
+### Platform availability
 
 All five targets are built and published. “Native qualification recorded” means the packaged app and runtime have
 actually been exercised on that target; compilation alone is not treated as qualification.
@@ -123,7 +173,7 @@ Native macOS tray toggle, tray detail and tray-to-main navigation have been insp
 full-screen panel behaviour and other platforms remain unqualified. Linux does not provide the click-to-open tray
 overlay.
 
-## Upgrade to 4.0.3
+### Upgrade to 4.0.3
 
 1. **Keep your existing configuration.** Barklarm uses the same application identity and migrates legacy configuration
    and observer IDs automatically. Back up with the configuration export if you want a rollback, but treat the export as
@@ -143,17 +193,14 @@ overlay.
 5. **If you tested a pre-release v4 build,** re-approve remote/private provider destinations and re-enter provider API
    keys. The final consent and credential identity is stricter than the earlier build.
 
-## Known limitations
+### Known limitations
 
-- Detailed diagnostic evidence is implemented for GitHub Actions, Azure DevOps, Bitbucket Pipelines, Sentry, Graylog 4.x
-  legacy alerts, Datadog, Grafana and Opsgenie. CCTray is identity-only. Datadog, Grafana and Opsgenie are not advertised
-  with the detailed badge until live validation. New Relic diagnostics remain blocked, and Graylog 5.x event mode is
-  deferred. A cancelled or skipped workflow can
-  still show a failed status without usable evidence.
+- Detailed diagnostics in 4.0.3 cover GitHub Actions. A cancelled or skipped workflow can still show a failed status
+  without usable evidence.
 - Built-in local AI is implemented for the published desktop targets but has recorded native inference qualification
   only on macOS arm64.
-- The Bitbucket observer now reports `STOPPED` pipelines as unavailable. `FAILED` and `ERROR` remain failures. A
-  stopped pipeline that previously produced a failure notification will no longer do so.
+- The Bitbucket observer now reports `STOPPED` pipelines as unavailable. `FAILED` and `ERROR` remain failures. A stopped
+  pipeline that previously produced a failure notification will no longer do so.
 - Grafana remains alpha and monitors alert-rule execution errors, not every Grafana alert state.
 - The model and diagnostic pipeline use a small synthetic evaluation set. They are useful engineering evidence, not a
   general accuracy or safety guarantee.
@@ -168,7 +215,7 @@ and
 [intelligence documentation](https://github.com/alvarolorentedev/barklarm-app/blob/main/docs/engineering/INTELLIGENCE.md)
 for the full risk model.
 
-## Validation
+### Validation
 
 The published v4.0.3 CI run recorded:
 
@@ -184,14 +231,14 @@ synthetic and single-platform. Read the
 [runtime/platform matrix](https://github.com/alvarolorentedev/barklarm-app/blob/main/docs/evaluations/0002-runtime-platform-matrix.md)
 for the detailed evidence.
 
-## Patch highlights
+### Patch highlights
 
 - **4.0.1** — dedicated tray window, streamlined Radiator, browser selection, CCTray aggregation and platform packaging
   fixes.
 - **4.0.2** — macOS Developer ID signing and notarization for Apple Silicon and Intel.
 - **4.0.3** — macOS tray panel now sits above full-screen Spaces.
 
-## License
+### License
 
 Barklarm is [MIT licensed](https://github.com/alvarolorentedev/barklarm-app/blob/main/LICENSE). The managed runtime and
 default model are separate artifacts with their own licenses.

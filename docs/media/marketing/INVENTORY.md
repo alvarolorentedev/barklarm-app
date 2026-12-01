@@ -3,7 +3,7 @@
 Generated from the rendered files by `bun run marketing:inventory`.
 
 - Final assets: 37
-- Total final size: 8.36 MiB (8,769,910 B)
+- Total final size: 8.35 MiB (8,760,816 B)
 - Demo data: synthetic browser-mock captures only
 - Video: silent and caption-led; no measured inference-performance claims
 
@@ -11,7 +11,7 @@ Generated from the rendered files by `bun run marketing:inventory`.
 | --- | --- | --- | --- |
 | `hero/barklarm-hero-1600x900.png` | GitHub README and website hero | 1600×900 | 215.1 KiB (220,247 B) |
 | `hero/barklarm-hero-1600x900.webp` | Website hero | 1600×900 | 57.4 KiB (58,804 B) |
-| `motion/barklarm-loop-800x450.gif` | GitHub README and developer communities | 800×450 · 12.0s | 1.61 MiB (1,684,578 B) |
+| `motion/barklarm-loop-800x450.gif` | GitHub README and developer communities | 800×450 · 12.0s | 1.60 MiB (1,675,484 B) |
 | `screenshots/diagnosis-light.webp` | Public screenshot 3: diagnosis (light) | 1188×652 | 51.5 KiB (52,710 B) |
 | `screenshots/diagnosis.webp` | Public screenshot 3: diagnosis | 1188×652 | 49.8 KiB (50,988 B) |
 | `screenshots/github-failure-light.webp` | Supporting application screenshot (light) | 1188×1544 | 76.4 KiB (78,214 B) |
