@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { chmod, copyFile, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 /**
  * Downloads the pinned llama.cpp runtime for the current target, verifies the
@@ -89,6 +89,16 @@ async function main() {
   const root = rootEntry ? join(staging, rootEntry) : staging;
   const binarySource = join(root, asset.binary);
   await stat(binarySource);
+
+  if (triple.endsWith('-apple-darwin')) {
+    // Hardened Runtime ignores DYLD_LIBRARY_PATH. Resolve Tauri's bundled
+    // libraries relative to the executable before Tauri signs the release.
+    execFileSync('install_name_tool', ['-add_rpath', '@loader_path/../Resources/binaries/llama-libs', binarySource], {
+      stdio: 'inherit',
+    });
+    // Restore the ad-hoc signature for local development after editing the binary.
+    execFileSync('codesign', ['--force', '--sign', '-', binarySource], { stdio: 'inherit' });
+  }
 
   const binaries = join(process.cwd(), 'src-tauri', 'binaries');
   const libs = join(binaries, 'llama-libs');
