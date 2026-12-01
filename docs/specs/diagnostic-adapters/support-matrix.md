@@ -1,6 +1,6 @@
 # Diagnostic adapter support matrix
 
-Status: Phase 4.1.1, 4.1.2 and 4.1.3 implementation on `main`. Live API validation was not performed. The
+Status: Phase 4.1.1, 4.1.2 and 4.1.3 adapter work shipped in v4.1.0. Live API validation was not performed. The
 capability marker is a static potential-depth marker; it does not promise evidence for every occurrence.
 
 | Provider | Monitoring | Diagnostic provider | Depth | Refresh | Unit + synthetic fixtures | Evaluation | Browser journey | Live API validation | UI marker |

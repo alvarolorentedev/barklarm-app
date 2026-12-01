@@ -576,10 +576,10 @@ const LoopClosing: React.FC = () => (
 export const Loop: React.FC = () => (
   <AbsoluteFill style={{ background: C.bg }}>
     <Scene from={0} duration={30}>
-      <LoopCard image="captures/healthy.png" step="01 · MONITOR" title="One glance. Every system." accent={C.green} />
+      <LoopCard image="captures/healthy.png" step="01 · MONITOR" title="See your connected sources." accent={C.green} />
     </Scene>
     <Scene from={30} duration={30}>
-      <LoopCard image="captures/radiator.png" step="02 · DETECT" title="See exactly where it failed." accent={C.red} />
+      <LoopCard image="captures/radiator.png" step="02 · DETECT" title="Open the failed build." accent={C.red} />
     </Scene>
     <Scene from={60} duration={45}>
       <LoopCard

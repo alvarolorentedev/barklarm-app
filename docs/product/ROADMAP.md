@@ -40,10 +40,11 @@ Goal: explain a failure and recommend a next action using a local model.
 - [x] Opt-in settings, model management and analysis panel.
 - [x] Recorded model selection: Qwen3-1.7B-Instruct Q4_K_M.
 
-See [spec 0002](../specs/0002-local-intelligence-engine.md) and [the model report](../evaluations/0001-model-selection.md).
-Other managed-runtime targets still need native smoke validation.
+See [spec 0002](../specs/0002-local-intelligence-engine.md) and
+[the model report](../evaluations/0001-model-selection.md). Other managed-runtime targets still need native smoke
+validation.
 
-## Phase 2.1 — Intelligence hardening (implemented on the hardening branch)
+## Phase 2.1 — Intelligence hardening (shipped, qualification partial)
 
 Goal: make Phase 2 reliable, secure, bounded and demonstrably functional before expanding the product.
 
@@ -70,18 +71,20 @@ Goal: make the tray the first surface and the full window the detailed surface.
 - [x] Contextual diagnostics and built-in intelligence activation without a wizard or restart.
 - [x] Light/dark tokens, compact layouts, English/Spanish and accessible focus behaviour.
 - [x] Deterministic mock scenarios and browser acceptance tests for the new experience.
-- [ ] Interactive native validation on every released platform; macOS arm64 is recorded, other targets remain Phase 4 work.
+- [ ] Interactive native validation on every released platform; macOS arm64 is recorded, other targets remain Phase 4
+      work.
 
 See [spec 0004](../specs/0004-intelligent-radiator-experience.md).
 
 ## Phase 4 — Release qualification
 
-Status: v4.0.3 is published; native qualification is still incomplete.
+Status: [v4.1.0 is published](https://github.com/alvarolorentedev/barklarm-app/releases/tag/v4.1.0). Native
+qualification is still incomplete.
 
-Goal: qualify the frozen 4.0 experience on every released platform.
+Goal: qualify the released desktop experience on every packaged platform.
 
-- Interactive native smoke on macOS, Windows and Linux; tray window on macOS/Windows, native menu on Linux,
-  focus/blur, CSP, clipboard, citations, intelligence disablement and runtime cleanup.
+- Interactive native smoke on macOS, Windows and Linux; tray window on macOS/Windows, native menu on Linux, focus/blur,
+  CSP, clipboard, citations, intelligence disablement and runtime cleanup.
 - Signed/notarized release candidates and the remaining platform matrix work.
 - Screen-reader, high-load and large-evidence checks.
 - Correct platform qualification claims and close accepted risks or document the residual.
@@ -89,36 +92,29 @@ Goal: qualify the frozen 4.0 experience on every released platform.
 
 ## Phase 4.1 — Universal diagnostic foundation and adapter parity
 
-Status: 4.1.0 implemented; 4.1.1–4.1.3 implemented with synthetic and browser validation; live validation and New Relic
-gates remain for 4.1.4.
+The published v4.1.0 tag contains the universal evidence foundation and the adapter work from phases 4.1.1–4.1.3. Those
+phase numbers identify work packages. See the [release notes](RELEASE_NOTES.md) for the published changes and changes
+still on main.
 
-Goal: extend detailed diagnostic evidence, local diagnosis and agent handoff to the remaining integrations without weakening the
-GitHub Actions baseline or inventing per-source contracts.
+| Work package | Scope                                                                                    | Status                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 4.1.0        | Evidence contract, sufficiency, lifecycle, collection, handoff and evaluation foundation | Shipped in v4.1.0                                                                                                        |
+| 4.1.1        | Azure DevOps, Bitbucket Pipelines and CCTray                                             | Shipped in v4.1.0 with synthetic and browser validation                                                                  |
+| 4.1.2        | Sentry and Graylog                                                                       | Shipped in v4.1.0 for Sentry and Graylog 4.x legacy alerts; Graylog 5.x+ events deferred                                 |
+| 4.1.3        | Datadog, Grafana, New Relic and Opsgenie                                                 | Datadog, Grafana and Opsgenie shipped pending live qualification; New Relic diagnostics blocked by NR-G1–NR-G5           |
+| 4.1.4        | Integrated evaluation and outstanding qualification                                      | Integrated synthetic, browser and local model evaluation recorded; live provider and remaining native qualification open |
 
-| Iteration | Scope | Status |
-| --- | --- | --- |
-| 4.1.0 | Universal evidence contract, sufficiency, lifecycle, collection utilities, handoff, presentation, evaluation foundation and nine adapter specifications | Implemented on the foundation branch; independent review resolved |
-| 4.1.1 | Azure DevOps, Bitbucket Pipelines and CCTray | Implemented, synthetic and browser validated; live API validation not performed |
-| 4.1.2 | Sentry and Graylog | Implemented for Sentry and Graylog 4.x legacy alerts; Graylog 5.x event mode deferred; live API validation not performed |
-| 4.1.3 | Datadog, Grafana, New Relic and Opsgenie | Datadog, Grafana and Opsgenie implemented and synthetic/browser validated; markers await live validation. New Relic blocked by NR-G1..NR-G5 |
-| 4.1.4 | Integrated evaluation, qualification and release | Not started |
-
-4.1.0 is specified in [spec 0005](../specs/0005-universal-diagnostics-foundation.md). Adapter work packages are under
-[docs/specs/diagnostic-adapters](../specs/diagnostic-adapters/). GitHub Actions, Azure DevOps, Bitbucket Pipelines, Sentry
-and Graylog are advertised as detailed; CCTray is identity-only; Datadog, Grafana and Opsgenie remain unadvertised pending
-live validation; New Relic remains blocked. No 4.1 release is authorized by this roadmap entry.
+See the [foundation spec](../specs/0005-universal-diagnostics-foundation.md) and
+[diagnostic support matrix](../specs/diagnostic-adapters/support-matrix.md) for per-adapter evidence and outstanding
+gates. Datadog, Grafana and Opsgenie capability markers remain off until their live gates are met.
 
 ## Phase 5 — Product launch
 
-Goal: publish the release and the public product story.
-
-- [x] Repository README and Barklarm 4 release notes prepared for approval.
-- [ ] Website, final promotional screenshots, SEO and launch materials.
-- [ ] Publish the approved release description and public communication.
-- [ ] Post-launch feedback and support.
-
-The 4.0 functional scope remains frozen. Phase 4.1 is the approved diagnostics-parity extension; later phases qualify and launch
-the experience and do not add unrelated features.
+- [x] Publish v4.1.0 installers.
+- [x] Prepare the repository README and stable release notes, and review the existing demonstration assets.
+- [x] Prepare the website, documentation, SEO changes and 14-day campaign materials.
+- [ ] Publish the updated website, approved release description and public campaign.
+- [ ] Review post-launch feedback, installation issues and provider qualification requests.
 
 ## Explicit non-goals
 

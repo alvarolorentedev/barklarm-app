@@ -1,9 +1,9 @@
-<h1 align="center">Barklarm — The radiator for the AI age</h1>
+<h1 align="center">Barklarm — The information radiator for the AI age</h1>
 
 <p align="center">
   <strong>Know what broke. Understand why. Know what to do next.</strong><br />
   Barklarm is a free, open-source desktop app that turns builds and operational systems into one glanceable
-  Radiator — then uses optional local AI to explain supported failures and prepare a coding-agent handoff.
+  Radiator. It collects available evidence for supported failures, offers optional local AI diagnosis and prepares context for your coding agent.
 </p>
 
 <p align="center">
@@ -45,36 +45,31 @@ Barklarm starts in the system tray. On macOS and Windows, click the tray or menu
 Linux uses a native tray menu. Closing a window hides it while Barklarm keeps monitoring.
 
 Windows and Linux packages are currently unsigned. There is no in-app updater, so install the new release over the
-previous version. [Barklarm 4 release notes](docs/product/RELEASE_NOTES.md) cover upgrades and known limitations.
+previous version. [Barklarm 4.1 release notes](docs/product/RELEASE_NOTES.md) cover upgrades and known limitations.
 
-## What it does
+## From alert to investigation
 
-- **See the whole board.** Healthy, failed, checking and unavailable sources collapse into one calm Radiator and one
-  tray icon.
-- **Open the failure, not ten tabs.** For GitHub Actions, opt in to collect the failed run attempt, jobs, steps and
-  bounded log excerpts.
-- **Understand the likely cause.** Ask Barklarm's built-in local AI, or a compatible provider, for findings, hypotheses,
-  recommendations and explicit uncertainty — each tied to the collected evidence.
-- **Move the investigation forward.** Preview and copy a deterministic coding-agent prompt built from the failure,
-  evidence and validated analysis.
+1. **Monitor.** See failed builds, application issues and infrastructure alerts in one desktop Radiator and tray.
+   Barklarm checks each source on your refresh interval and can notify you when status changes.
+2. **Collect evidence.** Enable **Settings → Diagnostics → Diagnostic evidence** to bring available logs, exceptions,
+   rule errors or alert context into the failure view. You can inspect the evidence before opening the source dashboard.
+3. **Diagnose.** Enable optional AI to get cited findings, likely causes and suggested checks when the evidence is
+   sufficient.
+4. **Hand off.** Preview and copy the investigation prompt to the coding agent you already use. Evidence-only handoff
+   works with AI disabled.
 
 <p align="center">
   <img
-    src="docs/media/phase3/radiator-light-860.png"
-    alt="Barklarm 4 Radiator showing health counts and observers across CI and monitoring sources"
+    src="docs/media/marketing/final/screenshots/radiator-light.webp"
+    alt="Barklarm Radiator showing healthy, failed, checking and unavailable observers across builds and services"
     width="860"
   />
 </p>
 
-## How it works
+<p align="center"><sub>Radiator with synthetic demo data.</sub></p>
 
-1. **Connect your sources.** Add builds, pipelines, monitors and alerts, then give each one a human-readable alias.
-2. **Watch the Radiator.** Barklarm checks each source on your refresh interval and keeps the tray, notifications and
-   failure list in sync.
-3. **Investigate a supported failure.** Enable diagnostic evidence to see what failed and which log excerpts matter.
-   Enable local AI when you want an evidence-grounded explanation.
-4. **Hand off the next step.** Review the cited analysis, copy the prepared prompt and continue in the coding agent you
-   already use.
+[Watch the GitHub Actions walkthrough](https://www.barklarm.com/video/barklarm-4-landscape-1080p.mp4) ·
+[Get started](https://www.barklarm.com/docs/quick-start)
 
 ## Built-in local AI, or a provider you choose
 
@@ -88,17 +83,17 @@ silently starts collecting evidence.
   and similar servers are expected to work but are not universally qualified. Private and remote destinations require
   explicit consent, and API keys use the OS credential store.
 
-Barklarm validates the response schema, citations, secrets and unsafe output before displaying an analysis. The model
-can still be incomplete or wrong: citations show what evidence was supplied, not that the conclusion is true.
+Barklarm checks response format, citations and unsafe output before showing analysis. Follow the citations to verify a
+suggested cause against the source evidence.
 
 Technical details: [intelligence engineering](docs/engineering/INTELLIGENCE.md) and the
 [runtime/platform matrix](docs/evaluations/0002-runtime-platform-matrix.md).
 
 ## Hand it to your coding agent
 
-For a supported GitHub Actions failure, Barklarm composes a local, model-free prompt from the failure, sanitized
-evidence and current validated analysis. It separates trusted instructions from untrusted evidence, excludes
-configuration and credentials, and shows the exact text before copying.
+For a supported failure with usable evidence, Barklarm composes a local prompt from the failure, sanitized evidence and
+any current validated analysis. It separates trusted instructions from untrusted evidence, excludes configuration and
+credentials, and shows the exact text before copying.
 
 Nothing is sent automatically, no agent is launched and the clipboard is write-only. Handoff also works with evidence
 alone when AI is disabled or unavailable.
@@ -115,25 +110,25 @@ alone when AI is disabled or unavailable.
 
 ## Supported integrations
 
-Barklarm monitors ten sources. Detailed diagnostic evidence is currently available for **GitHub Actions only**; other
-integrations still report operational status and their source failure message.
+All ten integrations provide desktop monitoring. Diagnostic depth depends on the source, permissions, supported versions
+and the evidence available for each failure.
 
-| Source                  | What Barklarm watches       | Detailed diagnosis                  |
-| ----------------------- | --------------------------- | ----------------------------------- |
-| **GitHub Actions**      | Workflow runs               | **Yes** — jobs, steps, bounded logs |
-| **Azure DevOps**        | Pipeline runs               | —                                   |
-| **Bitbucket Pipelines** | Pipeline runs               | —                                   |
-| **CCTray**              | Compatible `cc.xml` feeds   | —                                   |
-| **Datadog**             | Monitors                    | —                                   |
-| **Sentry**              | Project issues              | —                                   |
-| **New Relic**           | Alert violations            | —                                   |
-| **Opsgenie**            | Alerts by identifier        | —                                   |
-| **Grafana (alpha)**     | Alert-rule execution errors | —                                   |
-| **Graylog**             | Alerts                      | —                                   |
+| Source                  | Diagnostic evidence in 4.1                                       |
+| ----------------------- | ---------------------------------------------------------------- |
+| **GitHub Actions**      | Detailed execution diagnostics with jobs, steps and log excerpts |
+| **Azure DevOps**        | Detailed pipeline diagnostics with timeline records and logs     |
+| **Bitbucket Pipelines** | Detailed pipeline diagnostics with steps and bounded logs        |
+| **CCTray**              | Identity-only build evidence and handoff                         |
+| **Sentry**              | Detailed application exception diagnostics                       |
+| **Graylog**             | Detailed legacy 4.x alert diagnostics with a valid stream ID     |
+| **Datadog**             | Operational diagnostics implemented, pending live qualification  |
+| **Grafana (alpha)**     | Runtime rule diagnostics implemented, pending live qualification |
+| **Opsgenie**            | Limited alert evidence implemented, pending live qualification   |
+| **New Relic**           | Monitoring only                                                  |
 
-CCTray can monitor every project in a feed, or match several with a wildcard such as `application / Test*`; the observer
-shows the worst matched status. Grafana support remains alpha and is narrower than general firing-alert monitoring. See
-the [configuration guide](https://www.barklarm.com/docs/configuration).
+The release includes synthetic and browser validation. See the
+[diagnostic support matrix](docs/specs/diagnostic-adapters/support-matrix.md) for provider-specific limits and
+validation status, and the [configuration guides](https://www.barklarm.com/docs/configuration) for setup.
 
 ## Privacy and security
 
@@ -161,8 +156,7 @@ Barklarm is part of the Iterchange ecosystem: separate tools with complementary 
 - **[Iterchange](https://github.com/alvarolorentedev/opencode-cloud-link-releases)** turns client feedback into
   reviewable changes.
 
-They do not currently exchange operational information automatically, and neither FlowGraph nor Iterchange is required
-to use Barklarm.
+Barklarm runs independently of the other products.
 
 ## Development, contributing and license
 
