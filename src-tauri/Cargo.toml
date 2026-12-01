@@ -1,6 +1,6 @@
 [package]
 name = "barklarm"
-version = "4.0.3"
+version = "4.1.0"
 description = "Build & Observability Radiator"
 authors = ["Alvaro Lorente"]
 license = "MIT"
