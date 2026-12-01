@@ -40,7 +40,10 @@ Workflow permissions are least-privilege: repository contents are read-only exce
 
 Builds upload from `src-tauri/target/release/bundle/**/*` and publish `.dmg`, `.deb`, `.rpm`, `.AppImage`, `.msi` and
 `.exe` files. macOS builds are signed with Developer ID and notarized in CI; the bundled llama libraries are signed
-before Tauri signs and notarizes the app bundle. Linux and Windows builds remain unsigned.
+before Tauri signs and notarizes the app bundle. The macOS sidecar uses a bundle-relative library search path so it
+can start under Hardened Runtime. The release and release candidate workflows run the signed sidecar's
+`--version` command directly from the app bundle with `DYLD_LIBRARY_PATH` unset. Linux and Windows builds remain
+unsigned.
 
 ## Local native smoke test
 

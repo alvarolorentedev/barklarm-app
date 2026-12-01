@@ -52,6 +52,8 @@ jobs:
           test -f "$app/Contents/_CodeSignature/CodeResources"
           codesign --verify --deep --strict --verbose=2 "$app"
           spctl --assess --type execute --verbose=2 "$app"
+      - name: Smoke-test bundled macOS runtime
+        run: env -u DYLD_LIBRARY_PATH src-tauri/target/release/bundle/macos/Barklarm.app/Contents/MacOS/llama-server --version
       - uses: actions/upload-artifact@v4
         with:
           name: barklarm-macos-arm64
@@ -90,6 +92,8 @@ jobs:
           test -f "$app/Contents/_CodeSignature/CodeResources"
           codesign --verify --deep --strict --verbose=2 "$app"
           spctl --assess --type execute --verbose=2 "$app"
+      - name: Smoke-test bundled macOS runtime
+        run: env -u DYLD_LIBRARY_PATH src-tauri/target/release/bundle/macos/Barklarm.app/Contents/MacOS/llama-server --version
       - uses: actions/upload-artifact@v4
         with:
           name: barklarm-macos-x64

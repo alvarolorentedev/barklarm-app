@@ -1,14 +1,19 @@
 # Release notes
 
-## Unreleased on main
+## Barklarm 4.1.2 — macOS built-in AI startup
 
-- Settings distinguish duplicate browser installations and show a compact path hint with a full-path tooltip. These
-  changes landed after the published 4.1.0 tag.
-  [Compare the tag with main](https://github.com/alvarolorentedev/barklarm-app/compare/v4.1.0...main).
+- Fixed a packaging error that prevented built-in AI from starting in signed macOS builds. After upgrading, Barklarm
+  can reuse the verified model you already downloaded.
+
+## Barklarm 4.1.1
+
+- Corrected CCTray status precedence for failed, exceptional, active and healthy projects, including wildcard and
+  global project aggregates.
+- Settings distinguish duplicate browser installations and show a compact path hint with a full-path tooltip.
 
 ## Barklarm 4.1.0 — From a failure to an investigation
 
-**Current stable · December 1, 2026** ·
+**December 1, 2026** ·
 [Download 4.1.0](https://github.com/alvarolorentedev/barklarm-app/releases/tag/v4.1.0) ·
 [Compare with 4.0.3](https://github.com/alvarolorentedev/barklarm-app/compare/v4.0.3...v4.1.0)
 
