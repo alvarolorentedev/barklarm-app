@@ -5,6 +5,7 @@ mod store;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 use tauri::{Manager, PhysicalPosition, PhysicalSize, WindowEvent};
 
 static MENU_IMAGES_OK: AtomicBool = AtomicBool::new(false);
@@ -12,6 +13,7 @@ static FOCUS_EPOCH: AtomicU64 = AtomicU64::new(0);
 static TRAY_ANCHOR: Mutex<Option<TrayAnchor>> = Mutex::new(None);
 static TRAY_HEIGHT: Mutex<f64> = Mutex::new(TRAY_PANEL_MAX_HEIGHT);
 
+const TRAY_ID: &str = "barklarm-tray";
 const TRAY_PANEL_WIDTH: f64 = 380.0;
 const TRAY_PANEL_MIN_HEIGHT: f64 = 200.0;
 const TRAY_PANEL_MAX_HEIGHT: f64 = 520.0;
@@ -292,6 +294,77 @@ fn resize_tray_panel(app: tauri::AppHandle, height: f64) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum TrayAction {
+    TogglePanel(Option<(i32, i32, u32, u32)>),
+    ShowMain,
+}
+
+fn tray_rect_bounds(rect: tauri::Rect) -> (i32, i32, u32, u32) {
+    let position = rect.position.to_physical::<i32>(1.0);
+    let size = rect.size.to_physical::<u32>(1.0);
+    (position.x, position.y, size.width, size.height)
+}
+
+fn tray_action(event: &TrayIconEvent) -> Option<TrayAction> {
+    match event {
+        TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            rect,
+            ..
+        } => {
+            let (x, y, width, height) = tray_rect_bounds(*rect);
+            Some(TrayAction::TogglePanel(
+                (width > 0 && height > 0).then_some((x, y, width, height)),
+            ))
+        }
+        TrayIconEvent::Click {
+            button: MouseButton::Right,
+            ..
+        } => Some(TrayAction::ShowMain),
+        TrayIconEvent::DoubleClick {
+            button: MouseButton::Left,
+            ..
+        } => Some(TrayAction::ShowMain),
+        _ => None,
+    }
+}
+
+fn tray_anchor() -> Option<(i32, i32, u32, u32)> {
+    let anchor = *TRAY_ANCHOR.lock().ok()?;
+    anchor.map(|anchor| (anchor.x, anchor.y, anchor.width, anchor.height))
+}
+
+// Tray activation lives in Rust so a hung or suspended main renderer cannot take
+// the only way back into the app with it.
+fn handle_tray_icon_event(app: &tauri::AppHandle, event: TrayIconEvent) {
+    if event.id().as_ref() != TRAY_ID {
+        return;
+    }
+    match tray_action(&event) {
+        Some(TrayAction::TogglePanel(rect)) => {
+            let result = match rect.or_else(tray_anchor) {
+                Some((x, y, width, height)) => toggle_tray_window(app.clone(), x, y, width, height),
+                // Without a tray rectangle or a remembered anchor, the main window is the only safe surface.
+                None => show_window(app.clone()),
+            };
+            if let Err(error) = result {
+                println!("[tray] panel toggle failed, opening the main window: {error}");
+                if let Err(error) = show_window(app.clone()) {
+                    println!("[tray] main window fallback failed: {error}");
+                }
+            }
+        }
+        Some(TrayAction::ShowMain) => {
+            if let Err(error) = show_window(app.clone()) {
+                println!("[tray] main window restore failed: {error}");
+            }
+        }
+        None => {}
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
@@ -304,7 +377,8 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_clipboard_manager::init());
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .on_tray_icon_event(handle_tray_icon_event);
     #[cfg(target_os = "macos")]
     let builder = builder.plugin(tauri_nspanel::init());
 
@@ -375,7 +449,7 @@ pub fn run() {
                         FOCUS_EPOCH.fetch_add(1, Ordering::Relaxed);
                     }
                     WindowEvent::Focused(false) => {
-                        // Menu-bar clicks can move focus before the JS tray handler runs.
+                        // Tray clicks can move focus before the native toggle runs.
                         let epoch = FOCUS_EPOCH.fetch_add(1, Ordering::Relaxed) + 1;
                         let window = window_for_close.clone();
                         std::thread::spawn(move || {
@@ -413,7 +487,9 @@ pub fn run() {
 
 #[cfg(test)]
 mod tray_tests {
-    use super::{TrayAnchor, tray_panel_position};
+    use super::{TRAY_ID, TrayAction, TrayAnchor, tray_action, tray_panel_position};
+    use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent, TrayIconId};
+    use tauri::{PhysicalPosition, PhysicalSize, Position, Rect, Size};
 
     fn anchor(y: i32, height: u32, work_y: i32, work_height: u32) -> TrayAnchor {
         TrayAnchor {
@@ -426,6 +502,23 @@ mod tray_tests {
             work_width: 1440,
             work_height,
             scale: 2.0,
+        }
+    }
+
+    fn rect(x: i32, y: i32, width: u32, height: u32) -> Rect {
+        Rect {
+            position: Position::Physical(PhysicalPosition::new(x, y)),
+            size: Size::Physical(PhysicalSize::new(width, height)),
+        }
+    }
+
+    fn click(button: MouseButton, button_state: MouseButtonState, bounds: Rect) -> TrayIconEvent {
+        TrayIconEvent::Click {
+            id: TrayIconId::new(TRAY_ID),
+            position: PhysicalPosition::new(0.0, 0.0),
+            rect: bounds,
+            button,
+            button_state,
         }
     }
 
@@ -456,5 +549,65 @@ mod tray_tests {
     fn clamps_a_tall_panel_inside_the_work_area() {
         let (_, y) = tray_panel_position(anchor(850, 24, 0, 875), 760, 900);
         assert_eq!(y, 8);
+    }
+
+    #[test]
+    fn left_click_up_toggles_the_panel_at_the_icon() {
+        let event = click(
+            MouseButton::Left,
+            MouseButtonState::Up,
+            rect(600, 0, 24, 24),
+        );
+        assert_eq!(
+            tray_action(&event),
+            Some(TrayAction::TogglePanel(Some((600, 0, 24, 24))))
+        );
+    }
+
+    #[test]
+    fn left_click_without_an_icon_rect_falls_back() {
+        let event = click(MouseButton::Left, MouseButtonState::Up, rect(0, 0, 0, 0));
+        assert_eq!(tray_action(&event), Some(TrayAction::TogglePanel(None)));
+    }
+
+    #[test]
+    fn left_click_down_is_ignored() {
+        let event = click(
+            MouseButton::Left,
+            MouseButtonState::Down,
+            rect(600, 0, 24, 24),
+        );
+        assert_eq!(tray_action(&event), None);
+    }
+
+    #[test]
+    fn right_click_restores_the_main_window() {
+        let event = click(
+            MouseButton::Right,
+            MouseButtonState::Up,
+            rect(600, 0, 24, 24),
+        );
+        assert_eq!(tray_action(&event), Some(TrayAction::ShowMain));
+    }
+
+    #[test]
+    fn left_double_click_restores_the_main_window() {
+        let event = TrayIconEvent::DoubleClick {
+            id: TrayIconId::new(TRAY_ID),
+            position: PhysicalPosition::new(0.0, 0.0),
+            rect: rect(600, 0, 24, 24),
+            button: MouseButton::Left,
+        };
+        assert_eq!(tray_action(&event), Some(TrayAction::ShowMain));
+    }
+
+    #[test]
+    fn hover_events_do_nothing() {
+        let event = TrayIconEvent::Enter {
+            id: TrayIconId::new(TRAY_ID),
+            position: PhysicalPosition::new(0.0, 0.0),
+            rect: rect(600, 0, 24, 24),
+        };
+        assert_eq!(tray_action(&event), None);
     }
 }

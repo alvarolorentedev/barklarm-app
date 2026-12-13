@@ -78,9 +78,10 @@ New integrations follow that shape; they do not add switches to core.
 
 - The default full-window route is `/radiator`; `/radiator/observer/:id` is the failure detail, `/observers` and
   `/settings` remain. `/general` redirects to `/settings`.
-- Clicking the tray icon toggles a dedicated `tray` window (`/tray`, `/tray/observer/:id`, `/tray/handoff/:id`). It is
-  a separate 380 px borderless webview, content-sized between 200 and 520 px, with the original Barklarm tray visuals.
-  The `main` window stays decorated and never becomes the tray.
+- Clicking the tray icon toggles a dedicated `tray` window (`/tray`, `/tray/observer/:id`, `/tray/handoff/:id`). Tray
+  activation is handled in Rust, so clicks keep working when the main renderer is hung; right-click and double-click
+  restore the main window. The panel is a separate 380 px borderless webview, content-sized between 200 and 520 px,
+  with the original Barklarm tray visuals. The `main` window stays decorated and never becomes the tray.
 - The `main` window owns polling, evidence, analysis, notifications and the tray icon. The tray window uses an
   allowlisted local RPC bridge to read that state and invoke actions; it never creates a second manager or runtime.
   Closing either window hides it.

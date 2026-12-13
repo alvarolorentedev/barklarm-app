@@ -134,8 +134,10 @@ http://127.0.0.1:1420/?window=tray&scenario=radiator-mixed&reset=1#/tray/handoff
 
 In the native app, clicking the menu-bar icon toggles the dedicated `tray` window. The `main` window stays separate
 and decorated; it owns polling, evidence, analysis, notifications and the tray icon. The tray reads that state through
-an allowlisted local RPC bridge and never creates a second manager. There is no second right-click menu design on
-macOS/Windows. Linux keeps a minimal native menu fallback because Tauri cannot emit tray click events there.
+an allowlisted local RPC bridge and never creates a second manager. Tray activation is handled in Rust rather than the
+renderer, so a hung or suspended main renderer cannot swallow clicks; right-click and double-click restore `main`.
+There is no second right-click menu design on macOS/Windows. Linux keeps a minimal native menu fallback because Tauri
+cannot emit tray click events there.
 
 On macOS, `alwaysOnTop` only raises the window level. The tray window is converted to an `NSPanel` at startup with
 `tauri-nspanel`, because AppKit only allows a panel above another app's full-screen Space. The panel is non-activating,
