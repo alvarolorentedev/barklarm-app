@@ -121,6 +121,56 @@ describe('ObserverManager', () => {
     vi.useRealTimers();
   });
 
+  it('times out a hanging refresh and recovers on the next poll without a restart', async () => {
+    vi.useFakeTimers();
+    const getState = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<State>(() => undefined))
+      .mockResolvedValue({ name: 'build', status: Status.FAILURE, link: '' });
+    const { manager } = createManager(async () => ({ getState }) as unknown as Observer);
+
+    await manager.setConfigs([{ id: 'build', type: 'build' }]);
+    const hung = manager.refreshState();
+    await vi.advanceTimersByTimeAsync(15_000);
+    await hung;
+
+    expect(manager.getStates()).toEqual([expect.objectContaining({ id: 'build', status: Status.NA })]);
+
+    await manager.refreshState();
+
+    expect(getState).toHaveBeenCalledTimes(2);
+    expect(manager.getStates()).toEqual([expect.objectContaining({ id: 'build', status: Status.FAILURE })]);
+    vi.useRealTimers();
+  });
+
+  it('reports a hung observer as NA without blocking its siblings', async () => {
+    vi.useFakeTimers();
+    const gate = deferred<State>();
+    const factory = vi.fn(async (config: any) =>
+      config.type === 'slow'
+        ? ({ getState: () => gate.promise } as Observer)
+        : observer({ name: 'fast', status: Status.SUCCESS, link: '' })
+    );
+    const { manager, presenter } = createManager(factory);
+
+    await manager.setConfigs([
+      { id: 'slow', type: 'slow' },
+      { id: 'fast', type: 'fast' },
+    ]);
+    const refresh = manager.refreshState();
+    await vi.advanceTimersByTimeAsync(15_000);
+    await refresh;
+
+    expect(presenter.updateMenu).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'slow', status: Status.NA }),
+      expect.objectContaining({ id: 'fast', status: Status.SUCCESS }),
+    ]);
+
+    gate.resolve({ name: 'slow', status: Status.SUCCESS, link: '' });
+    await vi.advanceTimersByTimeAsync(0);
+    vi.useRealTimers();
+  });
+
   it('does not refresh while replacement observers are being built', async () => {
     const oldGate = deferred<State>();
     const rebuild = deferred<Observer>();

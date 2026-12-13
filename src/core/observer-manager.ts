@@ -19,6 +19,26 @@ type ObserverEntry = {
   observer: Observer;
 };
 
+// A hung poll must not pin the refresh loop forever; it becomes NA and the
+// next interval starts a fresh request. 15s matches the diagnostics deadline.
+const OBSERVER_REFRESH_TIMEOUT_MS = 15_000;
+
+function withDeadline<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Observer refresh timed out')), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
 async function defaultFactory(config: ObserverConfiguration): Promise<Observer | undefined> {
   const build = ObserversBuildersMap[config.type];
   return build ? build(config) : undefined;
@@ -124,7 +144,7 @@ export class ObserverManager {
       const states = await Promise.all(
         entries.map(async ({ config, observer }) => {
           try {
-            const state = await observer.getState();
+            const state = await withDeadline(observer.getState(), OBSERVER_REFRESH_TIMEOUT_MS);
             return { ...state, id: config.id };
           } catch (error) {
             console.error(error);

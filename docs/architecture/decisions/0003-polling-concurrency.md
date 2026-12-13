@@ -21,5 +21,8 @@ overlapping cycles, duplicated fetches and races where an older response could p
 - Slow integrations cannot pile up work or overwrite newer configuration.
 - Users may see fewer refreshes than the configured interval while a source is slow; this is preferred to overlapping
   requests.
-- Observers remain responsible for their own request timeouts; the manager does not abort them.
-- Regression tests cover overlap, interval ticks during a refresh, and a config change mid-refresh.
+- The CCTray observer bounds its own request, and the manager also caps every observer poll. A hung source becomes NA for
+  that cycle and the next tick starts a fresh request, so a dropped connection cannot freeze monitoring until restart.
+  The manager does not abort the underlying work.
+- Regression tests cover overlap, interval ticks during a refresh, a config change mid-refresh, and a hung poll that
+  recovers on the next one.
