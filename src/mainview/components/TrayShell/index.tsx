@@ -3,6 +3,7 @@ import { Settings, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { translate } from '../../i18n';
 import { client } from '../../rpc-client';
+import { APP_VERSION } from '../../app-version';
 
 export function useTrayActions() {
   const navigate = useNavigate();
@@ -64,6 +65,7 @@ export const TrayShell = ({ children }: { children: React.ReactNode }) => {
     <div className="tray-shell">
       <header className="tray-head">
         <span className="tray-brand">Barklarm</span>
+        <span className="app-version">v{APP_VERSION}</span>
         <span className="tray-head-spacer" />
         <button
           type="button"

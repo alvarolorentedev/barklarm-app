@@ -7,6 +7,7 @@ import '@testing-library/jest-dom';
 import { HashRouter, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { client } from '../../rpc-client';
+import { APP_VERSION } from '../../app-version';
 import { TrayShell } from './index';
 
 vi.mock('../../rpc-client', () => ({
@@ -53,6 +54,7 @@ describe('TrayShell', () => {
     );
 
     await waitFor(() => expect(mockClient.setTrayPanelHeight).toHaveBeenCalledWith(386));
+    expect(screen.getByText(`v${APP_VERSION}`)).toBeInTheDocument();
   });
 
   it('hides the overlay on Escape and the close button', async () => {

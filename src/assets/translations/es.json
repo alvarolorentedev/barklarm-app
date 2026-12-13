@@ -70,6 +70,8 @@
   "Quit Barklarm": "Salir de Barklarm",
   "minutes": "minutos",
   "Application": "Aplicación",
+  "Version": "Versión",
+  "Installed application version.": "Versión de la aplicación instalada.",
   "Advanced": "Avanzado",
   "Not configured": "Sin configurar",
   "Diagnostics": "Diagnósticos",

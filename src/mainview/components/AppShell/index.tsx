@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Status } from '../../../types/Status';
 import { translate } from '../../i18n';
+import { APP_VERSION } from '../../app-version';
 import { useSearch } from '../../search-context';
 import { useStatus } from '../../status-context';
 
@@ -42,6 +43,7 @@ export const AppShell = ({ routes, children }: AppShellProps) => {
     <div className="app-shell">
       <div className="titlebar" data-tauri-drag-region>
         <span className="titlebar-title">Barklarm</span>
+        <span className="app-version">v{APP_VERSION}</span>
       </div>
       <div className="shell-body">
         <aside className="sidebar">
