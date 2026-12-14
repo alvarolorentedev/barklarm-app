@@ -157,6 +157,17 @@ describe('App', () => {
     expect(screen.getByText('Diagnostics')).toBeInTheDocument();
   });
 
+  it('redirects unknown main and tray routes to their entry points', async () => {
+    mockClient.getObserverStates.mockResolvedValue([]);
+    const main = renderApp('/not-a-route');
+    expect(await screen.findByRole('heading', { name: 'Add your first observer' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Radiator' })).toBeInTheDocument();
+    main.unmount();
+
+    renderApp('/tray/not-a-route');
+    expect(await screen.findByText('No observers yet')).toBeInTheDocument();
+  });
+
   it('renders the Radiator, opens a failure and focuses cited evidence', async () => {
     renderApp('/radiator');
 

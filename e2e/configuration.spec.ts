@@ -327,6 +327,7 @@ test('adds an observer by dropping a workflow link', async ({ page }) => {
   const url = 'https://github.com/alvarolorentedev/opencode-mobile/actions/workflows/release.yml';
   await page.goto('/?scenario=empty&reset=1');
   await page.getByRole('button', { name: 'Observers', exact: true }).click();
+  await expect(page.getByTestId('box')).toBeVisible();
 
   await page.evaluate((droppedUrl) => {
     const box = document.querySelector('[data-testid="box"]');
