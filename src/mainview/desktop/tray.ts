@@ -91,26 +91,6 @@ function openFailure(state: State): void {
   openRoute(`/radiator/observer/${encodeURIComponent(state.id)}`);
 }
 
-async function toggleTrayPanel(event: {
-  rect?: { position: { x: number; y: number }; size: { width: number; height: number } };
-}): Promise<void> {
-  try {
-    if (!event.rect) return;
-    await invoke('toggle_tray_window', {
-      x: event.rect.position.x,
-      y: event.rect.position.y,
-      width: event.rect.size.width,
-      height: event.rect.size.height,
-    });
-  } catch (error) {
-    // A window-position failure must never leave the user without a surface.
-    console.error('Tray panel failed, opening the main window:', error);
-    void invoke('log_frontend', { message: `[tray] panel failed: ${String(error)}` }).catch(() => undefined);
-    window.location.hash = '#/radiator';
-    await invoke('show_window').catch(() => undefined);
-  }
-}
-
 export async function setupAppMenu(): Promise<void> {
   const menu = await Menu.new({
     items: [
@@ -182,6 +162,7 @@ export class TrayPresenter implements ObserverPresenter {
       const menu = linux ? await presenter.buildMenu(initialStates) : undefined;
       // A dev page reload creates a new JS context; replace the old native icon instead of stacking a duplicate.
       await TrayIcon.removeById('barklarm-tray').catch(() => undefined);
+      // Tray clicks are handled natively in Rust so they survive a hung renderer.
       presenter.tray = await TrayIcon.new({
         id: 'barklarm-tray',
         icon: presenter.icons[Status.NA],
@@ -189,11 +170,6 @@ export class TrayPresenter implements ObserverPresenter {
         showMenuOnLeftClick: linux,
         menu,
         tooltip: presenter.tooltip,
-        action: (event) => {
-          if (event.type !== 'Click') return;
-          if ('buttonState' in event && event.buttonState !== 'Up') return;
-          void toggleTrayPanel(event).catch((error) => console.error('Tray toggle failed:', error));
-        },
       });
       presenter.menu = menu ?? null;
       return presenter;
