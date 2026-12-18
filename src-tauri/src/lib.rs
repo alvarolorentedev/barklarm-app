@@ -12,6 +12,9 @@ static MENU_IMAGES_OK: AtomicBool = AtomicBool::new(false);
 static FOCUS_EPOCH: AtomicU64 = AtomicU64::new(0);
 static TRAY_ANCHOR: Mutex<Option<TrayAnchor>> = Mutex::new(None);
 static TRAY_HEIGHT: Mutex<f64> = Mutex::new(TRAY_PANEL_MAX_HEIGHT);
+static TRAY_CLICK_STATE: Mutex<TrayClickState> = Mutex::new(TrayClickState {
+    suppress_left_up: false,
+});
 
 const TRAY_ID: &str = "barklarm-tray";
 const TRAY_PANEL_WIDTH: f64 = 380.0;
@@ -321,6 +324,7 @@ fn tray_action(event: &TrayIconEvent) -> Option<TrayAction> {
         }
         TrayIconEvent::Click {
             button: MouseButton::Right,
+            button_state: MouseButtonState::Up,
             ..
         } => Some(TrayAction::ShowMain),
         TrayIconEvent::DoubleClick {
@@ -328,6 +332,44 @@ fn tray_action(event: &TrayIconEvent) -> Option<TrayAction> {
             ..
         } => Some(TrayAction::ShowMain),
         _ => None,
+    }
+}
+
+#[derive(Default)]
+struct TrayClickState {
+    suppress_left_up: bool,
+}
+
+// A Windows double click arrives as Click(Up), DoubleClick, Click(Up). The
+// DoubleClick restores the main window, so the trailing Up must not toggle the
+// tray panel back open over it.
+fn tray_gesture_action(state: &mut TrayClickState, event: &TrayIconEvent) -> Option<TrayAction> {
+    match event {
+        TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Down,
+            ..
+        } => {
+            // A fresh press starts a new gesture; never carry suppression into it.
+            state.suppress_left_up = false;
+            None
+        }
+        TrayIconEvent::DoubleClick {
+            button: MouseButton::Left,
+            ..
+        } => {
+            state.suppress_left_up = true;
+            Some(TrayAction::ShowMain)
+        }
+        TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            ..
+        } if state.suppress_left_up => {
+            state.suppress_left_up = false;
+            None
+        }
+        _ => tray_action(event),
     }
 }
 
@@ -342,12 +384,22 @@ fn handle_tray_icon_event(app: &tauri::AppHandle, event: TrayIconEvent) {
     if event.id().as_ref() != TRAY_ID {
         return;
     }
-    match tray_action(&event) {
+    let action = match TRAY_CLICK_STATE.lock() {
+        Ok(mut state) => tray_gesture_action(&mut state, &event),
+        Err(error) => {
+            println!("[tray] click state unavailable: {error}");
+            tray_action(&event)
+        }
+    };
+    match action {
         Some(TrayAction::TogglePanel(rect)) => {
             let result = match rect.or_else(tray_anchor) {
-                Some((x, y, width, height)) => toggle_tray_window(app.clone(), x, y, width, height),
                 // Without a tray rectangle or a remembered anchor, the main window is the only safe surface.
-                None => show_window(app.clone()),
+                // The same applies when the tray window itself is unavailable.
+                Some((x, y, width, height)) if app.get_webview_window("tray").is_some() => {
+                    toggle_tray_window(app.clone(), x, y, width, height)
+                }
+                _ => show_window(app.clone()),
             };
             if let Err(error) = result {
                 println!("[tray] panel toggle failed, opening the main window: {error}");
@@ -487,7 +539,10 @@ pub fn run() {
 
 #[cfg(test)]
 mod tray_tests {
-    use super::{TRAY_ID, TrayAction, TrayAnchor, tray_action, tray_panel_position};
+    use super::{
+        TRAY_ID, TrayAction, TrayAnchor, TrayClickState, tray_action, tray_gesture_action,
+        tray_panel_position,
+    };
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent, TrayIconId};
     use tauri::{PhysicalPosition, PhysicalSize, Position, Rect, Size};
 
@@ -519,6 +574,15 @@ mod tray_tests {
             rect: bounds,
             button,
             button_state,
+        }
+    }
+
+    fn double_click() -> TrayIconEvent {
+        TrayIconEvent::DoubleClick {
+            id: TrayIconId::new(TRAY_ID),
+            position: PhysicalPosition::new(0.0, 0.0),
+            rect: rect(600, 0, 24, 24),
+            button: MouseButton::Left,
         }
     }
 
@@ -592,13 +656,62 @@ mod tray_tests {
 
     #[test]
     fn left_double_click_restores_the_main_window() {
-        let event = TrayIconEvent::DoubleClick {
-            id: TrayIconId::new(TRAY_ID),
-            position: PhysicalPosition::new(0.0, 0.0),
-            rect: rect(600, 0, 24, 24),
-            button: MouseButton::Left,
-        };
-        assert_eq!(tray_action(&event), Some(TrayAction::ShowMain));
+        assert_eq!(tray_action(&double_click()), Some(TrayAction::ShowMain));
+    }
+
+    #[test]
+    fn double_click_does_not_reopen_the_panel_after_restoring_main() {
+        let mut state = TrayClickState::default();
+        let up = click(
+            MouseButton::Left,
+            MouseButtonState::Up,
+            rect(600, 0, 24, 24),
+        );
+        assert_eq!(
+            tray_gesture_action(&mut state, &up),
+            Some(TrayAction::TogglePanel(Some((600, 0, 24, 24))))
+        );
+        assert_eq!(
+            tray_gesture_action(&mut state, &double_click()),
+            Some(TrayAction::ShowMain)
+        );
+        // Windows sends the second ButtonUp after the DoubleClick; it must not
+        // toggle the panel back open over the restored main window.
+        assert_eq!(tray_gesture_action(&mut state, &up), None);
+    }
+
+    #[test]
+    fn a_new_left_press_clears_double_click_suppression() {
+        let mut state = TrayClickState::default();
+        assert_eq!(
+            tray_gesture_action(&mut state, &double_click()),
+            Some(TrayAction::ShowMain)
+        );
+        let down = click(
+            MouseButton::Left,
+            MouseButtonState::Down,
+            rect(600, 0, 24, 24),
+        );
+        assert_eq!(tray_gesture_action(&mut state, &down), None);
+        let up = click(
+            MouseButton::Left,
+            MouseButtonState::Up,
+            rect(600, 0, 24, 24),
+        );
+        assert_eq!(
+            tray_gesture_action(&mut state, &up),
+            Some(TrayAction::TogglePanel(Some((600, 0, 24, 24))))
+        );
+    }
+
+    #[test]
+    fn right_click_down_does_not_restore_the_main_window() {
+        let event = click(
+            MouseButton::Right,
+            MouseButtonState::Down,
+            rect(600, 0, 24, 24),
+        );
+        assert_eq!(tray_action(&event), None);
     }
 
     #[test]

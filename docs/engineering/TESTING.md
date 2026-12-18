@@ -114,10 +114,12 @@ Priority areas for new work:
 ## Phase 3 native validation
 
 Native interactive validation is recorded separately from browser tests. On macOS arm64 the release bundle builds,
-launches hidden, stays resident in the menu bar, and records native inspection of the tray toggle, tray detail and
-tray-to-main transition. Clipboard write, focus/blur, full-screen panel behaviour and other platforms remain
-unqualified. Rust placement tests, the native build and the full browser suite are green; the unexecuted interactions
-are carried into Phase 4. Do not cite the browser mock as proof of native window, tray or clipboard behaviour.
+launches hidden, stays resident in the menu bar, and recorded native inspection of the tray toggle, tray detail and
+tray-to-main transition. Tray activation now runs in Rust (`on_tray_icon_event`); that native inspection predates the
+change, and the Windows hung-renderer smoke plus a native macOS tray-click smoke remain unexecuted. Clipboard write,
+focus/blur, full-screen panel behaviour and other platforms remain unqualified. Rust placement and gesture tests, the
+native build and the full browser suite are green; the unexecuted interactions are carried into Phase 4. Do not cite
+the browser mock as proof of native window, tray or clipboard behaviour.
 
 ## Native tests
 
