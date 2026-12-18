@@ -32,7 +32,7 @@ export class DatadogMonitor extends Observer {
     this.appKey = appKey;
   }
 
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     const config = datadogSite(this.site);
     const link = datadogMonitorLink(this.site, this.monitorId) || '';
     if (!config) {
@@ -45,7 +45,7 @@ export class DatadogMonitor extends Observer {
       };
     }
     try {
-      const data = await this.monitorData(config.apiHost, 'alert,warn');
+      const data = await this.monitorData(config.apiHost, 'alert,warn', signal);
       const state = String(data.overall_state);
       const status = OVERALL_STATE_MAP[state] ?? OVERALL_STATE_MAP[state.toUpperCase()] ?? Status.NA;
       return {
@@ -74,7 +74,7 @@ export class DatadogMonitor extends Observer {
     }
   }
 
-  private async monitorData(apiHost: string, groupStates: string): Promise<Record<string, any>> {
+  private async monitorData(apiHost: string, groupStates: string, signal?: AbortSignal): Promise<Record<string, any>> {
     const response = await fetchWrapper(
       `https://${apiHost}/api/v1/monitor/${this.monitorId}?group_states=${groupStates}`,
       {
@@ -83,11 +83,12 @@ export class DatadogMonitor extends Observer {
           'DD-API-KEY': this.apiKey,
           'DD-APPLICATION-KEY': this.appKey,
         },
+        ...(signal ? { signal } : {}),
       }
     );
     if (!response.ok) {
       const status = Number(response.status);
-      if (status === 400 && groupStates !== 'all') return this.monitorData(apiHost, 'all');
+      if (status === 400 && groupStates !== 'all') return this.monitorData(apiHost, 'all', signal);
       throw new Error('response is invalid');
     }
     const data = await response.json();

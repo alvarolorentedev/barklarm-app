@@ -17,13 +17,14 @@ export class NewRelic extends Observer {
     this.apiKey = apiKey;
   }
 
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     try {
       const response = await fetch(this.url, {
         method: 'GET',
         headers: {
           'X-Api-Key': `${this.apiKey}`,
         },
+        ...(signal ? { signal } : {}),
       });
       if (!response.ok) throw new Error('response is invalid');
       const body = await response.json();

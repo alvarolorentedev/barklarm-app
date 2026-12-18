@@ -22,7 +22,7 @@ export class AzureDevOps extends Observer {
     this.pipelineId = pipelineId;
   }
 
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     try {
       const baseUrl = this.orgUrl.replace(/\/+$/, '');
       const project = encodeURIComponent(this.project);
@@ -33,6 +33,7 @@ export class AzureDevOps extends Observer {
           headers: {
             Authorization: `Basic ${toBase64(`:${this.authToken}`)}`,
           },
+          ...(signal ? { signal } : {}),
         }
       );
       if (!response.ok) throw new Error('response is invalid');

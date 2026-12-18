@@ -24,13 +24,14 @@ export class Sentry extends Observer {
     this.project = project;
   }
 
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     try {
       const response = await fetch(this.url, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${this.authToken}`,
         },
+        ...(signal ? { signal } : {}),
       });
       if (!response.ok) throw new Error('response is invalid');
       const body = await response.json();

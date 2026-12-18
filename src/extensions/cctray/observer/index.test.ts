@@ -497,6 +497,32 @@ describe('CCTray', () => {
       expect(recovered).toEqual({ name: config.alias, status: Status.SUCCESS, link: successUrl });
     });
 
+    it('aborts a hung poll with the manager signal and recovers on the next one', async () => {
+      const controller = new AbortController();
+      let aborted = false;
+      fetchtMock.mockImplementationOnce(
+        (_url: string, options: any) =>
+          new Promise((_resolve, reject) => {
+            options.signal.addEventListener('abort', () => {
+              aborted = true;
+              reject(new Error('aborted'));
+            });
+          })
+      );
+
+      const hung = observer.getState(controller.signal);
+      controller.abort();
+
+      expect(aborted).toBe(true);
+      await expect(hung).resolves.toEqual({ name: config.alias, status: Status.NA, link: config.url });
+
+      fetchtMock.mockResolvedValueOnce({
+        ok: true,
+        text: () => Promise.resolve(projectsXml(projectXml('selected-test', 'Failure'))),
+      });
+      expect((await observer.getState()).status).toBe(Status.FAILURE);
+    });
+
     it('keeps the remaining failure after another failure recovers', async () => {
       const firstTime = '2026-11-30T09:00:00.000+00:00';
       const secondTime = '2026-11-30T09:30:00.000+00:00';

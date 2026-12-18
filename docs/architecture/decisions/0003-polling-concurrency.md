@@ -21,5 +21,11 @@ overlapping cycles, duplicated fetches and races where an older response could p
 - Slow integrations cannot pile up work or overwrite newer configuration.
 - Users may see fewer refreshes than the configured interval while a source is slow; this is preferred to overlapping
   requests.
-- Observers remain responsible for their own request timeouts; the manager does not abort them.
-- Regression tests cover overlap, interval ticks during a refresh, and a config change mid-refresh.
+- The manager caps every observer poll at the diagnostics request deadline and passes an `AbortSignal` to `getState`;
+  on timeout it aborts that signal, reports NA for the cycle, and lets the next tick start a fresh request. Observers
+  forward the signal to their HTTP request, so a dropped connection cannot freeze monitoring until restart or leave a
+  request dangling.
+- A slow but healthy source is reported as NA when a poll exceeds the 15s deadline; the next tick retries. A timeout is
+  logged once per stalled episode instead of every cycle, and the manager still caps a source that ignores the signal.
+- Regression tests cover overlap, interval ticks during a refresh, a config change mid-refresh, a hung poll that
+  recovers on the next one, one log per timeout episode, and abort-signal forwarding in every observer.

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Status } from '../types/Status';
 import { Observer } from '../types/Observer';
 import { State } from '../types/State';
@@ -28,6 +28,11 @@ function createManager(factory: (config: any) => Promise<Observer | undefined>, 
 describe('ObserverManager', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('reports the worst status and the per-observer states', async () => {
@@ -119,6 +124,91 @@ describe('ObserverManager', () => {
     await vi.advanceTimersByTimeAsync(0);
     manager.destroy();
     vi.useRealTimers();
+  });
+
+  it('times out a hanging refresh, aborts its request and recovers on the next poll without a restart', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const signals: Array<AbortSignal | undefined> = [];
+    const getState = vi.fn((signal?: AbortSignal) => {
+      signals.push(signal);
+      return signals.length === 1
+        ? new Promise<State>(() => undefined)
+        : Promise.resolve({ name: 'build', status: Status.FAILURE, link: '' });
+    });
+    const { manager } = createManager(async () => ({ getState }) as unknown as Observer);
+
+    await manager.setConfigs([{ id: 'build', type: 'build' }]);
+    const hung = manager.refreshState();
+    await vi.advanceTimersByTimeAsync(DIAGNOSTIC_LIMITS.requestTimeoutMs);
+    await hung;
+
+    expect(signals[0]?.aborted).toBe(true);
+    expect(manager.getStates()).toEqual([expect.objectContaining({ id: 'build', status: Status.NA })]);
+
+    await manager.refreshState();
+
+    expect(getState).toHaveBeenCalledTimes(2);
+    expect(signals[1]?.aborted).toBe(false);
+    expect(manager.getStates()).toEqual([expect.objectContaining({ id: 'build', status: Status.FAILURE })]);
+  });
+
+  it('logs a timed-out observer once per stalled episode', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let calls = 0;
+    const getState = vi.fn(() => {
+      calls += 1;
+      if (calls === 3) return Promise.resolve({ name: 'build', status: Status.SUCCESS, link: '' });
+      return new Promise<State>(() => undefined);
+    });
+    const { manager } = createManager(async () => ({ getState }) as unknown as Observer);
+
+    await manager.setConfigs([{ id: 'build', type: 'build' }]);
+    const timeoutCycle = async () => {
+      const refresh = manager.refreshState();
+      await vi.advanceTimersByTimeAsync(DIAGNOSTIC_LIMITS.requestTimeoutMs);
+      await refresh;
+    };
+
+    await timeoutCycle();
+    await timeoutCycle();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('timed out'));
+
+    await manager.refreshState();
+    expect(manager.getStates()).toEqual([expect.objectContaining({ id: 'build', status: Status.SUCCESS })]);
+
+    await timeoutCycle();
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a hung observer as NA without blocking its siblings', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const gate = deferred<State>();
+    const factory = vi.fn(async (config: any) =>
+      config.type === 'slow'
+        ? ({ getState: () => gate.promise } as Observer)
+        : observer({ name: 'fast', status: Status.SUCCESS, link: '' })
+    );
+    const { manager, presenter } = createManager(factory);
+
+    await manager.setConfigs([
+      { id: 'slow', type: 'slow' },
+      { id: 'fast', type: 'fast' },
+    ]);
+    const refresh = manager.refreshState();
+    await vi.advanceTimersByTimeAsync(DIAGNOSTIC_LIMITS.requestTimeoutMs);
+    await refresh;
+
+    expect(presenter.updateMenu).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'slow', status: Status.NA }),
+      expect.objectContaining({ id: 'fast', status: Status.SUCCESS }),
+    ]);
+
+    gate.resolve({ name: 'slow', status: Status.SUCCESS, link: '' });
+    await vi.advanceTimersByTimeAsync(0);
   });
 
   it('does not refresh while replacement observers are being built', async () => {

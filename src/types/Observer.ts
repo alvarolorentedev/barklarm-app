@@ -18,5 +18,5 @@ export abstract class Observer {
     this.muted = muted;
   }
 
-  abstract getState(): Promise<State>;
+  abstract getState(signal?: AbortSignal): Promise<State>;
 }

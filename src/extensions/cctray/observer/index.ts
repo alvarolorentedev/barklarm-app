@@ -30,10 +30,11 @@ export class CCTray extends Observer {
     this.projectName = name;
   }
 
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     try {
       const response = await fetch(this.url, {
         method: 'GET',
+        ...(signal ? { signal } : {}),
       });
       if (!response.ok) throw new Error('response is invalid');
       const body = await readBoundedBody(response, CCTRAY_MAX_RESPONSE_BYTES);
