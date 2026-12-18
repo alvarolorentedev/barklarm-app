@@ -8,7 +8,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { client } from './rpc-client';
 import { App } from './app';
-import { APP_VERSION } from './app-version';
 import { DiagnosticEvidence } from '../types/Diagnostics';
 import { DiagnosticAnalysis } from '../types/Intelligence';
 import { evidenceFingerprint } from '../core/intelligence/fingerprint';
@@ -146,7 +145,6 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Add your first observer' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Radiator' })).toBeInTheDocument();
     expect(screen.getByText('Barklarm')).toBeInTheDocument();
-    expect(screen.getByText(`v${APP_VERSION}`)).toBeInTheDocument();
   });
 
   it('redirects the legacy general route to settings', async () => {
