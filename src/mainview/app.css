@@ -138,6 +138,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   background: var(--bg-sidebar);
   border-bottom: 1px solid var(--border);
   -webkit-app-region: drag;
@@ -150,6 +151,12 @@ button {
   font-weight: 600;
   color: var(--text-secondary);
   letter-spacing: 0.01em;
+}
+
+.app-version {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .shell-body {

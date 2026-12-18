@@ -5,6 +5,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Settings } from './index';
+import { APP_VERSION } from '../../app-version';
 import { beforeEach, expect, describe, it, vi } from 'vitest';
 
 const storageMocks = vi.hoisted(() => ({
@@ -105,6 +106,8 @@ describe('Settings', () => {
     expect(screen.getByLabelText('Start at login')).toBeInTheDocument();
     expect(screen.getByText('Backup')).toBeInTheDocument();
     expect(screen.getByText('Advanced')).toBeInTheDocument();
+    expect(screen.getByText('Version')).toBeInTheDocument();
+    expect(screen.getByText(`v${APP_VERSION}`)).toBeInTheDocument();
     expect(screen.getByText('Quit Barklarm')).toBeInTheDocument();
   });
 
