@@ -24,6 +24,9 @@ test('navigates between radiator, observers and settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   await expect(page.getByLabel('Refresh interval')).toBeVisible();
+  await expect(page.locator('.settings-row', { hasText: 'Version' }).locator('.app-version')).toHaveText(
+    /^v\d+\.\d+\.\d+$/
+  );
 
   await page.getByRole('button', { name: 'Observers', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Observers' })).toBeVisible();

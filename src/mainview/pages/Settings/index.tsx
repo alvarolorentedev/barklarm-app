@@ -4,6 +4,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { SettingsGroup, SettingsRow } from '../../components/SettingsGroup';
 import Switch from '../../components/fields/Switch';
 import { translate } from '../../i18n';
+import { APP_VERSION } from '../../app-version';
 import { storage } from './helpers/storage';
 import { browserDetail, browserLabels, hasDuplicateName } from './helpers/browser-options';
 import { IntelligenceSettings } from './Intelligence';
@@ -241,6 +242,9 @@ export const Settings = () => {
       </SettingsGroup>
 
       <SettingsGroup title={translate('Application')}>
+        <SettingsRow label={translate('Version')} description={translate('Installed application version.')}>
+          <span className="app-version">v{APP_VERSION}</span>
+        </SettingsRow>
         <SettingsRow label={translate('Quit Barklarm')} description="Stop monitoring and close the tray app.">
           <button type="button" className="button danger" onClick={() => void quit()}>
             <LogOut size={14} aria-hidden="true" />
