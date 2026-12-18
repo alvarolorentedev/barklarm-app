@@ -22,11 +22,11 @@ export class Grafana extends Observer {
     this.authToken = authToken;
   }
 
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     try {
-      const runtime = await this.runtimeRules();
+      const runtime = await this.runtimeRules(signal);
       if (runtime) return this.runtimeState(runtime);
-      return await this.legacyState();
+      return await this.legacyState(signal);
     } catch (_) {
       return this.na();
     }
@@ -37,10 +37,11 @@ export class Grafana extends Observer {
    * fallback when the runtime route is absent; authentication failures and
    * malformed runtime responses fail closed instead of being reported as success.
    */
-  private async runtimeRules(): Promise<GrafanaRule[] | undefined> {
+  private async runtimeRules(signal?: AbortSignal): Promise<GrafanaRule[] | undefined> {
     const response = await fetch(`${this.url}/api/prometheus/grafana/api/v1/rules`, {
       method: 'GET',
       headers: { Authorization: `Bearer ${this.authToken}` },
+      ...(signal ? { signal } : {}),
     });
     const status = Number(response.status);
     if (status === 404 || status === 405) return undefined;
@@ -77,10 +78,11 @@ export class Grafana extends Observer {
     };
   }
 
-  private async legacyState(): Promise<State> {
+  private async legacyState(signal?: AbortSignal): Promise<State> {
     const response = await fetch(`${this.url}/api/v1/provisioning/alert-rules`, {
       method: 'GET',
       headers: { Authorization: `Bearer ${this.authToken}` },
+      ...(signal ? { signal } : {}),
     });
     if (!response.ok) throw new Error('response is invalid');
     const alertRules = await response.json();

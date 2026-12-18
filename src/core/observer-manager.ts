@@ -5,6 +5,7 @@ import { Status } from '../types/Status';
 import { ObserversBuildersMap } from '../extensions/observerBuiderMap';
 import { normalizeObservables } from './config';
 import { DiagnosticObserverSource, EvidenceManager } from './diagnostics/evidence-manager';
+import { DIAGNOSTIC_LIMITS } from './diagnostics/limits';
 import { NotificationManager } from './notification';
 
 export interface ObserverPresenter {
@@ -20,22 +21,46 @@ type ObserverEntry = {
 };
 
 // A hung poll must not pin the refresh loop forever; it becomes NA and the
-// next interval starts a fresh request. 15s matches the diagnostics deadline.
-const OBSERVER_REFRESH_TIMEOUT_MS = 15_000;
+// next interval starts a fresh request.
+const OBSERVER_REFRESH_TIMEOUT_MS = DIAGNOSTIC_LIMITS.requestTimeoutMs;
 
-function withDeadline<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+class ObserverRefreshTimeoutError extends Error {
+  constructor() {
+    super('Observer refresh timed out');
+    this.name = 'ObserverRefreshTimeoutError';
+  }
+}
+
+function withDeadline<T>(start: (signal: AbortSignal) => Promise<T>, timeoutMs: number): Promise<T> {
+  const controller = new AbortController();
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Observer refresh timed out')), timeoutMs);
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error) => {
-        clearTimeout(timer);
-        reject(error);
-      }
-    );
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new ObserverRefreshTimeoutError());
+      controller.abort();
+    }, timeoutMs);
+    try {
+      start(controller.signal).then(
+        (value) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(error);
+        }
+      );
+    } catch (error) {
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    }
   });
 }
 
@@ -68,6 +93,7 @@ export class ObserverManager {
   private inFlight: Promise<void> | null = null;
   private generation = 0;
   private configBuilds = 0;
+  private readonly timedOut = new Set<string>();
 
   constructor(
     private readonly presenter: ObserverPresenter,
@@ -142,12 +168,22 @@ export class ObserverManager {
     const entries = [...this.entries];
     const task = (async () => {
       const states = await Promise.all(
-        entries.map(async ({ config, observer }) => {
+        entries.map(async ({ config, observer }, index) => {
+          const key = config.id ?? `${config.type}:${index}`;
           try {
-            const state = await withDeadline(observer.getState(), OBSERVER_REFRESH_TIMEOUT_MS);
+            const state = await withDeadline((signal) => observer.getState(signal), OBSERVER_REFRESH_TIMEOUT_MS);
+            this.timedOut.delete(key);
             return { ...state, id: config.id };
           } catch (error) {
-            console.error(error);
+            if (error instanceof ObserverRefreshTimeoutError) {
+              if (!this.timedOut.has(key)) {
+                this.timedOut.add(key);
+                console.warn(`Observer refresh timed out for ${config.type}; reporting NA until it recovers.`);
+              }
+            } else {
+              this.timedOut.delete(key);
+              console.error(error);
+            }
             return { id: config.id, name: config.alias || 'Unknown', status: Status.NA, link: '' };
           }
         })

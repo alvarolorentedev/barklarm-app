@@ -19,9 +19,6 @@ const WORST_FIRST = [Status.FAILURE, Status.NA, Status.CHECKING, Status.SUCCESS]
 const CCTRAY_MAX_RESPONSE_BYTES = 2_000_000;
 const CCTRAY_MONITORING_MAX_PROJECTS = 5_000;
 
-/** A flapped connection can leave the request open forever; 15s matches the diagnostics deadline. */
-export const CCTRAY_REQUEST_TIMEOUT_MS = 15_000;
-
 export class CCTray extends Observer {
   private readonly url: string;
   private readonly projectName: string;
@@ -33,13 +30,11 @@ export class CCTray extends Observer {
     this.projectName = name;
   }
 
-  public async getState(): Promise<State> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), CCTRAY_REQUEST_TIMEOUT_MS);
+  public async getState(signal?: AbortSignal): Promise<State> {
     try {
       const response = await fetch(this.url, {
         method: 'GET',
-        signal: controller.signal,
+        ...(signal ? { signal } : {}),
       });
       if (!response.ok) throw new Error('response is invalid');
       const body = await readBoundedBody(response, CCTRAY_MAX_RESPONSE_BYTES);
@@ -77,8 +72,6 @@ export class CCTray extends Observer {
         muted: this.muted,
         issueEndpoint: this.issueEndpoint,
       };
-    } finally {
-      clearTimeout(timer);
     }
   }
 

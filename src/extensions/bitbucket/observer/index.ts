@@ -25,13 +25,14 @@ export class Bitbucket extends Observer {
     this.workspace = workspace;
     this.repo = repo;
   }
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     try {
       const response = await fetch(this.apiUrl, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${this.authToken}`,
         },
+        ...(signal ? { signal } : {}),
       });
       if (!response.ok) throw new Error('response is invalid');
       const pipelines = await response.json();

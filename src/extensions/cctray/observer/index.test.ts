@@ -1,4 +1,4 @@
-import { CCTray, CCTRAY_REQUEST_TIMEOUT_MS } from './';
+import { CCTray } from './';
 import { faker } from '@faker-js/faker';
 import { Status } from '../../../types/Status';
 import { CCTrayConfiguration } from '../type';
@@ -54,7 +54,6 @@ describe('CCTray', () => {
       const result = await observer.getState();
       expect(fetchtMock).toBeCalledWith(config.url, {
         method: 'GET',
-        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual({
         name: config.alias,
@@ -82,7 +81,6 @@ describe('CCTray', () => {
       const result = await observer.getState();
       expect(fetchtMock).toBeCalledWith(config.url, {
         method: 'GET',
-        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual({
         name: config.alias,
@@ -110,7 +108,6 @@ describe('CCTray', () => {
       const result = await observer.getState();
       expect(fetchtMock).toBeCalledWith(config.url, {
         method: 'GET',
-        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual({
         name: config.alias,
@@ -138,7 +135,6 @@ describe('CCTray', () => {
       const result = await observer.getState();
       expect(fetchtMock).toBeCalledWith(config.url, {
         method: 'GET',
-        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual({
         name: config.alias,
@@ -166,7 +162,6 @@ describe('CCTray', () => {
       const result = await observer.getState();
       expect(fetchtMock).toBeCalledWith(config.url, {
         method: 'GET',
-        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual({
         name: config.alias,
@@ -194,7 +189,6 @@ describe('CCTray', () => {
       const result = await observer.getState();
       expect(fetchtMock).toBeCalledWith(config.url, {
         method: 'GET',
-        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual({
         name: config.alias,
@@ -221,7 +215,6 @@ describe('CCTray', () => {
       const result = await observer.getState();
       expect(fetchtMock).toBeCalledWith(config.url, {
         method: 'GET',
-        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual({
         name: config.alias,
@@ -252,7 +245,6 @@ describe('CCTray', () => {
       const result = await observer.getState();
       expect(fetchtMock).toBeCalledWith(config.url, {
         method: 'GET',
-        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual({
         name: config.alias,
@@ -300,7 +292,6 @@ describe('CCTray', () => {
       const result = await observer.getState();
       expect(fetchtMock).toBeCalledWith(config.url, {
         method: 'GET',
-        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual({
         name: config.alias,
@@ -506,18 +497,23 @@ describe('CCTray', () => {
       expect(recovered).toEqual({ name: config.alias, status: Status.SUCCESS, link: successUrl });
     });
 
-    it('times out a hung poll and recovers on the next one', async () => {
-      vi.useFakeTimers();
+    it('aborts a hung poll with the manager signal and recovers on the next one', async () => {
+      const controller = new AbortController();
+      let aborted = false;
       fetchtMock.mockImplementationOnce(
         (_url: string, options: any) =>
           new Promise((_resolve, reject) => {
-            options.signal.addEventListener('abort', () => reject(new Error('aborted')));
+            options.signal.addEventListener('abort', () => {
+              aborted = true;
+              reject(new Error('aborted'));
+            });
           })
       );
 
-      const hung = observer.getState();
-      await vi.advanceTimersByTimeAsync(CCTRAY_REQUEST_TIMEOUT_MS);
+      const hung = observer.getState(controller.signal);
+      controller.abort();
 
+      expect(aborted).toBe(true);
       await expect(hung).resolves.toEqual({ name: config.alias, status: Status.NA, link: config.url });
 
       fetchtMock.mockResolvedValueOnce({
@@ -525,8 +521,6 @@ describe('CCTray', () => {
         text: () => Promise.resolve(projectsXml(projectXml('selected-test', 'Failure'))),
       });
       expect((await observer.getState()).status).toBe(Status.FAILURE);
-
-      vi.useRealTimers();
     });
 
     it('keeps the remaining failure after another failure recovers', async () => {

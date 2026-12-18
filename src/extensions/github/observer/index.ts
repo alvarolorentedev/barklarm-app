@@ -23,7 +23,7 @@ export class GithubAction extends Observer {
     this.baseLink = `https://github.com/${owner}/${repo}/actions/`;
   }
 
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     try {
       const headers: Record<string, string> = {
         Accept: 'application/vnd.github+json',
@@ -33,7 +33,7 @@ export class GithubAction extends Observer {
 
       const response = await fetchWrapper(
         `https://api.github.com/repos/${this.owner}/${this.repo}/actions/workflows/${this.workflowId}/runs?per_page=1`,
-        { method: 'GET', headers }
+        { method: 'GET', headers, ...(signal ? { signal } : {}) }
       );
       if (!response.ok) throw new Error('response is invalid');
       const data = await response.json();

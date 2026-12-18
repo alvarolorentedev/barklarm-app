@@ -44,7 +44,7 @@ export class Graylog extends Observer {
     this.username = username;
     this.password = password;
   }
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     if (this.configError || !this.url) {
       return {
         name: this.alias,
@@ -62,6 +62,7 @@ export class Graylog extends Observer {
         },
         redirect: 'manual',
         maxRedirections: 0,
+        ...(signal ? { signal } : {}),
       });
       if (response.status >= 300 && response.status < 400) throw new Error('redirect rejected');
       if (!response.ok) throw new Error('response is invalid');

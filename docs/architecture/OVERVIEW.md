@@ -52,7 +52,8 @@ contains a separate `client.js` chunk but no mock code.
 1. Configuration is loaded and normalized: every observer gets a persistent `id`.
 2. `ObserverManager.setConfigs` builds observers from `ObserversBuildersMap`; build failures are logged and skipped.
 3. `refreshState` runs all observers concurrently with a single in-flight cycle. A tick that arrives during a refresh is
-   skipped. A configuration change increments a generation; results from the old generation are discarded.
+   skipped. Each observer poll is bounded by the request deadline, which aborts the observer's `AbortSignal` and reports
+   NA for that cycle. A configuration change increments a generation; results from the old generation are discarded.
 4. Each state is stamped with its configuration `id`. Notifications compare ID and failure event ID, not alias or array
    position.
 5. The presenter updates the tray icon/menu; the renderer polls `getObserverStates` every five seconds and maps state by

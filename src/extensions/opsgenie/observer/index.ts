@@ -19,7 +19,7 @@ export class Opsgenie extends Observer {
     this.apiKey = apiKey;
   }
 
-  public async getState(): Promise<State> {
+  public async getState(signal?: AbortSignal): Promise<State> {
     const link = `https://app.${this.host}/alert/detail/${this.identifier}/details`;
     try {
       const response = await fetchWrapper(
@@ -29,6 +29,7 @@ export class Opsgenie extends Observer {
           headers: {
             Authorization: `GenieKey ${this.apiKey}`,
           },
+          ...(signal ? { signal } : {}),
         }
       );
       if (!response.ok) throw new Error('response is invalid');
