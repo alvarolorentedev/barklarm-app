@@ -31,50 +31,53 @@ describe('tray client', () => {
 
   it('proxies reads and browser-aware actions to the main window', async () => {
     const client = await createTrayClient();
-    handlers.get(TRAY_READY)?.({ payload: {} });
+    handlers.get(TRAY_READY)?.({ payload: { session: 's1' } });
 
     const states = client.getObserverStates();
     await vi.waitFor(() =>
       expect(emitTo).toHaveBeenCalledWith(MAIN_WINDOW, TRAY_RPC_REQUEST, {
         id: 1,
+        session: 's1',
         method: 'getObserverStates',
         args: [],
       })
     );
-    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 1, ok: true, result: [{ id: 'o1' }] } });
+    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 1, session: 's1', ok: true, result: [{ id: 'o1' }] } });
     await expect(states).resolves.toEqual([{ id: 'o1' }]);
 
     const opened = client.openExternal('https://example.test/run/1');
     await vi.waitFor(() =>
       expect(emitTo).toHaveBeenCalledWith(MAIN_WINDOW, TRAY_RPC_REQUEST, {
         id: 2,
+        session: 's1',
         method: 'openExternal',
         args: ['https://example.test/run/1'],
       })
     );
-    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 2, ok: true, result: true } });
+    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 2, session: 's1', ok: true, result: true } });
     await expect(opened).resolves.toBe(true);
   });
 
   it('opens a specific main route through the bridge', async () => {
     const client = await createTrayClient();
-    handlers.get(TRAY_READY)?.({ payload: {} });
+    handlers.get(TRAY_READY)?.({ payload: { session: 's1' } });
 
     const opened = client.openMainWindow('/settings');
     await vi.waitFor(() =>
       expect(emitTo).toHaveBeenCalledWith(MAIN_WINDOW, TRAY_RPC_REQUEST, {
         id: 1,
+        session: 's1',
         method: 'openMainWindow',
         args: ['/settings'],
       })
     );
-    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 1, ok: true, result: undefined } });
+    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 1, session: 's1', ok: true, result: undefined } });
     await expect(opened).resolves.toBeUndefined();
   });
 
   it('forwards the shared client surface used by tray components', async () => {
     const client = await createTrayClient();
-    handlers.get(TRAY_READY)?.({ payload: {} });
+    handlers.get(TRAY_READY)?.({ payload: { session: 's1' } });
     const cases: Array<{ method: keyof AppRPCClient; args: unknown[]; result: unknown }> = [
       { method: 'getStore', args: ['observables'], result: [] },
       { method: 'setStore', args: ['diagnosticsEnabled', true], result: undefined },
@@ -119,13 +122,45 @@ describe('tray client', () => {
       await vi.waitFor(() =>
         expect(emitTo).toHaveBeenCalledWith(MAIN_WINDOW, TRAY_RPC_REQUEST, {
           id,
+          session: 's1',
           method: testCase.method,
           args: testCase.args,
         })
       );
-      handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id, ok: true, result: testCase.result } });
+      handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id, session: 's1', ok: true, result: testCase.result } });
       await expect(promise).resolves.toEqual(testCase.result);
     }
+  });
+
+  it('rejects pending requests and ignores stale responses after the main renderer changes', async () => {
+    const client = await createTrayClient();
+    handlers.get(TRAY_READY)?.({ payload: { session: 's1' } });
+
+    const pending = client.getObserverStates();
+    const rejection = expect(pending).rejects.toThrow('main window restarted');
+    await vi.waitFor(() =>
+      expect(emitTo).toHaveBeenCalledWith(MAIN_WINDOW, TRAY_RPC_REQUEST, {
+        id: 1,
+        session: 's1',
+        method: 'getObserverStates',
+        args: [],
+      })
+    );
+    handlers.get(TRAY_READY)?.({ payload: { session: 's2' } });
+    await rejection;
+
+    const current = client.getObserverStates();
+    await vi.waitFor(() =>
+      expect(emitTo).toHaveBeenCalledWith(MAIN_WINDOW, TRAY_RPC_REQUEST, {
+        id: 2,
+        session: 's2',
+        method: 'getObserverStates',
+        args: [],
+      })
+    );
+    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 2, session: 's1', ok: true, result: 'stale' } });
+    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 2, session: 's2', ok: true, result: 'current' } });
+    await expect(current).resolves.toBe('current');
   });
 
   it('keeps tray window controls local', async () => {

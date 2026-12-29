@@ -7,14 +7,20 @@ export const TRAY_RPC_RESPONSE = 'barklarm-tray-response';
 export const TRAY_HELLO = 'barklarm-tray-hello';
 export const TRAY_READY = 'barklarm-main-ready';
 
+export type TrayReady = {
+  session: string;
+};
+
 export type TrayRpcRequest = {
   id: number;
+  session: string;
   method: keyof AppRPCClient;
   args: unknown[];
 };
 
 export type TrayRpcResponse = {
   id: number;
+  session: string;
   ok: boolean;
   result?: unknown;
   error?: string;
