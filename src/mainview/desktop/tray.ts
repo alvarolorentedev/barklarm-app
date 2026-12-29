@@ -10,6 +10,7 @@ import { fetchWrapper } from '../../extensions/fetch-adapter';
 import { ObserverPresenter } from '../../core/observer-manager';
 import { buildIssuePayload, isHttpUrl } from '../../core/issue';
 import { trayTooltip } from '../../core/presentation/tray';
+import { logDiagnostic } from './diagnostics';
 
 import okIconUrl from '../../assets/ok_icon_big.png';
 import failIconUrl from '../../assets/fail_icon_big.png';
@@ -175,6 +176,7 @@ export class TrayPresenter implements ObserverPresenter {
       return presenter;
     } catch (error) {
       console.error('Failed to create tray:', error);
+      logDiagnostic({ kind: 'tray_update_failed', operation: 'create' });
       return null;
     }
   }
@@ -191,7 +193,12 @@ export class TrayPresenter implements ObserverPresenter {
   updateImage(state: State): void {
     this.enqueue(async () => {
       if (!this.tray) return;
-      await this.tray.setIconWithAsTemplate(this.icons[state.status], false);
+      try {
+        await this.tray.setIconWithAsTemplate(this.icons[state.status], false);
+      } catch (error) {
+        logDiagnostic({ kind: 'tray_update_failed', operation: 'icon' });
+        throw error;
+      }
     });
   }
 
@@ -200,16 +207,27 @@ export class TrayPresenter implements ObserverPresenter {
     this.enqueue(async () => {
       if (!this.tray) return;
       if (linux) {
-        const menu = await this.buildMenu(states);
-        const previous = this.menu;
-        this.menu = menu;
-        await this.tray.setMenu(menu);
-        if (previous) await previous.close();
+        try {
+          const menu = await this.buildMenu(states);
+          const previous = this.menu;
+          this.menu = menu;
+          await this.tray.setMenu(menu);
+          if (previous) await previous.close();
+        } catch (error) {
+          logDiagnostic({ kind: 'tray_update_failed', operation: 'menu' });
+          throw error;
+        }
       }
       const tooltip = trayTooltip(states);
       if (tooltip === this.tooltip) return;
+      try {
+        await this.tray.setTooltip(tooltip);
+      } catch (error) {
+        logDiagnostic({ kind: 'tray_update_failed', operation: 'tooltip' });
+        throw error;
+      }
+      // Only a completed native update may suppress the next identical update.
       this.tooltip = tooltip;
-      await this.tray.setTooltip(tooltip);
     });
   }
 

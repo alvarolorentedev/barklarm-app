@@ -1,4 +1,5 @@
 mod browser;
+mod diagnostics;
 mod intelligence;
 mod store;
 
@@ -177,7 +178,12 @@ fn menu_images_supported() -> bool {
 
 #[tauri::command]
 fn log_frontend(message: String) {
-    println!("[frontend] {message}");
+    // Frontend exception text can contain observer URLs or provider responses.
+    log::warn!(
+        target: "barklarm.frontend",
+        "frontend error reported ({})",
+        message.len()
+    );
 }
 
 #[tauri::command]
@@ -421,6 +427,20 @@ fn handle_tray_icon_event(app: &tauri::AppHandle, event: TrayIconEvent) {
 pub fn run() {
     let builder = tauri::Builder::default()
         .manage(intelligence::IntelligenceState::default())
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .clear_targets()
+                .target(
+                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir {
+                        file_name: Some("barklarm".into()),
+                    })
+                    .filter(|metadata| diagnostics::is_approved_log_target(metadata.target())),
+                )
+                .level(log::LevelFilter::Info)
+                .max_file_size(1_000_000)
+                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(3))
+                .build(),
+        )
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
@@ -444,6 +464,7 @@ pub fn run() {
             browser::list_browsers,
             browser::open_with_browser,
             log_frontend,
+            diagnostics::log_diagnostic,
             show_window,
             open_main_window,
             hide_window,
@@ -515,14 +536,7 @@ pub fn run() {
                 });
             }
 
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
-
+            log::info!(target: "barklarm.lifecycle", "application started");
             intelligence::cleanup_stale(app.handle());
             intelligence::spawn_idle_reaper(app.handle().clone());
             Ok(())
@@ -532,6 +546,7 @@ pub fn run() {
 
     app.run(|handle, event| {
         if let tauri::RunEvent::Exit = event {
+            log::info!(target: "barklarm.lifecycle", "application exiting");
             intelligence::shutdown(handle);
         }
     });

@@ -235,6 +235,23 @@ bun run audit   # production dependencies, high/critical
 CI runs `bun audit --production --audit-level=high`. Dev-only advisories are reviewed but do not block releases; see
 [SECURITY.md](SECURITY.md) for the current accepted set.
 
+## Production logs
+
+Release builds write local diagnostics only; nothing is uploaded. Logging is limited to explicit `barklarm.*` targets,
+so third-party dependencies cannot write into the retained files. Records contain fixed event names, operation
+categories and timings, never observer names, URLs, credentials, tooltips, provider responses or raw exception messages.
+
+The log directory uses the Tauri application log directory. On Windows it is:
+
+```text
+%LOCALAPPDATA%\dev.barklarm.app\logs
+```
+
+The active file is `barklarm.log`; rotated files use the same name with a suffix. The active file plus two archived
+files (about 1 MB each) are retained. Users can paste the path into File Explorer and attach the `barklarm*.log` files
+when reporting an issue. Log files may still reveal timing and application activity, so review them before sharing
+publicly.
+
 ## Known debt
 
 These are tracked, not silently ignored:
