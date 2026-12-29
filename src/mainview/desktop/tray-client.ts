@@ -70,7 +70,7 @@ export async function createTrayClient(): Promise<AppRPCClient> {
     if (session !== expectedSession) return;
     session = null;
     ready = false;
-    stopHello();
+    // A readiness handshake may already be running for another request.
     rejectPending('Barklarm main window restarted');
   };
 
@@ -144,7 +144,6 @@ export async function createTrayClient(): Promise<AppRPCClient> {
         clearTimeout(current.timer);
         if (current.session === session) {
           ready = false;
-          stopHello();
           logDiagnostic({
             kind: 'tray_ipc_timeout',
             operation: 'request',
@@ -167,7 +166,6 @@ export async function createTrayClient(): Promise<AppRPCClient> {
         clearTimeout(current.timer);
         if (current.session === session) {
           ready = false;
-          stopHello();
           logDiagnostic({ kind: 'tray_ipc_send_failed', operation: 'request' });
         }
         reject(error instanceof Error ? error : new Error(String(error)));

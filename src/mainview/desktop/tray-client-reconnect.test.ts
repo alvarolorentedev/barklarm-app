@@ -215,6 +215,107 @@ describe('tray client reconnection', () => {
     await expect(second).resolves.toBe('two');
   });
 
+  it('keeps the HELLO timer alive when a staggered older request times out during a new handshake', async () => {
+    const client = await createTrayClient();
+    emitReady('s1');
+    const first = client.getObserverStates().catch((error: Error) => error);
+    await flush();
+    await vi.advanceTimersByTimeAsync(500);
+    const second = client.setStore('browser', 'firefox').catch((error: Error) => error);
+    await flush();
+
+    await vi.advanceTimersByTimeAsync(9500);
+    expect(((await first) as Error).message).toContain('timed out');
+    const third = client.getObserverStates();
+    const hellosBeforeSecondTimeout = helloCount();
+    expect(hellosBeforeSecondTimeout).toBeGreaterThan(0);
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(((await second) as Error).message).toContain('timed out');
+    expect(helloCount()).toBe(hellosBeforeSecondTimeout);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(helloCount()).toBe(hellosBeforeSecondTimeout + 1);
+    emitReady('s1');
+    await flush();
+    expect(rpcCalls().map((call) => call.id)).toEqual([1, 2, 3]);
+    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 3, session: 's1', ok: true, result: 'recovered' } });
+    await expect(third).resolves.toBe('recovered');
+  });
+
+  it('keeps the HELLO timer alive when staggered send failures overlap a new handshake', async () => {
+    let rejectFirst: ((error: Error) => void) | undefined;
+    let rejectSecond: ((error: Error) => void) | undefined;
+    const client = await createTrayClient();
+    emitReady('s1');
+    emitTo
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            rejectFirst = reject;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            rejectSecond = reject;
+          })
+      );
+    const first = client.setStore('browser', 'chrome').catch((error: Error) => error);
+    const second = client.setObserverMuted('o1', true).catch((error: Error) => error);
+    await flush();
+
+    rejectFirst?.(new Error('first send failed'));
+    expect(((await first) as Error).message).toBe('first send failed');
+    const third = client.getObserverStates();
+    const hellosBeforeSecondFailure = helloCount();
+
+    rejectSecond?.(new Error('second send failed'));
+    expect(((await second) as Error).message).toBe('second send failed');
+    expect(helloCount()).toBe(hellosBeforeSecondFailure);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(helloCount()).toBe(hellosBeforeSecondFailure + 1);
+
+    emitReady('s1');
+    await flush();
+    expect(rpcCalls().map((call) => call.id)).toEqual([1, 2, 3]);
+    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 3, session: 's1', ok: true, result: [] } });
+    await expect(third).resolves.toEqual([]);
+  });
+
+  it('keeps the HELLO timer alive when session invalidation overlaps a new handshake', async () => {
+    const client = await createTrayClient();
+    emitReady('s1');
+    const timedOut = client.getObserverStates().catch((error: Error) => error);
+    await flush();
+    await vi.advanceTimersByTimeAsync(100);
+    const mismatched = client.getStore('observables').catch((error: Error) => error);
+    await flush();
+    await vi.advanceTimersByTimeAsync(100);
+    const other = client.setObserverMuted('o1', true).catch((error: Error) => error);
+    await flush();
+
+    await vi.advanceTimersByTimeAsync(9800);
+    expect(((await timedOut) as Error).message).toContain('timed out');
+    const replacement = client.getObserverStates();
+    const hellosBeforeInvalidation = helloCount();
+
+    handlers.get(TRAY_RPC_RESPONSE)?.({
+      payload: { id: 2, session: 's2', ok: false, code: 'session_mismatch' },
+    });
+    expect(((await mismatched) as Error).message).toBe('Barklarm main window restarted');
+    expect(((await other) as Error).message).toBe('Barklarm main window restarted');
+    expect(helloCount()).toBe(hellosBeforeInvalidation);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(helloCount()).toBe(hellosBeforeInvalidation + 1);
+    emitReady('s2');
+    await flush();
+    expect(rpcCalls().at(-1)).toMatchObject({ id: 4, session: 's2', method: 'getObserverStates' });
+    handlers.get(TRAY_RPC_RESPONSE)?.({ payload: { id: 4, session: 's2', ok: true, result: 'new renderer' } });
+    await expect(replacement).resolves.toBe('new renderer');
+  });
+
   it('never logs raw response errors or mutation arguments', async () => {
     const client = await createTrayClient();
     emitReady('s1');
