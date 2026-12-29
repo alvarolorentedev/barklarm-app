@@ -208,8 +208,9 @@ export class TrayPresenter implements ObserverPresenter {
       }
       const tooltip = trayTooltip(states);
       if (tooltip === this.tooltip) return;
-      this.tooltip = tooltip;
       await this.tray.setTooltip(tooltip);
+      // Only a completed native update may suppress the next identical update.
+      this.tooltip = tooltip;
     });
   }
 
