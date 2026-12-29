@@ -1,10 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Status } from '../../types/Status';
 import type { State } from '../../types/State';
 import { TrayPresenter } from './tray';
+
+const { logDiagnostic } = vi.hoisted(() => ({ logDiagnostic: vi.fn() }));
+vi.mock('./diagnostics', () => ({ logDiagnostic }));
 
 type PresenterInternals = {
   tray: {
@@ -32,6 +35,15 @@ async function settle(): Promise<void> {
 const failed: State = { id: 'build', name: 'Build', status: Status.FAILURE, link: 'https://example.test/build' };
 
 describe('TrayPresenter', () => {
+  beforeEach(() => {
+    logDiagnostic.mockClear();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('retries a failed tooltip update when the desired tooltip is unchanged', async () => {
     let rejectFirst: ((error: Error) => void) | undefined;
     const setTooltip = vi
@@ -55,6 +67,8 @@ describe('TrayPresenter', () => {
     await settle();
 
     expect(setTooltip).toHaveBeenCalledTimes(2);
+    expect(logDiagnostic).toHaveBeenCalledWith({ kind: 'tray_update_failed', operation: 'tooltip' });
+    expect(logDiagnostic).not.toHaveBeenCalledWith(expect.objectContaining({ error: expect.anything() }));
   });
 
   it('does not repeat a tooltip that was applied successfully', async () => {

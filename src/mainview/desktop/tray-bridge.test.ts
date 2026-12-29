@@ -6,12 +6,14 @@ import type { AppRPCClient } from '../runtime/types';
 import { setupTrayBridge } from './tray-bridge';
 import { TRAY_HELLO, TRAY_READY, TRAY_RPC_REQUEST, TRAY_RPC_RESPONSE, TRAY_WINDOW } from './tray-ipc';
 
-const { listen, emitTo } = vi.hoisted(() => ({
+const { listen, emitTo, logDiagnostic } = vi.hoisted(() => ({
   listen: vi.fn(),
   emitTo: vi.fn(),
+  logDiagnostic: vi.fn(),
 }));
 
 vi.mock('@tauri-apps/api/event', () => ({ listen, emitTo }));
+vi.mock('./diagnostics', () => ({ logDiagnostic }));
 
 const handlers = new Map<string, (event: { payload: unknown }) => Promise<void> | void>();
 
@@ -77,19 +79,22 @@ describe('tray bridge', () => {
     });
   });
 
-  it('rejects requests addressed to an obsolete main renderer without running them', async () => {
+  it('rejects obsolete sessions with the current session and a protocol code', async () => {
     const api = { setStore: vi.fn() } as unknown as AppRPCClient;
     await setupTrayBridge(api);
+    const session = readySession();
 
     await handlers.get(TRAY_RPC_REQUEST)?.({
       payload: { id: 4, session: 'old-session', method: 'setStore', args: ['browser', 'firefox'] },
     });
 
     expect(api.setStore).not.toHaveBeenCalled();
-    await expect(Promise.resolve(emitTo.mock.calls.at(-1)?.[2]).then((response) => response)).resolves.toMatchObject({
+    expect(logDiagnostic).toHaveBeenCalledWith({ kind: 'tray_renderer_session_changed' });
+    expect(emitTo.mock.calls.at(-1)?.[2]).toMatchObject({
       id: 4,
-      session: 'old-session',
+      session,
       ok: false,
+      code: 'session_mismatch',
     });
   });
 

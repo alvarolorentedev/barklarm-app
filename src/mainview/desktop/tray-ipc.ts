@@ -24,4 +24,5 @@ export type TrayRpcResponse = {
   ok: boolean;
   result?: unknown;
   error?: string;
+  code?: 'session_mismatch';
 };

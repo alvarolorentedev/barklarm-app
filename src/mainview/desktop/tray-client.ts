@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import type { AppRPCClient } from '../runtime/types';
+import { logDiagnostic } from './diagnostics';
 import {
   MAIN_WINDOW,
   TRAY_HELLO,
@@ -11,6 +12,9 @@ import {
   type TrayRpcRequest,
   type TrayRpcResponse,
 } from './tray-ipc';
+
+const READY_TIMEOUT_MS = 5000;
+const REQUEST_TIMEOUT_MS = 10_000;
 
 type PendingRequest = {
   session: string;
@@ -51,10 +55,38 @@ export async function createTrayClient(): Promise<AppRPCClient> {
     pending.clear();
   };
 
+  const finishReady = () => {
+    ready = true;
+    stopHello();
+    if (readyTimer) clearTimeout(readyTimer);
+    readyTimer = undefined;
+    resolveReady?.();
+    resolveReady = undefined;
+    readyPromise = null;
+  };
+
+  const invalidateSession = (expectedSession: string) => {
+    // A delayed failure from an older request must not disturb a newer session.
+    if (session !== expectedSession) return;
+    session = null;
+    ready = false;
+    stopHello();
+    rejectPending('Barklarm main window restarted');
+  };
+
   await listen<TrayRpcResponse>(TRAY_RPC_RESPONSE, (event) => {
     const response = event.payload;
     const request = pending.get(response.id);
-    if (!request || request.session !== response.session) return;
+    if (!request) return;
+    if (response.code === 'session_mismatch') {
+      if (request.session !== session) return;
+      pending.delete(response.id);
+      clearTimeout(request.timer);
+      request.reject(new Error('Barklarm main window restarted'));
+      invalidateSession(request.session);
+      return;
+    }
+    if (request.session !== response.session) return;
     pending.delete(response.id);
     clearTimeout(request.timer);
     if (response.ok) request.resolve(response.result);
@@ -65,33 +97,38 @@ export async function createTrayClient(): Promise<AppRPCClient> {
     const nextSession = event.payload.session;
     if (!nextSession) return;
     if (session && session !== nextSession) {
+      logDiagnostic({ kind: 'tray_renderer_session_changed' });
       // Requests cannot be replayed against a new renderer: a write may already
       // have happened before the renderer disappeared.
       rejectPending('Barklarm main window restarted');
     }
     session = nextSession;
-    ready = true;
-    stopHello();
-    if (readyTimer) clearTimeout(readyTimer);
-    readyTimer = undefined;
-    resolveReady?.();
-    resolveReady = undefined;
-    readyPromise = null;
+    finishReady();
   });
 
   const waitForReady = (): Promise<void> => {
     if (ready) return Promise.resolve();
-    startHello();
     if (readyPromise) return readyPromise;
-    readyPromise = new Promise<void>((resolve, reject) => {
+    startHello();
+    const pendingReady = new Promise<void>((resolve, reject) => {
       resolveReady = resolve;
       readyTimer = setTimeout(() => {
+        if (readyPromise !== pendingReady) return;
         readyPromise = null;
         resolveReady = undefined;
+        readyTimer = undefined;
+        // No request is waiting once the shared handshake rejects.
+        stopHello();
+        logDiagnostic({
+          kind: 'tray_ipc_timeout',
+          operation: 'handshake',
+          duration_ms: READY_TIMEOUT_MS,
+        });
         reject(new Error('Barklarm main window is not responding'));
-      }, 5000);
+      }, READY_TIMEOUT_MS);
     });
-    return readyPromise;
+    readyPromise = pendingReady;
+    return pendingReady;
   };
 
   const request = async <T>(method: keyof AppRPCClient, args: unknown[]): Promise<T> => {
@@ -101,11 +138,21 @@ export async function createTrayClient(): Promise<AppRPCClient> {
     const requestSession = session;
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
+        const current = pending.get(id);
+        if (!current) return;
         pending.delete(id);
-        ready = false;
-        startHello();
+        clearTimeout(current.timer);
+        if (current.session === session) {
+          ready = false;
+          stopHello();
+          logDiagnostic({
+            kind: 'tray_ipc_timeout',
+            operation: 'request',
+            duration_ms: REQUEST_TIMEOUT_MS,
+          });
+        }
         reject(new Error(`Tray request timed out: ${String(method)}`));
-      }, 10_000);
+      }, REQUEST_TIMEOUT_MS);
       pending.set(id, {
         session: requestSession,
         resolve: (value) => resolve(value as T),
@@ -118,8 +165,11 @@ export async function createTrayClient(): Promise<AppRPCClient> {
         if (!current) return;
         pending.delete(id);
         clearTimeout(current.timer);
-        ready = false;
-        startHello();
+        if (current.session === session) {
+          ready = false;
+          stopHello();
+          logDiagnostic({ kind: 'tray_ipc_send_failed', operation: 'request' });
+        }
         reject(error instanceof Error ? error : new Error(String(error)));
       });
     });

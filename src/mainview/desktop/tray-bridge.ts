@@ -1,5 +1,6 @@
 import { emitTo, listen } from '@tauri-apps/api/event';
 import type { AppRPCClient } from '../runtime/types';
+import { logDiagnostic } from './diagnostics';
 import {
   TRAY_HELLO,
   TRAY_READY,
@@ -59,7 +60,14 @@ export async function setupTrayBridge(api: AppRPCClient): Promise<() => void> {
     const { id, session: requestSession, method, args } = event.payload;
     if (requestSession !== session) {
       // This document is no longer the renderer the tray addressed.
-      await respond({ id, session: requestSession, ok: false, error: 'Barklarm main window session changed' });
+      logDiagnostic({ kind: 'tray_renderer_session_changed' });
+      await respond({
+        id,
+        session,
+        ok: false,
+        code: 'session_mismatch',
+        error: 'Barklarm main window session changed',
+      });
       return;
     }
     if (!PROXIED_METHODS.has(method)) {

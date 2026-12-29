@@ -1,4 +1,5 @@
 mod browser;
+mod diagnostics;
 mod intelligence;
 mod store;
 
@@ -429,11 +430,12 @@ pub fn run() {
         .plugin(
             tauri_plugin_log::Builder::new()
                 .clear_targets()
-                .target(tauri_plugin_log::Target::new(
-                    tauri_plugin_log::TargetKind::LogDir {
+                .target(
+                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir {
                         file_name: Some("barklarm".into()),
-                    },
-                ))
+                    })
+                    .filter(|metadata| diagnostics::is_approved_log_target(metadata.target())),
+                )
                 .level(log::LevelFilter::Info)
                 .max_file_size(1_000_000)
                 .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(3))
@@ -462,6 +464,7 @@ pub fn run() {
             browser::list_browsers,
             browser::open_with_browser,
             log_frontend,
+            diagnostics::log_diagnostic,
             show_window,
             open_main_window,
             hide_window,
